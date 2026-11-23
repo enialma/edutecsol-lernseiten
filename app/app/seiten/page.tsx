@@ -7,7 +7,11 @@ import { gruppenOfPages, listGruppen, type GruppeRef } from "@/lib/gruppen";
 import { coachAllowedFor } from "@/lib/coach";
 import { normalizeLernseite, type GenParams } from "@/lib/prompt";
 import AppShell from "../../AppShell";
-import { copyAction, importBeispieleAction } from "./actions";
+import { auftragEntfernenAction, copyAction, importBeispieleAction } from "./actions";
+import { laufenderAuftrag, nachbesserungenZu, offeneErzeugungen } from "@/lib/auftraege";
+import AuftragLauf from "../AuftragLauf";
+import AuftragAbgleich from "../AuftragAbgleich";
+import AuftragNochmals from "./AuftragNochmals";
 
 export const dynamic = "force-dynamic";
 
@@ -33,6 +37,12 @@ export default async function SeitenPage({ searchParams }: { searchParams: Promi
   const typ = TYPEN.some(([v]) => v === sp.typ) ? sp.typ! : "";
   const pages = typ ? alle.filter((p) => typOf(p.params) === typ) : alle;
   const pageGruppen: Map<number, GruppeRef[]> = mode === "mine" ? await gruppenOfPages(pages.map((p) => p.id)) : new Map();
+  // Aufträge im Hintergrund: laufende und fehlgeschlagene Erzeugungen (nur in der eigenen Sammlung, ohne Gruppenfilter),
+  // dazu laufende oder fehlgeschlagene Nachbesserungen der angezeigten Seiten
+  const offene = mode === "mine" && !gruppeId && !ohneGruppe ? (await offeneErzeugungen(userId)).filter((a) => !typ || (a.typ ?? "lernseite") === typ) : [];
+  const nb = await nachbesserungenZu(pages.map((p) => p.id), userId);
+  // Laufender eigener Auftrag beim Erzeugen dieser Ansicht (für den Abgleich mit veralteten Browser-Ansichten)
+  const meinLauf = await laufenderAuftrag(userId);
   const aktiveGruppe = gruppeId ? gruppen.find((g) => g.id === gruppeId) : undefined;
   const missing = isAdmin && mode === "pool" ? (await missingBeispiele()).length : 0;
   const hasFilter = !!(filter.fach || filter.stufe || filter.q || gruppeId || ohneGruppe);
@@ -47,6 +57,7 @@ export default async function SeitenPage({ searchParams }: { searchParams: Promi
 
   return (
     <AppShell active="sammlung">
+      <AuftragAbgleich bekannt={meinLauf?.id ?? null} />
       <header className="page-head tight">
         <div>
           <h1>{mode === "school" ? institution : mode === "pool" ? "Gemeinsamer Pool" : mode === "all" ? "Alle Lernseiten" : "Sammlung"}</h1>
@@ -128,7 +139,7 @@ export default async function SeitenPage({ searchParams }: { searchParams: Promi
       )}
 
       <section className="box" aria-label="Seiten">
-        {pages.length === 0 ? (
+        {pages.length === 0 && offene.length === 0 ? (
           <p className="box-empty">
             {typ
               ? "Noch keine Seite dieses Typs. Erzeuge eine neue oder wechsle den Filter."
@@ -141,6 +152,32 @@ export default async function SeitenPage({ searchParams }: { searchParams: Promi
                 <tr><th scope="col">Titel</th><th scope="col">Typ</th><th scope="col">Zugänge</th><th scope="col">Coach</th><th scope="col">Status</th><th scope="col">Erzeugt</th><th scope="col" className="r">Aktionen</th></tr>
               </thead>
               <tbody>
+                {offene.map((a) => {
+                  const t = a.typ ?? "lernseite";
+                  const sub = [a.fach, a.stufe].filter(Boolean).join(" · ");
+                  return (
+                    <tr key={`a${a.id}`} className={a.status === "laeuft" ? "lrow-lauf" : "lrow-fehler"}>
+                      <th scope="row"><span className="ltitle"><b>{a.titel}</b>{sub && <small>{sub}</small>}</span></th>
+                      <td>{TYPEN.find(([v]) => v === t)?.[1] ?? "Lernseite"}</td>
+                      <td colSpan={4}>
+                        {a.status === "laeuft"
+                          ? <AuftragLauf id={a.id} text="In Generierung …" fortschritt={a.fortschritt} sekunden={a.sekunden} />
+                          : <span className="lauf-fehler"><b>Erzeugen fehlgeschlagen.</b> {a.fehler}</span>}
+                      </td>
+                      <td className="r">
+                        {a.status === "fehler" && (
+                          <span className="lacts">
+                            <AuftragNochmals id={a.id} />
+                            <form action={auftragEntfernenAction}>
+                              <input type="hidden" name="auftrag" value={a.id} />
+                              <button className="btn small ghost" aria-label={`Fehlgeschlagene Erzeugung «${a.titel}» entfernen`}>Entfernen</button>
+                            </form>
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
                 {pages.map((p) => {
                   const t = typOf(p.params);
                   const own = p.user_id === userId;
@@ -158,6 +195,8 @@ export default async function SeitenPage({ searchParams }: { searchParams: Promi
                       <td className="soft">{zug}</td>
                       <td className="soft">{coachAllowedFor(p) ? (p.coach ? "An" : "Aus") : "–"}</td>
                       <td>
+                        {nb.get(p.id)?.status === "laeuft" && <AuftragLauf id={nb.get(p.id)!.id} text="Wird nachgebessert …" fortschritt={nb.get(p.id)!.fortschritt} sekunden={nb.get(p.id)!.sekunden} />}
+                        {nb.get(p.id)?.status === "fehler" && <Link className="lauf-fehler" href={`/app/seiten/${p.id}`}>Nachbessern fehlgeschlagen</Link>}
                         <span className="tags">
                           {p.share_token && <span className="tag frei">Freigegeben</span>}
                           {p.pool && <span className="tag pool">Im Pool</span>}

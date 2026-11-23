@@ -1,20 +1,24 @@
-// Bessert eine bestehende Lernseite nach einem Auftrag der Lehrperson nach: Seite + Auftrag → KI liefert Ersetzungsblöcke →
-// einsetzen und prüfen → speichern (alte Fassung für «Rückgängig»). Gleiche KI wie beim Erzeugen, zählt 0.2 in deren Kontingent.
-// Antwort ist ein Textstream wie bei /api/erzeugen: Fortschrittszeilen, am Ende "@@DONE {json}" oder "@@ERROR text".
+// Bessert eine bestehende Lernseite im Hintergrund nach einem Auftrag der Lehrperson nach: prüfen, Auftrag eintragen,
+// sofort antworten ({ auftrag: id }); die KI-Arbeit (Ersetzungsblöcke einsetzen, prüfen, als neue Fassung speichern)
+// läuft in after() weiter (lib/auftrag-lauf.ts). Gleiche KI wie beim Erzeugen, zählt 0.2 in deren Kontingent.
+import { after } from "next/server";
 import { auth } from "@/auth";
-import { generate, PROVIDER_LABELS, providersFor, type GenResult, type Provider } from "@/lib/ai";
+import { PROVIDER_LABELS, providersFor, type Provider } from "@/lib/ai";
 import { isSwissOnly } from "@/lib/users";
-import { anzahlNachbesserungen, getPage, saveNachbesserung } from "@/lib/pages";
-import { logGeneration, quotaFor } from "@/lib/quota";
+import { anzahlNachbesserungen, getPage } from "@/lib/pages";
+import { quotaFor } from "@/lib/quota";
 import { KOSTEN_NACHBESSERN, kontZahl, reicht } from "@/lib/kontingent";
-import { MAX_AUFTRAG, MAX_NACHBESSERUNGEN, NACHBESSERN_SYSTEM, einsetzen, nachbessernRetryUser, nachbessernUser, parseAntwort, pruefeErgebnis } from "@/lib/nachbessern";
+import { MAX_AUFTRAG, MAX_NACHBESSERUNGEN } from "@/lib/nachbessern";
+import { entferneFehlerZuSeite, laufenderAuftrag, nachbessernLaeuft, startAuftrag } from "@/lib/auftraege";
+import { nachbessernLauf } from "@/lib/auftrag-lauf";
 
 export const runtime = "nodejs";
+// Gilt auch für die Arbeit in after(); der Lauf bricht 20 s vorher selbst ab
 export const maxDuration = 600;
-const TIME_BUDGET_MS = 580_000;
 export const dynamic = "force-dynamic";
 
 export async function POST(req: Request) {
+  const start = Date.now();
   const session = await auth();
   if (!session?.user?.id) return new Response("Nicht angemeldet.", { status: 401 });
   const userId = Number(session.user.id);
@@ -33,6 +37,9 @@ export async function POST(req: Request) {
   const limit = isAdmin ? null : MAX_NACHBESSERUNGEN;
   const grenzeErreicht = `Diese Seite wurde schon ${MAX_NACHBESSERUNGEN}-mal nachgebessert, mehr geht nicht. Du kannst weiterhin eine frühere Fassung verwenden oder eine neue Seite erzeugen.`;
   if (limit !== null && (await anzahlNachbesserungen(page.id)) >= limit) return new Response(grenzeErreicht, { status: 429 });
+  if (await nachbessernLaeuft(page.id)) return new Response("Diese Seite wird gerade schon nachgebessert. Bitte warten, bis das fertig ist.", { status: 409 });
+  const lauf = await laufenderAuftrag(userId);
+  if (lauf) return new Response(`Gerade läuft schon ein Auftrag («${lauf.titel}»). Sobald er fertig ist, kannst du nachbessern.`, { status: 409 });
 
   // Dieselbe KI wie beim Erzeugen; im Schulmodus «KI nur Schweiz» oder wenn sie nicht eingerichtet ist, die erste erlaubte
   const allowed = providersFor(await isSwissOnly(userId));
@@ -44,90 +51,10 @@ export async function POST(req: Request) {
     return new Response(`Dein Monatskontingent mit ${PROVIDER_LABELS[provider]} ist aufgebraucht (eine Nachbesserung braucht ${kontZahl(KOSTEN_NACHBESSERN)}). Am Monatsersten wird es zurückgesetzt.`, { status: 429 });
   }
 
-  const enc = new TextEncoder();
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      const send = (s: string) => controller.enqueue(enc.encode(s));
-      const t0 = Date.now();
-      const spent = { inputTokens: 0, outputTokens: 0, model: "" };
-      const budget = new AbortController();
-      const budgetTimer = setTimeout(() => budget.abort(), TIME_BUDGET_MS);
-      const html = page.html;
-
-      async function rufen(user: string): Promise<GenResult> {
-        let chars = 0;
-        let lastTick = Date.now();
-        const r = await generate(provider, {
-          system: NACHBESSERN_SYSTEM,
-          user,
-          onDelta: (chunk) => {
-            chars += chunk.length;
-            if (Date.now() - lastTick > 2500) {
-              lastTick = Date.now();
-              send(`  … ${chars.toLocaleString("de-CH")} Zeichen nach ${Math.round((Date.now() - t0) / 1000)} s\n`);
-            }
-          },
-          signal: AbortSignal.any([req.signal, budget.signal]),
-        }).catch((e) => {
-          if (budget.signal.aborted) throw new Error("Das Nachbessern hat zu lange gedauert. Bitte den Auftrag kürzer oder enger fassen.");
-          throw e;
-        });
-        spent.inputTokens += r.inputTokens;
-        spent.outputTokens += r.outputTokens;
-        spent.model = r.model;
-        if (r.stopReason === "refusal") throw new Error("Das Modell hat den Auftrag abgelehnt.");
-        if (r.stopReason === "max_tokens") throw new Error("Die Antwort wurde abgeschnitten. Bitte den Auftrag in kleinere Schritte aufteilen.");
-        return r;
-      }
-
-      try {
-        const wie = provider === original ? "wie beim Erzeugen"
-          : original in PROVIDER_LABELS ? `${PROVIDER_LABELS[original]} ist hier nicht verfügbar` : "die Seite hat keine eigene KI";
-        send(`▸ Seite wird mit ${PROVIDER_LABELS[provider]} nachgebessert (${wie}) – das dauert meist unter einer Minute …\n`);
-
-        let r = await rufen(nachbessernUser(html, auftrag));
-        let antwort = parseAntwort(r.text);
-        if (!antwort.bloecke.length) {
-          throw new Error(antwort.abgelehnt ? `Die KI hat den Auftrag nicht umgesetzt: ${antwort.abgelehnt}` : "Die KI hat keine Änderungen geliefert. Bitte den Auftrag genauer formulieren.");
-        }
-        let ergebnis = einsetzen(html, antwort.bloecke);
-        if ("probleme" in ergebnis) {
-          send(`▸ ${ergebnis.probleme.length} von ${antwort.bloecke.length} Änderungen passten nicht genau, zweiter Versuch …\n`);
-          r = await rufen(nachbessernRetryUser(html, auftrag, r.text, ergebnis.probleme));
-          antwort = parseAntwort(r.text);
-          ergebnis = antwort.bloecke.length ? einsetzen(html, antwort.bloecke) : { probleme: ["keine Blöcke"] };
-          if ("probleme" in ergebnis) throw new Error("Die Änderungen liessen sich nicht sicher in die Seite einsetzen. Die Seite ist unverändert. Bitte den Auftrag anders oder in kleineren Schritten formulieren.");
-        }
-        const fehler = pruefeErgebnis(html, ergebnis.html);
-        if (fehler) throw new Error(`${fehler} Die Seite ist unverändert.`);
-
-        const ok = await saveNachbesserung({
-          id: page.id, altHtml: html, neuHtml: ergebnis.html, auftrag, provider, model: spent.model,
-          inputTokens: spent.inputTokens, outputTokens: spent.outputTokens, limit,
-        });
-        if (!ok) {
-          if (limit !== null && (await anzahlNachbesserungen(page.id)) >= limit) throw new Error(grenzeErreicht);
-          throw new Error("Die Seite wurde in der Zwischenzeit geändert. Bitte nochmals nachbessern.");
-        }
-        await logGeneration({ userId, provider, model: spent.model, inputTokens: spent.inputTokens, outputTokens: spent.outputTokens, ok: true, nachbessern: true });
-        spent.inputTokens = spent.outputTokens = 0;
-        const n = antwort.bloecke.length;
-        send(`▸ Fertig: ${n} ${n === 1 ? "Änderung" : "Änderungen"} eingesetzt (${Math.round((Date.now() - t0) / 1000)} s).\n`);
-        send(`@@DONE ${JSON.stringify({ id: page.id, aenderungen: n, notiz: antwort.notiz })}\n`);
-      } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
-        console.error("nachbessern fehlgeschlagen", e);
-        // Kosten protokollieren, auch wenn nichts gespeichert wurde
-        if (spent.inputTokens || spent.outputTokens) await logGeneration({ userId, provider, ...spent, ok: false, nachbessern: true }).catch(() => {});
-        send(`@@ERROR ${msg}\n`);
-      } finally {
-        clearTimeout(budgetTimer);
-        controller.close();
-      }
-    },
-  });
-
-  return new Response(stream, {
-    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" },
-  });
+  const auftragId = await startAuftrag({ userId, art: "nachbessern", pageId: page.id, titel: page.title, auftrag, provider });
+  if (!auftragId) return new Response("Gerade läuft schon ein Auftrag. Sobald er fertig ist, kannst du nachbessern.", { status: 409 });
+  // Frühere fehlgeschlagene Versuche zu dieser Seite sind damit erledigt
+  await entferneFehlerZuSeite(page.id, userId);
+  after(() => nachbessernLauf({ auftragId, userId, page, auftrag, provider, limit, grenzeErreicht, start }));
+  return Response.json({ auftrag: auftragId });
 }

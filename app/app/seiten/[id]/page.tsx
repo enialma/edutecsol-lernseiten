@@ -7,7 +7,10 @@ import { getPage, listFassungen } from "@/lib/pages";
 import { DIFFART_LABELS, NIVEAU_LABELS, SPRACHE_LABELS, TWIST_LABELS, normalizeLernseite, type GenParams } from "@/lib/prompt";
 import { SOZIALFORMEN, zugangOptionen } from "@/lib/achsen";
 import AppShell from "../../../AppShell";
-import { coachAction, copyAction, deletePageAction, loesungAction, pageGruppenAction, renameAction, shareAction, designAction, fassungAction, visibilityAction } from "../actions";
+import { auftragEntfernenAction, coachAction, copyAction, deletePageAction, loesungAction, pageGruppenAction, renameAction, shareAction, designAction, fassungAction, visibilityAction } from "../actions";
+import { laufenderAuftrag, nachbessernStand } from "@/lib/auftraege";
+import AuftragLauf from "../../AuftragLauf";
+import AuftragAbgleich from "../../AuftragAbgleich";
 import { loesungSchaltbar } from "@/lib/loesung";
 import { MAX_AUFTRAG, MAX_NACHBESSERUNGEN } from "@/lib/nachbessern";
 import NachbessernForm from "./NachbessernForm";
@@ -39,6 +42,9 @@ export default async function SeitePage({ params }: { params: Promise<{ id: stri
   const fassungen = canEdit ? await listFassungen(page.id) : [];
   // Fassungen mit Auftrag = gelungene Nachbesserungen (bei höchstens 5 greift das Aufräumen nach 20 nie)
   const nachbessernRest = isAdmin ? null : Math.max(0, MAX_NACHBESSERUNGEN - fassungen.filter((f) => f.auftrag).length);
+  // Nachbessern im Hintergrund: läuft gerade eine (dann Ladekreis, Fassung wechseln gesperrt), eigene fehlgeschlagene oder frisch beendete
+  const nbStand = canEdit ? await nachbessernStand(page.id, userId) : { laeuft: null, fehler: null, fertig: null };
+  const meinLauf = canEdit ? await laufenderAuftrag(userId) : null;
   // Alle Fassungen (ältere und neuere) im kleinen Fenster neben «Nachbessern»
   const fassungenKnopf = fassungen.length > 0 ? (
     <FassungenFenster anzahl={fassungen.length}>
@@ -51,7 +57,7 @@ export default async function SeitePage({ params }: { params: Promise<{ id: stri
             </div>
             <div className="nb-acts-row">
               <a className="btn small ghost" href={`/app/seiten/${page.id}/html?fassung=${f.id}`} target="_blank" rel="noopener">Ansehen</a>
-              {!f.aktiv && (
+              {!f.aktiv && !nbStand.laeuft && (
                 <form action={fassungAction}>
                   <input type="hidden" name="id" value={page.id} />
                   <input type="hidden" name="fassung" value={f.id} />
@@ -100,6 +106,7 @@ export default async function SeitePage({ params }: { params: Promise<{ id: stri
 
   return (
     <AppShell active="sammlung">
+      {canEdit && <AuftragAbgleich bekannt={meinLauf?.id ?? null} />}
       <nav className="crumb" aria-label="Brotkrumen"><Link href={back[0]}>{back[1]}</Link> <span aria-hidden="true">/</span> {page.title}</nav>
       <header className="page-head">
         <div>
@@ -269,20 +276,54 @@ export default async function SeitePage({ params }: { params: Promise<{ id: stri
                 <h2 id="h-nb">Nachbessern</h2>
                 {nachbessernRest !== null && <span className="small-note">noch {nachbessernRest} von {MAX_NACHBESSERUNGEN}</span>}
               </div>
-              {nachbessernRest === 0 ? (
+              {nbStand.laeuft ? (
                 <>
-                  <p className="box-text soft">
-                    Diese Seite wurde schon {MAX_NACHBESSERUNGEN}-mal nachgebessert, mehr geht pro Seite nicht. Unter «Fassungen» kannst du weiterhin jede Fassung ansehen und verwenden.
-                  </p>
+                  <div className="nb-lauf">
+                    <AuftragLauf id={nbStand.laeuft.id} text="Wird nachgebessert …" fortschritt={nbStand.laeuft.fortschritt} sekunden={nbStand.laeuft.sekunden} />
+                    {nbStand.laeuft.auftrag && <p className="nb-lauf-auftrag">«{nbStand.laeuft.auftrag}»</p>}
+                    <p className="small-note">Du kannst die Seite verlassen oder dich abmelden, das Nachbessern läuft weiter. Die Vorschau aktualisiert sich, sobald es fertig ist.</p>
+                  </div>
                   {fassungenKnopf && <div className="nb-knoepfe">{fassungenKnopf}</div>}
                 </>
               ) : (
                 <>
-                  <p className="box-text soft">
-                    Beschreibe, was an der Seite geändert werden soll. Die KI ändert nur diese Stellen, der Rest bleibt gleich. Der Freigabelink bleibt derselbe.
-                    {nachbessernRest !== null && ` Pro Seite geht das ${MAX_NACHBESSERUNGEN}-mal, jede Nachbesserung zählt 0.2 einer Lernseite in deinem Kontingent.`}
-                  </p>
-                  <NachbessernForm pageId={page.id} maxLen={MAX_AUFTRAG} extra={fassungenKnopf} />
+                  {nbStand.fehler && (
+                    <div className="msg err nb-meldung" role="alert">
+                      <span><b>Nachbessern fehlgeschlagen.</b> {nbStand.fehler.fehler} Die Seite ist unverändert.</span>
+                      <form action={auftragEntfernenAction}>
+                        <input type="hidden" name="auftrag" value={nbStand.fehler.id} />
+                        <input type="hidden" name="id" value={page.id} />
+                        <button className="btn small ghost">Schliessen</button>
+                      </form>
+                    </div>
+                  )}
+                  {nbStand.fertig && (
+                    <div className="msg ok nb-meldung" role="status">
+                      <span><b>Nachgebessert:</b> {nbStand.fertig.notiz}</span>
+                      <form action={auftragEntfernenAction}>
+                        <input type="hidden" name="auftrag" value={nbStand.fertig.id} />
+                        <input type="hidden" name="id" value={page.id} />
+                        <button className="btn small ghost">Schliessen</button>
+                      </form>
+                    </div>
+                  )}
+                  {nachbessernRest === 0 ? (
+                    <>
+                      <p className="box-text soft">
+                        Diese Seite wurde schon {MAX_NACHBESSERUNGEN}-mal nachgebessert, mehr geht pro Seite nicht. Unter «Fassungen» kannst du weiterhin jede Fassung ansehen und verwenden.
+                      </p>
+                      {fassungenKnopf && <div className="nb-knoepfe">{fassungenKnopf}</div>}
+                    </>
+                  ) : (
+                    <>
+                      <p className="box-text soft">
+                        Beschreibe, was an der Seite geändert werden soll. Die KI ändert nur diese Stellen, der Rest bleibt gleich. Der Freigabelink bleibt derselbe. Das Nachbessern läuft im Hintergrund weiter, auch wenn du die Seite verlässt.
+                        {nachbessernRest !== null && ` Pro Seite geht das ${MAX_NACHBESSERUNGEN}-mal, jede Nachbesserung zählt 0.2 einer Lernseite in deinem Kontingent.`}
+                      </p>
+                      {/* Nach einem Fehler steht der Auftrag zum Anpassen und erneut Senden bereit */}
+                      <NachbessernForm key={nbStand.fehler?.id ?? "neu"} pageId={page.id} maxLen={MAX_AUFTRAG} extra={fassungenKnopf} vorgabe={nbStand.fehler?.auftrag ?? ""} />
+                    </>
+                  )}
                 </>
               )}
             </section>

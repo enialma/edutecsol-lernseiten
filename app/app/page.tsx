@@ -6,6 +6,9 @@ import { listGruppen } from "@/lib/gruppen";
 import { listPages } from "@/lib/pages";
 import { cancelSubscription } from "@/lib/payrexx";
 import AppShell from "../AppShell";
+import { laufenderAuftrag, nachbesserungenZu, offeneErzeugungen } from "@/lib/auftraege";
+import AuftragLauf from "./AuftragLauf";
+import AuftragAbgleich from "./AuftragAbgleich";
 
 export const dynamic = "force-dynamic";
 
@@ -25,6 +28,8 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   const userId = Number(session!.user.id);
   const [billing, pages, gruppen] = await Promise.all([billingOf(userId), listPages(userId, "mine"), listGruppen(userId)]);
   const zuletzt = pages.slice(0, 5);
+  // Aufträge im Hintergrund: laufende oder fehlgeschlagene Erzeugungen zuoberst, Nachbessern bei der jeweiligen Seite
+  const [offene, nb, meinLauf] = await Promise.all([offeneErzeugungen(userId), nachbesserungenZu(zuletzt.map((p) => p.id), userId), laufenderAuftrag(userId)]);
 
   const cancel = async () => {
     "use server";
@@ -44,6 +49,7 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
 
   return (
     <AppShell active="start">
+      <AuftragAbgleich bekannt={meinLauf?.id ?? null} />
       <header className="page-head">
         <div>
           <h1>Mein Bereich</h1>
@@ -80,7 +86,15 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
             <h2 id="h-zul">Zuletzt erzeugt</h2>
             <Link className="more" href="/app/seiten">Ganze Sammlung</Link>
           </div>
-          {zuletzt.length === 0 ? (
+          {offene.map((a) => (
+            <div key={`a${a.id}`} className={`lrow ${a.status === "laeuft" ? "lrow-lauf" : "lrow-fehler"}`}>
+              <span className="lrow-main"><b>{a.titel}</b><small>{[TYP_NAME[a.typ ?? "lernseite"] ?? "Lernseite", a.fach, a.stufe].filter(Boolean).join(" · ")}</small></span>
+              {a.status === "laeuft"
+                ? <AuftragLauf id={a.id} text="In Generierung …" fortschritt={a.fortschritt} sekunden={a.sekunden} />
+                : <Link className="lauf-fehler" href="/app/seiten">Erzeugen fehlgeschlagen, in der Sammlung erneut versuchen</Link>}
+            </div>
+          ))}
+          {zuletzt.length === 0 && offene.length === 0 ? (
             <p className="box-empty">Noch keine Seite. <Link className="more" href="/app/erzeugen">Erzeuge deine erste.</Link></p>
           ) : (
             zuletzt.map((p) => {
@@ -90,6 +104,9 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
               return (
                 <Link key={p.id} className="lrow" href={`/app/seiten/${p.id}`}>
                   <span className="lrow-main"><b>{p.title}</b><small>{meta}</small></span>
+                  {nb.get(p.id)?.status === "laeuft"
+                    ? <AuftragLauf id={nb.get(p.id)!.id} text="Wird nachgebessert …" fortschritt={nb.get(p.id)!.fortschritt} sekunden={nb.get(p.id)!.sekunden} />
+                    : nb.get(p.id)?.status === "fehler" ? <span className="lauf-fehler">Nachbessern fehlgeschlagen</span> : null}
                   <span className={`tag ${status[0]}`}>{status[1]}</span>
                   <span className="lrow-when">{p.created_at.slice(0, 10)}</span>
                 </Link>

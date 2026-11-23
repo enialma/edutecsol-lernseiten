@@ -9,6 +9,12 @@ export type Update = { version: string; von: string; bis: string; titel: string;
 
 export const UPDATES: Update[] = [
   {
+    version: "0.9", von: "23.11.2026", bis: "29.11.2026", titel: "Erzeugen im Hintergrund",
+    punkte: [
+      { art: "neu", text: "Erzeugen und Nachbessern laufen im Hintergrund weiter, auch wenn das Fenster geschlossen wird. In der Sammlung zeigt ein Ladekreis den Stand, bei Fehlern gibt es «Erneut versuchen»." },
+    ],
+  },
+  {
     version: "0.8", von: "16.11.2026", bis: "22.11.2026", titel: "Nachbessern und Designs",
     punkte: [
       { art: "neu", text: "Lernseiten nachbessern: Du beschreibst in eigenen Worten, was geändert werden soll, die KI ändert nur diese Stellen. Der Freigabelink bleibt gleich." },

@@ -184,6 +184,31 @@ export function ready(): Promise<void> {
         added_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         PRIMARY KEY (page_id, group_id)
       )`);
+      // Aufträge im Hintergrund (Erzeugen und Nachbessern, siehe lib/auftraege.ts). In pages landen nur fertige Seiten.
+      // material: Text der hochgeladenen Datei, nur solange der Auftrag läuft oder für «Erneut versuchen» (nach Erfolg gelöscht).
+      await sql.query(`CREATE TABLE IF NOT EXISTS auftraege (
+        id            SERIAL PRIMARY KEY,
+        user_id       INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        art           TEXT NOT NULL,
+        page_id       INTEGER REFERENCES pages(id) ON DELETE CASCADE,
+        status        TEXT NOT NULL DEFAULT 'laeuft',
+        titel         TEXT NOT NULL DEFAULT '',
+        params        JSONB,
+        material      TEXT,
+        material_name TEXT,
+        auftrag       TEXT,
+        provider      TEXT NOT NULL,
+        modell        TEXT,
+        design        TEXT,
+        fehler        TEXT,
+        notiz         TEXT,
+        fortschritt   INTEGER NOT NULL DEFAULT 0,
+        gestartet     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        beendet       TIMESTAMPTZ
+      )`);
+      // Pro Person höchstens ein laufender Auftrag (Erzeugen oder Nachbessern)
+      await sql.query(`CREATE UNIQUE INDEX IF NOT EXISTS auftraege_ein_lauf ON auftraege (user_id) WHERE status = 'laeuft'`);
+      await sql.query(`CREATE INDEX IF NOT EXISTS auftraege_page ON auftraege (page_id) WHERE page_id IS NOT NULL`);
     })().catch((e) => {
       readyPromise = null;
       throw e;

@@ -562,3 +562,25 @@ table.ltable.adm{min-width:940px}
 .upd-art.admin{background:var(--navy);color:var(--card);min-width:0}
 .upd-admin-note{font-size:.88rem;background:var(--cream);border-left:3px solid var(--navy);padding:.6rem .9rem;border-radius:0 var(--r) var(--r) 0}
 .upd-feedback{margin-top:1.5rem;color:var(--ink-soft)}
+
+/* ===== Aufträge im Hintergrund (Erzeugen, Nachbessern): Ladekreis, Zeilen in der Sammlung ===== */
+.lauf{display:inline-flex;align-items:center;gap:.5rem;font-size:.88rem;color:var(--ink)}
+.lauf-kreis{flex:none;width:16px;height:16px;border-radius:50%;border:2px solid color-mix(in srgb,var(--navy) 22%,transparent);border-top-color:var(--navy);animation:lauf-dreh .9s linear infinite}
+@keyframes lauf-dreh{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.lauf-kreis{animation-duration:2.4s}}
+.lauf-info{color:var(--ink-soft);font-size:.8rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.lauf-fehler{display:inline-block;font-size:.85rem;color:var(--err)}
+a.lauf-fehler{text-decoration:underline}
+td .lauf{margin-bottom:.3rem}
+.ltable tr.lrow-lauf > th,.ltable tr.lrow-lauf > td{background:color-mix(in srgb,var(--line) 35%,var(--card))}
+.ltable tr.lrow-lauf .ltitle{color:var(--ink-soft)}
+.ltable tr.lrow-fehler > th,.ltable tr.lrow-fehler > td{background:color-mix(in srgb,var(--err) 6%,var(--card))}
+.ltable tr.lrow-fehler .lacts{flex-wrap:wrap;justify-content:flex-end}
+.nb-lauf{display:flex;flex-direction:column;gap:.4rem;padding:.8rem 1rem;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+.nb-lauf-auftrag{margin:0;font-size:.9rem;overflow-wrap:anywhere}
+.nb-lauf .small-note{margin:0}
+.nb-meldung{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem}
+.nb-meldung form{margin:0}
+.lrow.lrow-lauf{background:color-mix(in srgb,var(--line) 35%,var(--card))}
+.lrow.lrow-lauf .lrow-main{color:var(--ink-soft)}
+.lrow.lrow-fehler{background:color-mix(in srgb,var(--err) 6%,var(--card))}

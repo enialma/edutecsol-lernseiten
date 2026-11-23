@@ -1,0 +1,168 @@
+// Aufträge im Hintergrund: Erzeugen und Nachbessern laufen nach der Antwort an den Browser weiter (after() in den
+// API-Routen, siehe lib/auftrag-lauf.ts). Die Tabelle zeigt, was läuft, was fertig ist und was fehlgeschlagen ist.
+// Pro Person läuft höchstens ein Auftrag (eindeutiger Index auftraege_ein_lauf). In pages landen nur fertige Seiten.
+import { db, ready } from "./db";
+
+async function q(sql: string, params: unknown[] = []) {
+  await ready();
+  return db().query(sql, params as never[]);
+}
+
+export type AuftragArt = "erzeugen" | "nachbessern";
+export type AuftragStatus = "laeuft" | "fertig" | "fehler";
+
+export type Auftrag = {
+  id: number;
+  user_id: number;
+  art: AuftragArt;
+  page_id: number | null;
+  status: AuftragStatus;
+  titel: string;
+  auftrag: string | null;
+  provider: string;
+  fehler: string | null;
+  notiz: string | null;
+  fortschritt: number;
+  /** Sekunden seit dem Start (bis jetzt oder bis zum Ende) */
+  sekunden: number;
+  /** Typ und Rahmen der Seite (Erzeugen), für die Anzeige in der Sammlung */
+  typ: string | null;
+  fach: string | null;
+  stufe: string | null;
+};
+
+/** Mit allem, was «Erneut versuchen» braucht. */
+export type AuftragVoll = Auftrag & { params: Record<string, unknown> | null; material: string | null; material_name: string | null; modell: string | null; design: string | null };
+
+/** Nach so vielen Minuten gilt ein laufender Auftrag als abgebrochen (Vercel beendet die Funktion nach 10 Minuten). */
+export const AUFTRAG_MAX_MIN = 11;
+
+const SPALTEN = `a.id, a.user_id, a.art, a.page_id, a.status, a.titel, a.auftrag, a.provider, a.fehler, a.notiz, a.fortschritt,
+  EXTRACT(EPOCH FROM (COALESCE(a.beendet, NOW()) - a.gestartet))::int AS sekunden,
+  a.params->>'typ' AS typ, a.params->>'fach' AS fach, a.params->>'stufe' AS stufe`;
+
+/**
+ * Hängengebliebene Aufträge (Absturz, Deployment, Zeitlimit) als fehlgeschlagen markieren und Altes löschen:
+ * fertige nach einem Tag, fehlgeschlagene samt Materialtext nach sieben Tagen.
+ */
+async function aufraeumen() {
+  await q(
+    `UPDATE auftraege SET status = 'fehler', beendet = NOW(),
+       fehler = 'Der Auftrag wurde unterbrochen oder hat länger als 10 Minuten gedauert. Bitte nochmals versuchen, eventuell mit enger gefasstem Thema.'
+     WHERE status = 'laeuft' AND gestartet < NOW() - INTERVAL '${AUFTRAG_MAX_MIN} minutes'`
+  );
+  await q(
+    `DELETE FROM auftraege WHERE (status = 'fertig' AND beendet < NOW() - INTERVAL '1 day')
+       OR (status = 'fehler' AND beendet < NOW() - INTERVAL '7 days')`
+  );
+}
+
+/** Neuen Auftrag eintragen; null, wenn für diese Person schon einer läuft. */
+export async function startAuftrag(v: {
+  userId: number; art: AuftragArt; pageId?: number | null; titel: string; params?: unknown; material?: string | null;
+  materialName?: string | null; auftrag?: string | null; provider: string; modell?: string | null; design?: string | null;
+}): Promise<number | null> {
+  await aufraeumen();
+  const rows = await q(
+    `INSERT INTO auftraege (user_id, art, page_id, titel, params, material, material_name, auftrag, provider, modell, design)
+     VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+     ON CONFLICT (user_id) WHERE status = 'laeuft' DO NOTHING RETURNING id`,
+    [v.userId, v.art, v.pageId ?? null, v.titel, v.params === undefined ? null : JSON.stringify(v.params), v.material ?? null,
+     v.materialName ?? null, v.auftrag ?? null, v.provider, v.modell || null, v.design ?? null]
+  );
+  return rows.length ? Number(rows[0].id) : null;
+}
+
+/** Der laufende Auftrag einer Person (höchstens einer). */
+export async function laufenderAuftrag(userId: number): Promise<Auftrag | null> {
+  await aufraeumen();
+  const rows = await q(`SELECT ${SPALTEN} FROM auftraege a WHERE a.user_id = $1 AND a.status = 'laeuft'`, [userId]);
+  return (rows[0] as Auftrag) ?? null;
+}
+
+/** Stand eines Auftrags für die Abfrage alle paar Sekunden (eigene oder als Admin). */
+export async function getAuftrag(id: number, userId: number, isAdmin: boolean): Promise<Auftrag | null> {
+  await aufraeumen();
+  const rows = await q(`SELECT ${SPALTEN} FROM auftraege a WHERE a.id = $1 AND ($3 OR a.user_id = $2)`, [id, userId, isAdmin]);
+  return (rows[0] as Auftrag) ?? null;
+}
+
+/** Fehlgeschlagener Auftrag mit allen Angaben für «Erneut versuchen» (nur eigene). */
+export async function getAuftragVoll(id: number, userId: number): Promise<AuftragVoll | null> {
+  const rows = await q(
+    `SELECT ${SPALTEN}, a.params, a.material, a.material_name, a.modell, a.design FROM auftraege a WHERE a.id = $1 AND a.user_id = $2`,
+    [id, userId]
+  );
+  return (rows[0] as AuftragVoll) ?? null;
+}
+
+/** Sammlung: laufende und fehlgeschlagene Erzeugungen einer Person (Seiten, die es noch nicht gibt), neueste zuerst. */
+export async function offeneErzeugungen(userId: number): Promise<Auftrag[]> {
+  await aufraeumen();
+  return (await q(
+    `SELECT ${SPALTEN} FROM auftraege a WHERE a.user_id = $1 AND a.art = 'erzeugen' AND a.status IN ('laeuft', 'fehler') ORDER BY a.gestartet DESC`,
+    [userId]
+  )) as Auftrag[];
+}
+
+/** Sammlung: laufende oder fehlgeschlagene Nachbesserungen zu diesen Seiten (laufende von allen, fehlgeschlagene nur eigene). */
+export async function nachbesserungenZu(pageIds: number[], userId: number): Promise<Map<number, Auftrag>> {
+  if (!pageIds.length) return new Map();
+  const rows = (await q(
+    `SELECT ${SPALTEN} FROM auftraege a WHERE a.art = 'nachbessern' AND a.page_id = ANY($1::int[])
+       AND (a.status = 'laeuft' OR (a.status = 'fehler' AND a.user_id = $2)) ORDER BY a.gestartet`,
+    [pageIds, userId]
+  )) as Auftrag[];
+  // Laufende gehen vor (stehen wegen der Sortierung nicht zwingend zuletzt)
+  const m = new Map<number, Auftrag>();
+  for (const r of rows) if (r.page_id && (!m.has(r.page_id) || r.status === "laeuft")) m.set(r.page_id, r);
+  return m;
+}
+
+/** Detailseite: laufende Nachbesserung (von wem auch immer), eigene fehlgeschlagene und eigene frisch beendete (15 Minuten). */
+export async function nachbessernStand(pageId: number, userId: number): Promise<{ laeuft: Auftrag | null; fehler: Auftrag | null; fertig: Auftrag | null }> {
+  await aufraeumen();
+  const rows = (await q(
+    `SELECT ${SPALTEN} FROM auftraege a WHERE a.art = 'nachbessern' AND a.page_id = $1
+       AND (a.status = 'laeuft' OR (a.user_id = $2 AND (a.status = 'fehler' OR (a.status = 'fertig' AND a.beendet > NOW() - INTERVAL '15 minutes'))))
+     ORDER BY a.gestartet DESC`,
+    [pageId, userId]
+  )) as Auftrag[];
+  const laeuft = rows.find((r) => r.status === "laeuft") ?? null;
+  const neuester = rows.find((r) => r.status !== "laeuft") ?? null;
+  return { laeuft, fehler: neuester?.status === "fehler" ? neuester : null, fertig: neuester?.status === "fertig" ? neuester : null };
+}
+
+/** Läuft für diese Seite gerade eine Nachbesserung? (Fassung wechseln ist dann gesperrt.) */
+export async function nachbessernLaeuft(pageId: number): Promise<boolean> {
+  const rows = await q(`SELECT 1 FROM auftraege WHERE art = 'nachbessern' AND page_id = $1 AND status = 'laeuft' LIMIT 1`, [pageId]);
+  return rows.length > 0;
+}
+
+/** Fortschritt (empfangene Zeichen) während der KI schreibt. */
+export async function setFortschritt(id: number, zeichen: number) {
+  await q(`UPDATE auftraege SET fortschritt = $2 WHERE id = $1 AND status = 'laeuft'`, [id, zeichen]);
+}
+
+/** Erfolgreich beendet: Seite zuordnen, Materialtext löschen. */
+export async function auftragFertig(id: number, pageId: number, notiz?: string | null) {
+  await q(
+    `UPDATE auftraege SET status = 'fertig', page_id = $2, notiz = $3, material = NULL, fehler = NULL, beendet = NOW() WHERE id = $1 AND status = 'laeuft'`,
+    [id, pageId, notiz ?? null]
+  );
+}
+
+/** Fehlgeschlagen: Meldung speichern; Materialtext bleibt für «Erneut versuchen» (höchstens sieben Tage). */
+export async function auftragFehler(id: number, fehler: string) {
+  await q(`UPDATE auftraege SET status = 'fehler', fehler = $2, beendet = NOW() WHERE id = $1 AND status = 'laeuft'`, [id, fehler.slice(0, 1000)]);
+}
+
+/** Beendeten oder fehlgeschlagenen Auftrag entfernen (laufende nicht). */
+export async function entferneAuftrag(id: number, userId: number, isAdmin: boolean) {
+  await q(`DELETE FROM auftraege WHERE id = $1 AND status <> 'laeuft' AND ($3 OR user_id = $2)`, [id, userId, isAdmin]);
+}
+
+/** Beim neuen Nachbessern einer Seite die eigenen fehlgeschlagenen Versuche dazu wegräumen. */
+export async function entferneFehlerZuSeite(pageId: number, userId: number) {
+  await q(`DELETE FROM auftraege WHERE art = 'nachbessern' AND page_id = $1 AND user_id = $2 AND status = 'fehler'`, [pageId, userId]);
+}

@@ -8,6 +8,7 @@ import { deletePage, duplicatePage, getPage, setCoach, setLoesung, setDesign, se
 import { setPageGruppen } from "@/lib/gruppen";
 import { isSwissOnly } from "@/lib/users";
 import { designWaehlbar, istDesign } from "@/lib/designs";
+import { entferneAuftrag, nachbessernLaeuft } from "@/lib/auftraege";
 
 /** Zuordnung einer Seite zu Klassen und Gruppen (Checkboxen «gruppe» auf der Detailseite). */
 export async function pageGruppenAction(fd: FormData) {
@@ -77,8 +78,19 @@ export async function designAction(fd: FormData) {
 export async function fassungAction(fd: FormData) {
   const { userId, isAdmin } = await who();
   const id = Number(fd.get("id"));
+  // Während einer Nachbesserung gesperrt (sie würde sonst beim Speichern scheitern)
+  if (await nachbessernLaeuft(id)) return;
   await setFassung(id, userId, isAdmin, Number(fd.get("fassung")));
   revalidatePath(`/app/seiten/${id}`);
+}
+
+/** Fehlgeschlagenen oder beendeten Hintergrund-Auftrag ausblenden (Sammlung, Karte «Nachbessern»). */
+export async function auftragEntfernenAction(fd: FormData) {
+  const { userId, isAdmin } = await who();
+  await entferneAuftrag(Number(fd.get("auftrag")), userId, isAdmin);
+  const page = Number(fd.get("id"));
+  if (page) revalidatePath(`/app/seiten/${page}`);
+  revalidatePath("/app/seiten");
 }
 
 export async function visibilityAction(fd: FormData) {

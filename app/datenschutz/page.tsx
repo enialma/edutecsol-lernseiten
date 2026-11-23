@@ -4,7 +4,7 @@ import Footer from "../Footer";
 
 export const metadata = { title: "Datenschutz – Lernwege EDUTECSOL" };
 
-const STAND = "14. November 2026";
+const STAND = "23. November 2026";
 
 export default function DatenschutzPage() {
   return (
@@ -23,7 +23,7 @@ export default function DatenschutzPage() {
             <h2 style={{ marginTop: 0 }}>Das Wichtigste in Kürze</h2>
             <ul>
               <li><b>Keine Daten von Lernenden.</b> Lernende öffnen Lernseiten ohne Konto. Ihre Eingaben bleiben im Browser und werden nirgends gespeichert.</li>
-              <li><b>Hochgeladenes Material wird nicht aufbewahrt.</b> Aus PDF, Word oder PowerPoint wird nur der Text ausgelesen, an die gewählte KI geschickt und danach verworfen.</li>
+              <li><b>Hochgeladenes Material wird nicht aufbewahrt.</b> Aus PDF, Word oder PowerPoint wird nur der Text ausgelesen und an die gewählte KI geschickt. Die Datei selbst wird nie gespeichert, der ausgelesene Text nur, bis die Seite fertig ist (bei einem Fehler höchstens sieben Tage für «Erneut versuchen»).</li>
               <li><b>Drei KI-Anbieter zur Wahl.</b> Claude (Anthropic, Verarbeitung in den USA), ChatGPT (OpenAI, Verarbeitung in den USA) oder ein bei Infomaniak gehostetes Open-Source-Modell (Verarbeitung in der Schweiz). Die Lehrperson entscheidet pro Lernseite.</li>
               <li><b>Schulmodus «KI nur Schweiz».</b> Auf Wunsch einer Schule nutzen alle ihre Konten nur Infomaniak (Schweiz): für Lernseiten, Bilder und den Lerncoach. Die Anbieter in den USA sind dann gesperrt.</li>
               <li><b>Konten nur für Lehrpersonen.</b> Gespeichert werden E-Mail, Name, Schule und Anmeldezeitpunkte. Kein Tracking, keine Werbung, keine Analyse-Cookies.</li>
@@ -52,6 +52,11 @@ export default function DatenschutzPage() {
                 <td>Bis die Lehrperson sie löscht</td>
               </tr>
               <tr>
+                <td><b>Aufträge im Hintergrund</b><br /><span className="small-note">Beim Erzeugen: Einstellungen, ausgelesener Text des Materials, Name der Datei, KI-Anbieter, Stand und allfällige Fehlermeldung. Beim Nachbessern: Text des Auftrags und Stand</span></td>
+                <td>Erzeugen und Nachbessern laufen weiter, wenn das Fenster geschlossen wird; «Erneut versuchen» nach einem Fehler</td>
+                <td>Materialtext bis die Seite fertig ist; fehlgeschlagene Aufträge höchstens 7 Tage, beendete 1 Tag</td>
+              </tr>
+              <tr>
                 <td><b>Erzeugungsprotokoll</b><br /><span className="small-note">Pro KI-Erzeugung: Zeitpunkt, KI-Anbieter, Modell, Tokenzahl. Kein Inhalt, kein Material</span></td>
                 <td>Monatskontingent pro Person, Kostenkontrolle, Abrechnung</td>
                 <td>Bis zur Löschung des Kontos, auch wenn die Lernseite gelöscht wird</td>
@@ -76,7 +81,7 @@ export default function DatenschutzPage() {
 
           <h2>3. Was wir nicht speichern</h2>
           <ul>
-            <li>Hochgeladene Dateien. Sie werden im Arbeitsspeicher zu Text verarbeitet und nach der Erzeugung verworfen. Nur der Dateiname bleibt als Hinweis in der Sammlung.</li>
+            <li>Hochgeladene Dateien. Sie werden im Arbeitsspeicher zu Text verarbeitet und nicht gespeichert. Der ausgelesene Text bleibt nur beim laufenden Auftrag (siehe oben), der Dateiname als Hinweis in der Sammlung.</li>
             <li>Eingaben von Lernenden auf einer Lernseite. Lösungen, Selbstchecks und Texte verlassen den Browser der Lernenden nicht.</li>
             <li>Nutzungsstatistiken, Werbe- oder Analyse-Cookies. Es gibt keinen Google-Analytics-Einsatz und keine Social-Media-Plugins.</li>
           </ul>

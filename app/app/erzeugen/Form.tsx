@@ -215,7 +215,8 @@ const TYP_KURZ: Record<string, string> = {
 };
 const label = (opts: string[][], v: string) => opts.find(([x]) => x === v)?.[1] ?? v;
 
-export default function Form({ providers, presets, bilder, initialBild, initialTyp, isAdmin, designs }: { providers: ProviderOpt[]; presets: Preset[]; bilder: Bild[]; initialBild: number; initialTyp?: string; isAdmin: boolean; designs: Design[] }) {
+/** laeuft: Titel des Auftrags, der gerade im Hintergrund läuft (pro Person höchstens einer); dann ist «Erzeugen» gesperrt. */
+export default function Form({ providers, presets, bilder, initialBild, initialTyp, isAdmin, designs, laeuft }: { providers: ProviderOpt[]; presets: Preset[]; bilder: Bild[]; initialBild: number; initialTyp?: string; isAdmin: boolean; designs: Design[]; laeuft: string | null }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const pickRef = useRef<HTMLButtonElement>(null);
@@ -232,7 +233,6 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
   });
   const [step, setStep] = useState(1);
   const [busy, setBusy] = useState(false);
-  const [log, setLog] = useState<string[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [promptOpen, setPromptOpen] = useState(false);
   const [dateiName, setDateiName] = useState("");
@@ -298,7 +298,6 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
     if (step < 4) return go(step + 1);
     if (rahmenFehlt) return go(4);
     setError(null);
-    setLog([]);
     setBusy(true);
     const fd = new FormData();
     // Mehrfachwerte (Zugänge, eigene Berufsfelder, Sozialformen) als JSON
@@ -306,26 +305,11 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
     const f = fileRef.current?.files?.[0];
     if (f) fd.set("datei", f);
     try {
+      // Der Server prüft, liest das Material und startet den Auftrag im Hintergrund; danach geht es in die Sammlung,
+      // wo die Seite mit Ladekreis erscheint, bis sie fertig ist
       const res = await fetch("/api/erzeugen", { method: "POST", body: fd });
-      if (!res.ok || !res.body) throw new Error(await res.text());
-      const reader = res.body.getReader();
-      const dec = new TextDecoder();
-      let buf = "";
-      let doneId: number | null = null;
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        buf += dec.decode(value, { stream: true });
-        const lines = buf.split("\n");
-        buf = lines.pop() ?? "";
-        for (const line of lines) {
-          if (line.startsWith("@@DONE ")) doneId = JSON.parse(line.slice(7)).id;
-          else if (line.startsWith("@@ERROR ")) throw new Error(line.slice(8));
-          else if (line.trim()) setLog((l) => [...l, line]);
-        }
-      }
-      if (doneId) router.push(`/app/seiten/${doneId}`);
-      else throw new Error("Die Verbindung wurde unterbrochen, bevor die Seite fertig war.");
+      if (!res.ok) throw new Error(await res.text());
+      router.push("/app/seiten");
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
       setBusy(false);
@@ -338,7 +322,7 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
   const typName = label(TYP, s.typ);
   const zugangNamen = zugangOptionen(s.diffart, s.eigeneBerufsfelder).filter((o) => s.zugaenge.includes(o.v)).map((o) => o.name);
   const materialText = dateiName ? dateiName : s.material.trim() ? "Textauszug" : s.thema.trim() ? "Nur Thema, ohne Datei" : "Noch nichts angegeben";
-  const erzeugenText = busy ? "Wird erzeugt …" : `${typName} erzeugen`;
+  const erzeugenText = busy ? "Wird gestartet …" : `${typName} erzeugen`;
 
   return (
     <form onSubmit={submit} noValidate>
@@ -547,9 +531,14 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
             <fieldset className="fs">
               <legend>Erzeugen</legend>
               <p className="fs-lead">
-                Prüfe deine Angaben in der Zusammenfassung. Mit «{typName} erzeugen» geht der Auftrag an {current.label}. Die fertige Seite öffnet sich danach von selbst und liegt in deiner Sammlung.
+                Prüfe deine Angaben in der Zusammenfassung. Mit «{typName} erzeugen» geht der Auftrag an {current.label}. Die Seite erscheint sofort in deiner Sammlung, mit einem Ladekreis, bis sie fertig ist.
               </p>
-              <p className="fs-note">Bitte das Fenster offen lassen. Dauer: Lernseite ein bis drei Minuten, Prüfungsvorbereitung bis zu acht Minuten.</p>
+              <p className="fs-note">Die Erzeugung läuft im Hintergrund weiter: Du kannst das Fenster schliessen oder dich abmelden. Dauer: Lernseite ein bis drei Minuten, Prüfungsvorbereitung bis zu acht Minuten.</p>
+              {laeuft && (
+                <p className="fs-note" style={{ color: "var(--err)" }}>
+                  Gerade läuft schon ein Auftrag («{laeuft}»). Pro Person läuft einer aufs Mal; sobald er fertig ist, kannst du diese Seite erzeugen. Den Stand siehst du in der <a href="/app/seiten">Sammlung</a>.
+                </p>
+              )}
               {current.limit !== null && (
                 <p className="fs-note" style={{ color: exhausted ? "var(--err)" : undefined }}>
                   Diesen Monat {kontZahl(current.used)} von {current.limit} Lernseiten mit {current.label} verbraucht (Nachbessern zählt 0.2).
@@ -560,7 +549,6 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
                 {promptOpen ? "Generierten Prompt ausblenden" : "Generierter Prompt"}
               </button>
               {promptOpen && <PromptVorschau s={s} hatDatei={!!dateiName} />}
-              {log.length > 0 && <pre className="log" aria-live="polite">{log.join("\n")}</pre>}
             </fieldset>
           </div>
         </div>
@@ -586,7 +574,7 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
             {step < 4 ? (
               <button type="button" className="btn terra" onClick={() => go(step + 1)}>Weiter zu «{STEPS[step]}»</button>
             ) : (
-              <button type="submit" className="btn terra" disabled={busy || exhausted}>{erzeugenText}</button>
+              <button type="submit" className="btn terra" disabled={busy || exhausted || !!laeuft}>{erzeugenText}</button>
             )}
             {step > 1 && <button type="button" className="sum-back" onClick={() => go(step - 1)} disabled={busy}>Zurück zu «{STEPS[step - 2]}»</button>}
           </div>

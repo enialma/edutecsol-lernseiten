@@ -1,28 +1,33 @@
-// Erzeugt eine Lernseite: Material extrahieren → Prompt bauen → KI streamen → in DB speichern.
-// Antwort ist ein Textstream: Fortschrittszeilen, am Ende eine Zeile "@@DONE {json}" oder "@@ERROR text".
+// Erzeugt eine Lernseite im Hintergrund: prüfen, Material auslesen, Auftrag eintragen und sofort antworten ({ auftrag: id });
+// die KI-Erzeugung läuft danach in after() weiter (lib/auftrag-lauf.ts), auch wenn der Browser geschlossen wird.
+// Mit retry=<id> wird ein fehlgeschlagener Auftrag mit denselben Angaben und demselben Material neu gestartet.
+import { after } from "next/server";
 import { auth } from "@/auth";
-import { generate, PROVIDER_LABELS, providersFor, type Provider } from "@/lib/ai";
+import { PROVIDER_LABELS, providersFor, type Provider } from "@/lib/ai";
 import { isSwissOnly } from "@/lib/users";
 import { extractFromFile, type Extracted } from "@/lib/extract";
-import { createPage } from "@/lib/pages";
-import { LIMITS, logGeneration, quotaFor } from "@/lib/quota";
+import { LIMITS, quotaFor } from "@/lib/quota";
 import { KOSTEN_SEITE, kontZahl, reicht, restKontingent } from "@/lib/kontingent";
-import { extractHtml, systemPrompt, titleFromHtml, userPrompt, type GenParams } from "@/lib/prompt";
-import { injectDesignBasis } from "@/lib/design-basis";
-import { STANDARD_DESIGN, designWechselbar, istDesign, type DesignId } from "@/lib/designs";
+import { type GenParams } from "@/lib/prompt";
+import { STANDARD_DESIGN, istDesign, type DesignId } from "@/lib/designs";
+import { entferneAuftrag, getAuftragVoll, laufenderAuftrag, startAuftrag } from "@/lib/auftraege";
+import { erzeugenLauf } from "@/lib/auftrag-lauf";
 import { DIFFART_WAHL, MAX_EIGEN_LEN, MAX_EIGENE, SOZIALFORMEN, zugangOptionen, type Sozialform } from "@/lib/achsen";
 import { TASKS, type Einsatz } from "@/lib/bildprompt";
 import { getImageMeta, setImageShare } from "@/lib/images";
 
 export const runtime = "nodejs";
-// Vercel Pro mit Fluid Compute erlaubt bis 800 s; wir nutzen 600 s und brechen selbst 20 s vorher ab.
+// Vercel Pro mit Fluid Compute erlaubt bis 800 s; wir nutzen 600 s (gilt auch für die Arbeit in after()) und brechen selbst 20 s vorher ab.
 export const maxDuration = 600;
-const TIME_BUDGET_MS = 580_000;
 export const dynamic = "force-dynamic";
 
 function pick<T extends string>(v: unknown, allowed: readonly T[], fallback: T): T {
   return (allowed as readonly string[]).includes(String(v)) ? (v as T) : fallback;
 }
+
+const TYP_NAME: Record<string, string> = { lernseite: "Lernseite", arbeitsblatt: "Arbeitsblatt", pruefung: "Prüfungsvorbereitung", spiel: "Lernspiel", hilfe: "Lernhilfe" };
+
+const BESETZT = (titel: string) => new Response(`Gerade läuft schon ein Auftrag («${titel}»). Sobald er fertig ist, kannst du den nächsten starten.`, { status: 409 });
 
 /** Mehrfachwert aus dem Formular (JSON-Array von Strings); Ungültiges ergibt eine leere Liste. */
 function list(v: unknown): string[] {
@@ -34,26 +39,79 @@ function list(v: unknown): string[] {
   }
 }
 
+/** Reicht das Kontingent für eine neue Seite? Sonst die Meldung als Antwort. */
+async function kontingentFehlt(userId: number, isAdmin: boolean, provider: Provider, allowed: Provider[]): Promise<Response | null> {
+  const quota = (await quotaFor(userId, isAdmin))[provider];
+  if (reicht(quota, KOSTEN_SEITE)) return null;
+  const other = provider === "claude" && allowed.includes("infomaniak") ? " Mit Infomaniak kannst du weiter erzeugen." : "";
+  const rest = restKontingent(quota) ?? 0;
+  const wie = rest > 0 ? `reicht nicht mehr für eine neue Lernseite (übrig: ${kontZahl(rest)}, genug zum Nachbessern)` : "ist aufgebraucht";
+  return new Response(`Dein Monatskontingent von ${LIMITS[provider]} Lernseiten mit ${PROVIDER_LABELS[provider]} ${wie}. Am Monatsersten wird es zurückgesetzt.${other}`, { status: 429 });
+}
+
+/** Auftrag eintragen, Arbeit in after() anstossen, sofort antworten. */
+async function starten(v: {
+  userId: number; provider: Provider; modell: string; params: GenParams; material: Extracted | null; design: DesignId | null;
+  start: number; alteId?: number;
+}): Promise<Response> {
+  const titel = v.params.thema || v.material?.name.replace(/\.[a-z0-9]+$/i, "") || v.params.fach;
+  const id = await startAuftrag({
+    userId: v.userId, art: "erzeugen", titel, params: v.params, material: v.material?.text ?? null, materialName: v.material?.name || null,
+    provider: v.provider, modell: v.modell, design: v.design,
+  });
+  if (!id) return BESETZT("eine andere Seite");
+  // Beim erneuten Versuch den fehlgeschlagenen Auftrag wegräumen (der neue hat Angaben und Material übernommen)
+  if (v.alteId) await entferneAuftrag(v.alteId, v.userId, false);
+  after(() =>
+    erzeugenLauf({
+      auftragId: id, userId: v.userId, provider: v.provider, modell: v.modell, params: v.params,
+      material: v.material ? { name: v.material.name, text: v.material.text } : null, design: v.design, start: v.start,
+    })
+  );
+  return Response.json({ auftrag: id, titel, typ: TYP_NAME[v.params.typ ?? "lernseite"] ?? "Lernseite" });
+}
+
 export async function POST(req: Request) {
+  const start = Date.now();
   const session = await auth();
   if (!session?.user?.id) return new Response("Nicht angemeldet.", { status: 401 });
   const userId = Number(session.user.id);
+  const isAdmin = session.user.role === "admin";
+
+  // Vorab prüfen, damit niemand umsonst eine Datei hochlädt; der Index in der Datenbank sichert es zusätzlich ab
+  const lauf = await laufenderAuftrag(userId);
+  if (lauf) return BESETZT(lauf.titel);
 
   const fd = await req.formData();
   const swissOnly = await isSwissOnly(userId);
   const allowed = providersFor(swissOnly);
+
+  // Erneut versuchen: Angaben und Materialtext aus dem fehlgeschlagenen Auftrag übernehmen
+  const retryId = Number(fd.get("retry") ?? 0);
+  if (retryId > 0) {
+    const alt = await getAuftragVoll(retryId, userId);
+    if (!alt || alt.art !== "erzeugen" || alt.status !== "fehler" || !alt.params) {
+      return new Response("Dieser Auftrag lässt sich nicht mehr wiederholen. Bitte die Seite neu erzeugen.", { status: 404 });
+    }
+    // Gleiche KI wie beim ersten Versuch, falls noch erlaubt (z. B. Schulmodus «KI nur Schweiz» inzwischen eingeschaltet)
+    const provider = allowed.includes(alt.provider as Provider) ? (alt.provider as Provider) : allowed[0];
+    if (!provider) return new Response("Kein passender KI-Anbieter eingerichtet.", { status: 503 });
+    const fehlt = await kontingentFehlt(userId, isAdmin, provider, allowed);
+    if (fehlt) return fehlt;
+    const material: Extracted | null = alt.material ? { name: alt.material_name ?? "", text: alt.material, truncated: false, kind: "text" } : null;
+    return starten({
+      userId, provider, modell: isAdmin ? alt.modell ?? "" : "", params: alt.params as unknown as GenParams, material,
+      design: istDesign(alt.design) ? alt.design : null, start, alteId: retryId,
+    });
+  }
+
   const provider = pick<Provider>(fd.get("provider"), allowed, allowed[0]);
   if (!provider) return new Response(swissOnly ? "Deine Schule nutzt nur KI mit Standort Schweiz, und Infomaniak ist gerade nicht eingerichtet." : "Kein KI-Anbieter konfiguriert.", { status: 503 });
   // Nur Admins dürfen das Modell übersteuern (Modelltests); leer = Standard des Anbieters
-  const modellOverride = session.user.role === "admin" ? String(fd.get("modell") ?? "").trim().slice(0, 120) : "";
+  const modellOverride = isAdmin ? String(fd.get("modell") ?? "").trim().slice(0, 120) : "";
 
-  const quota = (await quotaFor(userId, session.user.role === "admin"))[provider];
-  if (!reicht(quota, KOSTEN_SEITE)) {
-    const other = provider === "claude" && allowed.includes("infomaniak") ? " Mit Infomaniak kannst du weiter erzeugen." : "";
-    const rest = restKontingent(quota) ?? 0;
-    const wie = rest > 0 ? `reicht nicht mehr für eine neue Lernseite (übrig: ${kontZahl(rest)}, genug zum Nachbessern)` : "ist aufgebraucht";
-    return new Response(`Dein Monatskontingent von ${LIMITS[provider]} Lernseiten mit ${PROVIDER_LABELS[provider]} ${wie}. Am Monatsersten wird es zurückgesetzt.${other}`, { status: 429 });
-  }
+  const fehlt = await kontingentFehlt(userId, isAdmin, provider, allowed);
+  if (fehlt) return fehlt;
 
   const params: GenParams = {
     typ: pick(fd.get("typ"), ["lernseite", "arbeitsblatt", "pruefung", "spiel", "hilfe"] as const, "lernseite"),
@@ -111,7 +169,6 @@ export async function POST(req: Request) {
   // Optional: eigenes Bild als Bildaufgabe einbinden (braucht einen öffentlichen Bildlink)
   const bildId = Number(fd.get("bild") ?? 0);
   if (bildId > 0) {
-    const isAdmin = session.user.role === "admin";
     const img = await getImageMeta(bildId, userId, isAdmin);
     if (!img) return new Response("Das gewählte Bild wurde nicht gefunden.", { status: 400 });
     const token = img.share_token ?? (img.user_id === userId || isAdmin ? await setImageShare(img.id, userId, isAdmin, true) : null);
@@ -121,85 +178,17 @@ export async function POST(req: Request) {
     params.bild = { id: img.id, url: `${origin}/b/${token}`, title: img.title, auftrag: TASKS[e] ?? TASKS.beschreiben, alt: `KI-generierte Illustration: ${img.title}` };
   }
 
+  // Material vor dem Antworten auslesen: Fehler (z. B. unlesbare Datei) kommen so direkt zurück,
+  // und der Text liegt im Auftrag für «Erneut versuchen»
   const file = fd.get("datei");
   const materialText = String(fd.get("material") ?? "").trim();
+  let material: Extracted | null = null;
+  try {
+    if (file instanceof File && file.size > 0) material = await extractFromFile(file);
+    else if (materialText) material = { name: "", text: materialText, truncated: false, kind: "text" };
+  } catch (e) {
+    return new Response(e instanceof Error ? e.message : "Die Datei liess sich nicht lesen.", { status: 400 });
+  }
 
-  const enc = new TextEncoder();
-  const stream = new ReadableStream<Uint8Array>({
-    async start(controller) {
-      const send = (s: string) => controller.enqueue(enc.encode(s));
-      const t0 = Date.now();
-      let spent: { provider: string; model?: string | null; inputTokens: number; outputTokens: number } | null = null;
-      try {
-        let material: Extracted | null = null;
-        if (file instanceof File && file.size > 0) {
-          send(`▸ Lese «${file.name}» …\n`);
-          material = await extractFromFile(file);
-          send(`▸ ${material.text.length.toLocaleString("de-CH")} Zeichen Text ausgelesen${material.truncated ? " (gekürzt)" : ""}.\n`);
-        } else if (materialText) {
-          material = { name: "", text: materialText, truncated: false, kind: "text" };
-        }
-
-        send(`▸ ${params.typ === "pruefung" ? "Prüfungsvorbereitung" : params.typ === "spiel" ? "Lernspiel" : params.typ === "hilfe" ? "Lernhilfe" : params.typ === "arbeitsblatt" ? "Arbeitsblatt" : "Lernseite"} wird mit ${PROVIDER_LABELS[provider]}${modellOverride ? ` (${modellOverride})` : ""} erzeugt – das dauert ein bis drei Minuten …\n`);
-        let chars = 0;
-        let lastTick = Date.now();
-        const tStart = Date.now();
-        // Vercel bricht nach maxDuration hart ab; wir brechen vorher selbst ab, damit eine klare Meldung ankommt.
-        const budget = new AbortController();
-        const budgetTimer = setTimeout(() => budget.abort(), TIME_BUDGET_MS);
-        const result = await generate(provider, {
-          system: systemPrompt(params.typ),
-          user: userPrompt(params, material ? { name: material.name, text: material.text } : null),
-          onDelta: (chunk) => {
-            chars += chunk.length;
-            if (Date.now() - lastTick > 2500) {
-              lastTick = Date.now();
-              const secs = Math.max(1, Math.round((Date.now() - tStart) / 1000));
-              send(`  … ${chars.toLocaleString("de-CH")} Zeichen nach ${secs} s (${Math.round(chars / secs)} Zeichen/s)\n`);
-            }
-          },
-          signal: AbortSignal.any([req.signal, budget.signal]),
-          model: modellOverride || undefined,
-        }).catch((e) => {
-          if (budget.signal.aborted) {
-            const secs = Math.max(1, Math.round((Date.now() - tStart) / 1000));
-            throw new Error(`Das Modell ist zu langsam: nach ${secs} s erst ${chars.toLocaleString("de-CH")} Zeichen (${Math.round(chars / secs)} Zeichen/s). Bitte den anderen Anbieter wählen oder das Thema enger fassen.`);
-          }
-          throw e;
-        }).finally(() => clearTimeout(budgetTimer));
-
-        spent = result;
-        if (result.stopReason === "refusal") throw new Error("Das Modell hat die Anfrage abgelehnt.");
-        const html = injectDesignBasis(extractHtml(result.text), design ?? STANDARD_DESIGN);
-        if (!/<html[\s>]/i.test(html) || !/<\/html>/i.test(html)) {
-          throw new Error(result.stopReason === "max_tokens" ? "Antwort wurde abgeschnitten (zu lang). Bitte Thema enger fassen." : "Antwort enthielt keine vollständige HTML-Seite.");
-        }
-        const notiz = html.match(/<!--\s*NOTIZ:\s*([\s\S]*?)-->/i)?.[1]?.trim() ?? null;
-        const title = titleFromHtml(html, params.thema || params.fach);
-        const id = await createPage({
-          userId, title, fach: params.fach, stufe: params.stufe, thema: params.thema, params,
-          materialName: material?.name || null, provider: result.provider, model: result.model,
-          inputTokens: result.inputTokens, outputTokens: result.outputTokens, durationMs: Date.now() - t0, html, notiz,
-          // Design nur speichern, wenn die Seite den austauschbaren Block hat (sonst liesse es sich nicht wechseln)
-          design: design && designWechselbar(html) ? design : null,
-        });
-        await logGeneration({ userId, ...result, ok: true });
-        spent = null;
-        send(`▸ Fertig: «${title}» (${Math.round((Date.now() - t0) / 1000)} s, ${result.outputTokens.toLocaleString("de-CH")} Tokens).\n`);
-        send(`@@DONE ${JSON.stringify({ id, title })}\n`);
-      } catch (e) {
-        const msg = e instanceof Error ? e.message : String(e);
-        console.error("erzeugen fehlgeschlagen", e);
-        // Kosten sind angefallen, die Seite ist aber unbrauchbar: protokollieren, ohne das Kontingent zu belasten
-        if (spent) await logGeneration({ userId, ...spent, ok: false }).catch(() => {});
-        send(`@@ERROR ${msg}\n`);
-      } finally {
-        controller.close();
-      }
-    },
-  });
-
-  return new Response(stream, {
-    headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store", "X-Accel-Buffering": "no" },
-  });
+  return starten({ userId, provider, modell: modellOverride, params, material, design, start });
 }
