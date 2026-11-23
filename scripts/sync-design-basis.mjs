@@ -20,7 +20,7 @@ CSS-ENDE
 - Baue die Seite nach diesem Grundgerüst (Klassen beibehalten, Inhalte ersetzen, Anzahl Zugänge gemäss Auftrag):
 ${skeleton}
 - Reiter: Klick setzt .active auf dem Reiter und .show auf dem zugehörigen Panel, aria-selected entsprechend; Pfeiltasten wechseln den Reiter.
-- Rückmeldung: richtige Eingabe → Klasse ok auf dem Feld und Text im .feedback (z. B. «Richtig»); falsche → Klasse err und ein Hinweis ohne Lösung. Auswahlaufgaben mit .choices/.choice analog.
+- Rückmeldung: Eingabefelder werden erst geprüft, wenn die Lernenden auf «Prüfen» klicken (ein Knopf pro Aufgabe wie im Grundgerüst), nie schon beim Tippen, beim Verlassen des Felds oder bei einer Änderung. Dann: richtige Eingabe → Klasse ok auf dem Feld und Text im .feedback (z. B. «Richtig»); falsche → Klasse err und ein Hinweis ohne Lösung. Auswahlaufgaben mit .choices/.choice analog; dort ist der Klick selbst die Antwort.
 - Der Aha-Moment des obersten Zugangs steht in einem .aha-Block, der erst nach Klick auf einen .btn erscheint.
 - Kontrolle vor der Ausgabe: Das erste Style-Element beginnt mit :root{, davor steht kein Text. Fehlt :root, hat die Seite keine Farben.`;
 

@@ -29,11 +29,12 @@ export default function Footer() {
             <a href="mailto:info@edutecsol.ch">info@edutecsol.ch</a>
             <Link href="/datenschutz">Datenschutz</Link>
             <Link href="/agb">AGB</Link>
+            <Link href="/updates">Updates</Link>
           </div>
         </div>
         <div className="bottom">
           <span>© EDUTECSOL GmbH, Unterägeri</span>
-          <span>Digitale Schulentwicklung · <Link href="/datenschutz">Datenschutz</Link> · <Link href="/agb">AGB</Link></span>
+          <span>Digitale Schulentwicklung · <Link href="/datenschutz">Datenschutz</Link> · <Link href="/agb">AGB</Link> · <Link href="/updates">Updates</Link></span>
         </div>
       </div>
     </footer>

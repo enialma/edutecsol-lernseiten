@@ -11,49 +11,95 @@
 <link rel="preload" href="/fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/lw.css">
 <style>
-  /* Seiteneigene Teile; Grundgestaltung kommt aus /werkzeug.css (wird danach geladen) */
-  [id]{scroll-margin-top:5rem}
-  /* Info-Kreis ganz rechts auf Höhe der Überschrift; Erklärung per Klick/Tippen (auch Mobile), am Desktop zusätzlich beim Darüberfahren */
-  .field .lab.has-info{display:flex;align-items:center;gap:.4rem;}
+  body > .wrap{padding-top:clamp(1.6rem,4vw,3rem);padding-bottom:clamp(3rem,6vw,5rem)}
+  .toc{display:flex;gap:.45rem;flex-wrap:wrap;margin:1.2rem 0 2.4rem}
+  .toc a{font-size:.85rem;font-weight:600;border:1px solid var(--line-strong);background:#fff;color:var(--ink);border-radius:var(--r);padding:.42rem .85rem;text-decoration:none}
+  .toc a:hover{border-color:var(--terra);color:var(--terra)}
+  .toc a.cta{background:var(--navy);color:#fff;border-color:var(--navy)}
+  .toc a.cta:hover{background:var(--navy-soft);color:#fff}
+  .sec-head[id],[id]{scroll-margin-top:5rem}
+
+  :root{
+    --accent:var(--navy);--accent-soft:var(--paper);
+  }
+  .lead{margin-bottom:1.6rem}
+  /* minmax(0,1fr) + min-width:0: die langen CSS-Zeilen der Designbasis im Prompt dürfen die rechte Spalte nicht aufweiten */
+  .layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.2rem;align-items:start;}
+  .layout>*{min-width:0;}
+  @media(max-width:820px){.layout{grid-template-columns:1fr;}}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:1.4rem 1.5rem;}
+  .card h2{margin:.1rem 0 .3rem;font-size:1.35rem;}
+  .card .sub{font-size:.82rem;color:var(--ink-soft);margin:0 0 1rem;}
+  .group{margin:0 0 1.1rem;padding:0 0 1.1rem;border-bottom:1px solid var(--line);}
+  .group:last-child{border-bottom:none;padding-bottom:0;margin-bottom:0;}
+  .group>.glab{display:block;font-size:.85rem;font-weight:700;margin-bottom:.15rem;}
+  .group>.ghint{font-size:.78rem;color:var(--ink-soft);margin:0 0 .55rem;}
+  .field{display:block;margin:0 0 .9rem;}
+  .field .lab{display:block;font-size:.85rem;font-weight:600;margin-bottom:.35rem;}
+  .field .hint{font-weight:400;color:var(--ink-soft);font-size:.8rem;}
+  /* Info-Kreis ganz rechts auf Höhe der Überschrift; Erklärung erscheint nur beim Darüberfahren (oder Tastaturfokus) */
+  .field .lab.has-info,.group>.glab.has-info{display:flex;align-items:center;gap:.4rem;}
   .info-wrap{position:relative;margin-left:auto;flex:none;display:inline-flex;}
-  .info-btn{padding:0;border-radius:50%;border:1.5px solid var(--navy);font:inherit;font-size:.85rem;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;}
+  .info-btn{width:1.35rem;height:1.35rem;padding:0;border-radius:50%;border:1.5px solid var(--navy);background:#fff;color:var(--navy);font:inherit;line-height:1;display:inline-flex;align-items:center;justify-content:center;cursor:help;}
+  .info-wrap:hover .info-btn,.info-btn:focus-visible{background:var(--navy);color:#fff;}
+  /* Eigene Berufsfelder: «+» im Kreis öffnet ein Eingabefeld, «×» entfernt ein eigenes Feld */
+  .seg .add-btn{width:1.9rem;height:1.9rem;padding:0;border-radius:50%;border:1.5px solid var(--navy);color:var(--navy);font-size:1.05rem;line-height:1;display:inline-flex;align-items:center;justify-content:center;align-self:center;}
+  .seg .add-btn:hover,.seg .add-btn[aria-expanded="true"]{background:var(--navy);color:#fff;border-color:var(--navy);}
+  .seg .del-btn{margin-left:-.35rem;padding:.4rem .45rem;color:var(--ink-soft);}
+  .seg .del-btn:hover{color:var(--err);border-color:var(--err);}
   .add-row{display:flex;gap:.4rem;margin-top:.5rem;}
   .add-row input{flex:1;}
-  .info-box{display:none;position:absolute;right:0;top:100%;z-index:20;width:min(22rem,calc(100vw - 3rem));margin-top:.35rem;font-weight:400;letter-spacing:normal;text-transform:none;line-height:1.45;color:var(--ink);border:1px solid var(--line-strong);border-radius:var(--r);padding:.6rem .8rem;box-shadow:var(--shadow);}
-  .info-wrap.open .info-box{display:block;}
-  /* Nur mit echter Maus: Touch-Geräte kennen kein Darüberfahren, dort bliebe :hover nach dem Tippen hängen */
-  @media (hover:hover){.info-wrap:hover .info-box{display:block;}}
+  .info-btn:focus-visible{outline:2px solid var(--terra);outline-offset:2px;}
+  .info-box{display:none;position:absolute;right:0;top:100%;z-index:20;width:min(22rem,calc(100vw - 3rem));margin-top:.35rem;font-size:.8rem;font-weight:400;letter-spacing:normal;text-transform:none;line-height:1.45;color:var(--ink);background:#fff;border:1px solid var(--line-strong);border-radius:var(--r);padding:.6rem .8rem;box-shadow:var(--shadow);}
+  .info-wrap:hover .info-box,.info-wrap:focus-within .info-box{display:block;}
   .info-box dl{margin:0;}
   .info-box dt{font-weight:600;}
   .info-box dd{margin:0 0 .35rem;color:var(--ink-soft);}
   .info-box p{margin:.4rem 0 0;color:var(--ink-soft);}
-  .out pre{white-space:pre-wrap;overflow-wrap:anywhere;word-wrap:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5;padding:1.1rem 1.2rem;max-height:64vh;overflow:auto;}
+  input[type=text],input[type=number],textarea{width:100%;font:inherit;font-size:.95rem;padding:.55rem .7rem;border:1px solid var(--line-strong);border-radius:var(--r);background:#fff;color:var(--ink);}
+  input[type=text]:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:1px;}
+  textarea{resize:vertical;min-height:2.5rem;}
+  .seg{display:flex;gap:.4rem;flex-wrap:wrap;}
+  .seg button{font:inherit;font-size:.83rem;border:1px solid var(--line-strong);background:#fff;color:var(--ink);border-radius:var(--r);padding:.4rem .7rem;cursor:pointer;}
+  .seg button:hover{border-color:var(--terra);}
+  .seg button.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .steps{display:flex;gap:.4rem;flex-wrap:wrap;}
+  .steps button{font:inherit;font-size:.83rem;border:1px solid var(--line-strong);background:#fff;color:var(--ink);border-radius:var(--r);padding:.4rem .7rem;cursor:pointer;flex:1;min-width:3rem;}
+  .steps button.on{background:var(--accent);color:#fff;border-color:var(--accent);}
+  .out{position:relative;}
+  .out pre{white-space:pre-wrap;overflow-wrap:anywhere;word-wrap:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.8rem;line-height:1.5;background:var(--navy);color:#E8EBF0;border-radius:var(--r);padding:1.1rem 1.2rem;max-height:64vh;overflow:auto;margin:0;}
   .out pre .ph{color:var(--ochre);}
-  .out pre .sec{font-weight:700;}
+  .out pre .sec{color:#8fd0b4;font-weight:700;}
   .out pre details.basis{margin:.2rem 0 .4rem;}
-  .out pre details.basis summary{cursor:pointer;font-style:italic;white-space:normal;padding:.35rem .6rem;border:1px dashed;border-radius:6px;}
+  .out pre details.basis summary{cursor:pointer;color:#C3CCD6;font-style:italic;white-space:normal;padding:.35rem .6rem;border:1px dashed #4A5F76;border-radius:6px;}
+  .out pre details.basis summary:hover{color:#fff;border-color:#8fd0b4;}
   .out pre details.basis[open] summary{margin-bottom:.4rem;}
-  /* Prompt-Karte bleibt beim Scrollen stehen (unter der 64 px hohen Menüleiste), nur bei zwei Spalten */
-  @media(min-width:821px){.out{position:sticky;top:calc(65px + 1rem);}.out pre{max-height:max(260px,calc(100vh - 65px - 23rem));}}
-  .copied{font-size:.875rem;font-weight:600;opacity:0;transition:opacity .2s;}
+  /* Prompt-Fenster scrollt mit (unter der 64px hohen Menüleiste), nur bei zwei Spalten */
+  @media(min-width:821px){.out{position:sticky;top:calc(65px + 1rem);}.out pre{max-height:calc(100vh - 65px - 13rem);}}
+  .actions{display:flex;gap:.6rem;margin-top:.8rem;flex-wrap:wrap;}
+  
+  .btn.primary{background:var(--terra);border-color:var(--terra);color:#fff;}.btn.primary:hover{background:var(--terra-deep);border-color:var(--terra-deep);}
+  .btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line-strong);}.btn.ghost:hover{border-color:var(--terra);color:var(--terra);}
+  .copied{color:var(--ok);font-size:.85rem;font-weight:600;align-self:center;opacity:0;transition:opacity .2s;}
   .copied.show{opacity:1;}
+  .presets{display:flex;gap:.4rem;flex-wrap:wrap;margin-bottom:1.1rem;}
+  .presets button{font:inherit;font-size:.8rem;border:1px dashed var(--line-strong);background:#fff;color:var(--ink-soft);border-radius:var(--r);padding:.35rem .7rem;cursor:pointer;}
+  .presets button:hover{border-color:var(--terra);color:var(--terra);}
+  .note{font-size:.88rem;color:var(--ink-soft);margin-top:1.6rem;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:.9rem 1.1rem;}
 </style>
-<link rel="stylesheet" href="/werkzeug.css">
 </head>
 <body>
 <header class="lw-header">
   <div class="wrap">
     <a class="wordmark" href="/"><span class="name">Lernwege</span><span class="by">von EDUTECSOL</span></a>
     <nav class="lw-nav" aria-label="Hauptnavigation">
-      <a href="/#was-entsteht">Seitentypen</a><a href="/lernseiten-beispiele.html">Beispiele</a><a href="/#coach">Lerncoach</a><a href="/zugang">Preise</a><a href="/#fragen">Fragen</a>
-      <a class="btn small ghost" href="/#werkzeuge">Kostenlos starten</a>
+      <a href="/lernseiten-beispiele.html">Beispiele</a><a href="/#werkzeuge" class="is-active">Werkzeuge</a><a href="/#so-funktioniert-es">So funktioniert es</a><a href="/zugang">Zugang &amp; Preise</a>
       <a class="btn small terra" href="/app">Anmelden</a>
     </nav>
     <details class="menu">
       <summary>Menü</summary>
       <div class="panel">
-        <a href="/#was-entsteht">Seitentypen</a><a href="/lernseiten-beispiele.html">Beispiele</a><a href="/#coach">Lerncoach</a><a href="/zugang">Preise</a><a href="/#fragen">Fragen</a>
-        <a href="/#werkzeuge"><b>Kostenlos starten</b></a>
+        <a href="/lernseiten-beispiele.html">Beispiele</a><a href="/#werkzeuge" class="is-active">Werkzeuge</a><a href="/#so-funktioniert-es">So funktioniert es</a><a href="/zugang">Zugang &amp; Preise</a>
         <a href="/app"><b>Anmelden</b></a>
       </div>
     </details>
@@ -62,108 +108,98 @@
 
 <div class="wrap">
 
-  <nav class="crumb" aria-label="Brotkrumen"><a href="/#werkzeuge">Werkzeuge</a> <span aria-hidden="true">/</span> Prompt-Generator</nav>
-  <header class="wz-head">
-    <h1>Prompt-Generator für differenzierte Lernseiten</h1>
-    <p class="lead">Felder ausfüllen, Prompt kopieren, mit deinem Material (Folien, PDF, Word) oder nur einer Beschreibung an Claude schicken. Neu: vier didaktische Achsen – Differenzierungsart, Sprache, Twist-Typ und Anforderungsniveau.</p>
-  </header>
+
+  <p class="kicker">Werkzeug · Lernseiten</p>
+  <h1>Prompt-Generator für differenzierte Lernseiten</h1>
+  <p class="lead">Felder ausfüllen, Prompt kopieren, mit deinem Material (Folien, PDF, Word) oder nur einer Beschreibung an Claude schicken. Neu: vier didaktische Achsen – Differenzierungsart, Sprache, Twist-Typ und Anforderungsniveau.</p>
+
+  <div class="presets">
+    <span style="font-size:.8rem;color:var(--ink-soft);align-self:center;">Schnellstart:</span>
+    <button data-preset="mathe">Mathe BM</button>
+    <button data-preset="pharma">Pharma-Rechnen</button>
+    <button data-preset="it">IT-Security</button>
+    <button data-preset="daz">DaZ-Klasse</button>
+    <button data-preset="reset">Zurücksetzen</button>
+  </div>
 
   <div class="layout">
 
     <!-- Eingabe -->
-    <div class="wform">
-      <fieldset class="fs">
-        <legend>Schnellstart</legend>
-        <p class="fs-lead">Ein Beispiel übernehmen und anpassen. Voreinstellungen sind gesetzt.</p>
-        <div class="presets">
-          <button type="button" data-preset="mathe">Mathe BM</button>
-          <button type="button" data-preset="pharma">Pharma-Rechnen</button>
-          <button type="button" data-preset="it">IT-Security</button>
-          <button type="button" data-preset="daz">DaZ-Klasse</button>
-          <button type="button" data-preset="reset">Zurücksetzen</button>
-        </div>
-      </fieldset>
+    <div class="card">
+      <h2>1 · Anpassen</h2>
+      <p class="sub">Pflichtfelder oben, didaktische Feinsteuerung darunter. Voreinstellungen sind gesetzt.</p>
 
-      <fieldset class="group fs">
-        <legend>Grundangaben</legend>
+      <div class="group">
         <label class="field"><span class="lab">Fach / Kontext</span>
           <input type="text" id="fach" placeholder="z. B. Pharma-Fachrechnen"></label>
         <label class="field"><span class="lab">Zielstufe</span>
           <input type="text" id="stufe" placeholder="z. B. Berufsmaturität · FaGe · Sek II · Erwachsene"></label>
         <label class="field"><span class="lab">Thema <span class="hint" id="themaHint">(optional: leer = KI wählt aus dem Material)</span></span>
           <input type="text" id="thema" placeholder="z. B. Dosisberechnung, oder «Folie 12–14»"></label>
-      </fieldset>
-
-      <fieldset class="group fs">
-        <legend>Ausgabe und Material</legend>
-        <div class="field"><span class="lab" id="l-formate">Ausgabeformat(e) <span class="hint">(Mehrfachauswahl, mindestens eines)</span></span>
-          <div class="seg" id="formate" role="group" aria-labelledby="l-formate">
-            <button data-v="web" class="on">Interaktive Website</button>
-            <button data-v="word">Word (.docx)</button>
-            <button data-v="pdf">PDF</button>
+        <div class="field"><span class="lab">Ausgabeformat(e) <span class="hint">(Mehrfachauswahl, mindestens eines)</span></span>
+          <div class="seg" id="formate">
+            <button data-v="web" class="on">🖥 Interaktive Website</button>
+            <button data-v="word">📄 Word (.docx)</button>
+            <button data-v="pdf">🖨 PDF</button>
           </div>
+          <!-- <p class="ghint" style="margin-top:.4rem;">Website = zum Üben am Gerät mit Selbstkontrolle. Word = bearbeitbares Arbeitsblatt. PDF = druckfertig. Word/PDF je als getrenntes Aufgaben- und Lösungsblatt.</p> -->
         </div>
-        <div class="field"><span class="lab" id="l-layout">Layout <span class="hint">(Aussehen von Website und Arbeitsblatt)</span></span>
-          <div class="seg" id="layout" role="group" aria-labelledby="l-layout">
-            <button data-v="lernwege" class="on">Lernwege-Layout</button>
-            <button data-v="frei">Standard (KI gestaltet)</button>
-          </div>
-        </div>
-        <div class="field"><span class="lab" id="l-quelle">Material / Quelle</span>
-          <div class="seg" id="quelle" role="group" aria-labelledby="l-quelle">
+        <div class="field"><span class="lab">Material / Quelle</span>
+          <div class="seg" id="quelle">
             <button data-v="pptx" class="on">Folien (PPTX)</button>
             <button data-v="pdf">PDF</button>
             <button data-v="word">Word</button>
             <button data-v="text">nur diese Beschreibung</button>
           </div>
+          <!--<p class="ghint" style="margin-top:.4rem;">Was hängst du an? Bei «nur diese Beschreibung» arbeitet die KI allein mit deinen Angaben – ohne Datei.</p> -->
         </div>
-      </fieldset>
+      </div>
 
       <!-- Achse 1: Differenzierungsart -->
-      <fieldset class="group fs">
-        <legend class="glab">Differenzierungsart</legend>
+      <div class="group">
+        <span class="glab">Differenzierungsart</span>
         <p class="ghint">Wonach unterscheiden sich die Zugänge?</p>
-        <div class="seg" id="diffart" role="group" aria-label="Differenzierungsart">
+        <div class="seg" id="diffart">
           <button data-v="niveau" class="on">nach Niveau (Hilfe)</button>
           <button data-v="lerntyp">nach Lerntyp</button>
           <button data-v="interesse">nach Berufsfeld</button>
         </div>
-        <div class="field" style="margin-top:1rem;"><span class="lab" id="l-zugaenge">Zugänge <span class="hint">(Mehrfachauswahl, mindestens einer)</span></span>
-          <div class="seg" id="zugaenge" role="group" aria-labelledby="l-zugaenge"></div>
+        <div class="field" style="margin-top:.7rem;"><span class="lab">Zugänge <span class="hint">(Mehrfachauswahl, mindestens einer)</span></span>
+          <div class="seg" id="zugaenge"></div>
         </div>
-      </fieldset>
+      </div>
 
       <!-- Sozialform -->
-      <fieldset class="group fs">
-        <legend class="glab">Sozialform</legend>
+      <div class="group">
+        <span class="glab">Sozialform</span>
         <p class="ghint">Wie wird die Aufgabe bearbeitet? Mehrfachauswahl, mindestens eine.</p>
-        <div class="seg" id="sozialform" role="group" aria-label="Sozialform">
+        <div class="seg" id="sozialform">
           <button data-v="einzel" class="on">Einzelarbeit</button>
           <button data-v="partner">Partnerarbeit</button>
           <button data-v="gruppe">Gruppenarbeit</button>
           <button data-v="plenum">Plenum</button>
         </div>
-      </fieldset>
+      </div>
 
       <!-- Achse 2: Sprache -->
-      <fieldset class="group fs">
-        <legend class="glab">Sprachliche Differenzierung</legend>
+      <div class="group">
+        <span class="glab">Sprachliche Differenzierung</span>
         <p class="ghint">Zugang zur Sprache – oft der eigentliche Engpass.</p>
-        <div class="seg" id="sprache" role="group" aria-label="Sprachliche Differenzierung">
+        <div class="seg" id="sprache">
           <button data-v="standard" class="on">Standard</button>
           <button data-v="einfach">vereinfachte Sprache</button>
           <button data-v="glossar">Fachbegriffe mit Glossar</button>
           <button data-v="zweisprachig">Schlüsselbegriffe zweisprachig</button>
         </div>
-        <label class="field" id="zweiWrap" style="margin-top:1rem;display:none;"><span class="lab">Zweite Sprache <span class="hint">(für zweisprachige Begriffe)</span></span>
+        <label class="field" id="zweiWrap" style="margin-top:.7rem;display:none;"><span class="lab">Zweite Sprache <span class="hint">(für zweisprachige Begriffe)</span></span>
           <input type="text" id="zweitsprache" placeholder="z. B. Englisch, Portugiesisch, Tigrinya"></label>
-      </fieldset>
+      </div>
 
       <!-- Achse 3: Twist-Typ -->
-      <fieldset class="group fs">
-        <legend class="glab">Twist</legend>
+      <div class="group">
+        <span class="glab">Twist</span>
         <p class="ghint">Die zusätzliche Denkanforderung in der Vertiefung bzw. am Schluss jedes Zugangs.</p>
-        <div class="seg" id="twist" role="group" aria-label="Twist">
+        <div class="seg" id="twist">
           <button data-v="auto" class="on">passend wählen</button>
           <button data-v="ausreisser">Ausreisser/Robustheit</button>
           <button data-v="vergleich">Fälle vergleichen</button>
@@ -172,69 +208,55 @@
           <button data-v="methoden">Methoden vergleichen</button>
           <button data-v="transfer">Transfer/Anwendung</button>
         </div>
-      </fieldset>
+      </div>
 
       <!-- Achse 4: Anforderungsniveau -->
-      <fieldset class="group fs">
-        <legend class="glab">Anforderungsniveau (Zielebene)</legend>
+      <div class="group">
+        <span class="glab">Anforderungsniveau (Zielebene)</span>
         <p class="ghint">Höchste kognitive Stufe, die die Aufgabe verlangt.</p>
-        <div class="seg" id="niveau" role="group" aria-label="Anforderungsniveau">
+        <div class="seg" id="niveau">
           <button data-v="reproduzieren">reproduzieren</button>
           <button data-v="anwenden" class="on">anwenden</button>
           <button data-v="beurteilen">beurteilen</button>
         </div>
-      </fieldset>
+      </div>
 
       <!-- Zusatzwunsch -->
-      <fieldset class="group fs">
-        <legend>Zusatzwunsch</legend>
-        <label class="field"><span class="lab">Was soll die KI zusätzlich beachten? <span class="hint">(optional)</span></span>
-          <textarea id="extra" rows="3" placeholder="z. B. besonders alltagsnahes Beispiel, glatte Zahlen"></textarea></label>
-      </fieldset>
+      <div class="group">
+        <label class="field"><span class="lab">Zusatzwunsch <span class="hint">(optional)</span></span>
+          <textarea id="extra" placeholder="z. B. besonders alltagsnahes Beispiel, glatte Zahlen"></textarea></label>
+      </div>
     </div>
 
     <!-- Ausgabe -->
-    <section class="out psum" aria-labelledby="h-out">
-      <h2 id="h-out">Fertiger Prompt</h2>
+    <div class="card out">
+      <h2>2 · Fertiger Prompt</h2>
       <p class="sub">Aktualisiert sich live. Orange = noch auszufüllende Platzhalter.</p>
       <pre id="output"></pre>
       <div class="actions">
-        <button type="button" class="btn terra" id="copyBtn">Prompt kopieren</button>
-        <button type="button" class="btn on-navy" id="dlBtn">Als .txt speichern</button>
-        <span class="copied" id="copied" role="status">Kopiert!</span>
+        <button class="btn primary" id="copyBtn">📋 Prompt kopieren</button>
+        <button class="btn ghost" id="dlBtn">⬇ Als .txt speichern</button>
+        <span class="copied" id="copied">Kopiert!</span>
       </div>
-      <p class="note">
-        <b>So geht's:</b> Prompt kopieren → neuen Claude-Chat öffnen → Prompt einfügen → Material dazu hochladen (oder nur die Beschreibung nutzen) → abschicken. Du bekommst eine offline nutzbare HTML-Lernseite mit differenzierten Zugängen, Lösungen für die Lehrperson und PDF-Button.
-      </p>
-    </section>
+    </div>
 
+  </div>
+
+  <div class="note">
+    <b>So geht's:</b> Prompt kopieren → neuen Claude-Chat öffnen → Prompt einfügen → Material dazu hochladen (oder nur die Beschreibung nutzen) → abschicken. Du bekommst eine offline nutzbare HTML-Lernseite mit differenzierten Zugängen, Lösungen für die Lehrperson und PDF-Button.
   </div>
 
 </div>
 
 <script>
   /* DESIGNBASIS-START (automatisch aus lib/design-basis.ts, nicht von Hand ändern) */
-  const DESIGNBASIS = "§DESIGNBASIS (für die Website, zwingend)\n- Das erste Style-Element im Head der Seite enthält genau den CSS-Block zwischen CSS-ANFANG und CSS-ENDE, unverändert und vollständig. Es beginnt direkt mit :root{ und enthält keinen Satz aus diesem Prompt. Danach folgt ein zweites Style-Element nur für die themenspezifische Visualisierung und Kleinigkeiten. Keine anderen Farben als die Variablen (--navy, --terra, --ochre, --cream, --ok, --err); keine Schatten, keine Verläufe, keine Emojis als Icons.\nCSS-ANFANG\n<style>\n:root{--paper:#F2F3F5;--card:#FFFFFF;--ink:#1E3246;--ink-soft:#5B6572;--line:#E1E4E8;--line-strong:#C9CED5;--navy:#1E3246;--terra:#B84816;--terra-deep:#9A3A10;--ochre:#F1A51A;--cream:#F8F9FA;--ok:#2F8F6F;--ok-soft:#DFF3EA;--err:#B8321A;--err-soft:#FBE6E1;--serif:Georgia,\"Iowan Old Style\",\"Palatino Linotype\",Palatino,\"Times New Roman\",serif;--sans:system-ui,-apple-system,\"Segoe UI\",Arial,sans-serif;--r:8px;--r-lg:12px}\r\n*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}\r\nbody{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.55;padding:clamp(1rem,4vw,2.5rem) 1rem 4rem}\r\n.wrap{max-width:820px;margin:0 auto}\r\n.eyebrow{font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:var(--terra);font-weight:600;margin:0 0 .5rem}\r\nh1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.15;color:var(--ink);letter-spacing:-.01em}\r\nh1{font-size:clamp(1.8rem,5vw,2.5rem);margin:0 0 .5rem}\r\nh2{font-size:1.35rem;margin:0 0 .7rem}\r\nh3{font-size:1.1rem;margin:1.1rem 0 .4rem}\r\n.lead{font-size:1.05rem;color:var(--ink-soft);margin:0 0 1.4rem;max-width:62ch}\r\n.top{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:1.6rem}\r\n.top>div{flex:1 1 320px;min-width:0}\r\n.btn{font:inherit;font-size:.9rem;font-weight:600;background:var(--navy);color:#fff;border:1px solid var(--navy);border-radius:var(--r);padding:.6rem 1.1rem;cursor:pointer;display:inline-flex;align-items:center;gap:.5rem}\r\n.btn:hover{background:#2B4259;border-color:#2B4259}\r\n.btn.ghost{background:#fff;color:var(--ink);border-color:var(--line-strong)}\r\n.btn.ghost:hover{border-color:var(--terra);color:var(--terra)}\r\n.btn.terra{background:var(--terra);border-color:var(--terra)}\r\n.btn.terra:hover{background:var(--terra-deep);border-color:var(--terra-deep)}\r\n.core{background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-lg);padding:1.4rem 1.5rem;margin:0 0 1.8rem}\r\n.core .task{font-family:var(--serif);font-size:1.08rem}\r\n.data{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.05rem;background:var(--cream);border:1px solid var(--line);border-radius:var(--r);padding:.7rem 1rem;margin:.6rem 0 1rem;letter-spacing:.04em;overflow-x:auto}\r\n.viz{margin:1rem 0 .4rem}\r\n.pick{font-size:.85rem;color:var(--ink-soft);margin:0 0 .6rem}\r\n.tabs{display:flex;gap:.6rem;flex-wrap:wrap;margin:0 0 1.4rem}\r\n.tab{flex:1 1 200px;text-align:left;cursor:pointer;background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-lg);padding:.85rem 1rem;font:inherit;color:var(--ink);transition:border-color .15s,background .15s}\r\n.tab:hover{border-color:var(--terra)}\r\n.tab:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--terra);outline-offset:2px}\r\n.tab .tname{display:block;font-family:var(--serif);font-size:1.08rem;font-weight:600}\r\n.tab .tsub{display:block;font-size:.8rem;color:var(--ink-soft);margin-top:.15rem}\r\n.tab.active{border-color:var(--terra);background:#fff;box-shadow:inset 0 0 0 1px var(--terra)}\r\n.tab.active .tname{color:var(--terra)}\r\n.panel{display:none}\r\n.panel.show{display:block;animation:rise .3s ease}\r\n@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}\r\n.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:1.2rem 1.4rem;margin:0 0 1rem}\r\n.aufgabe{border-left:3px solid var(--terra);padding:.1rem 0 .1rem 1rem;margin:0 0 1rem;font-family:var(--serif);font-size:1.04rem}\r\n.hint{background:var(--cream);border-left:3px solid var(--ochre);border-radius:0 var(--r) var(--r) 0;padding:.6rem .9rem;margin:.6rem 0;font-size:.92rem}\r\n.steps{margin:0;padding-left:1.25rem}.steps li{margin:.35rem 0}\r\n.field{display:grid;grid-template-columns:minmax(140px,1fr) minmax(120px,160px) auto;gap:.5rem .8rem;align-items:center;margin:.5rem 0}\r\n@media(max-width:560px){.field{grid-template-columns:1fr}}\r\n.field label{font-weight:600;font-size:.92rem}\r\ninput[type=text],input[type=number],select,textarea{font:inherit;width:100%;padding:.5rem .7rem;border:1px solid var(--line-strong);border-radius:var(--r);background:#fff;color:var(--ink)}\r\ninput.ok,select.ok,textarea.ok{border-color:var(--ok);background:var(--ok-soft)}\r\ninput.err,select.err,textarea.err{border-color:var(--err)}\r\n.feedback{font-size:.88rem;min-height:1.2em}\r\n.feedback.ok{color:var(--ok);font-weight:600}\r\n.feedback.err{color:var(--err)}\r\n.choices{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0}\r\n.choice{font:inherit;font-size:.92rem;background:#fff;border:1px solid var(--line-strong);border-radius:var(--r);padding:.5rem .9rem;cursor:pointer;color:var(--ink)}\r\n.choice:hover{border-color:var(--terra)}\r\n.choice.on{border-color:var(--navy);background:var(--cream)}\r\n.choice.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}\r\n.choice.err{background:var(--err-soft);border-color:var(--err);color:var(--err)}\r\n.check{list-style:none;margin:.5rem 0 0;padding:0}\r\n.check li{display:flex;gap:.6rem;align-items:flex-start;padding:.4rem 0;border-top:1px solid var(--line)}\r\n.check li:first-child{border-top:0}\r\n.check input{width:auto;margin-top:.3rem;accent-color:var(--terra)}\r\n.reveal{margin-top:.8rem}\r\n.aha{background:var(--navy);color:#fff;border-radius:var(--r-lg);padding:1rem 1.2rem;margin:.8rem 0}\r\n.aha h3{color:var(--ochre);margin:0 0 .4rem}\r\n.lehrperson{margin-top:2rem;border:1px solid var(--terra);border-radius:var(--r-lg);background:#fff}\r\n.lehrperson>summary{cursor:pointer;padding:.9rem 1.2rem;font-weight:600;color:var(--terra);list-style:none}\r\n.lehrperson>summary::-webkit-details-marker{display:none}\r\n.lehrperson>summary::before{content:\"+\";display:inline-block;width:1.2rem;font-family:var(--serif)}\r\n.lehrperson[open]>summary::before{content:\"–\"}\r\n.lehrperson>div{padding:0 1.2rem 1.2rem;border-top:1px solid var(--line)}\r\ntable{width:100%;border-collapse:collapse;font-size:.92rem;background:#fff}\r\nth,td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}\r\nth{background:var(--cream);font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}\r\n.foot{margin-top:2.5rem;font-size:.78rem;color:var(--ink-soft);border-top:1px solid var(--line);padding-top:.8rem}\r\n.sr{position:absolute;left:-9999px}\r\n/* Prüfungsvorbereitung */\r\n.exam-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;padding:.8rem 1rem;border:1px solid var(--line-strong);border-radius:var(--r-lg);background:#fff;margin:0 0 1rem}\r\n.timer{font-family:var(--serif);font-size:1.6rem;font-variant-numeric:tabular-nums;letter-spacing:.02em}\r\n.timer.over{color:var(--err)}\r\n.pts{float:right;font-size:.78rem;color:var(--ink-soft);border:1px solid var(--line);border-radius:999px;padding:.1rem .55rem;margin-left:.6rem}\r\n.score{display:none;background:var(--navy);color:#fff;border-radius:var(--r-lg);padding:1.1rem 1.3rem;margin:1rem 0}\r\n.score.show{display:block}\r\n.score .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.8rem;margin:.3rem 0 .8rem}\r\n.score b{display:block;font-family:var(--serif);font-size:2rem;line-height:1;color:var(--ochre)}\r\n.score span{font-size:.82rem;color:#C3CCD6}\r\n.score table{background:transparent;color:#fff}.score th{background:transparent;color:#C3CCD6}.score td,.score th{border-color:#3A5068}\r\n.meter{height:8px;background:var(--cream);border-radius:999px;overflow:hidden;margin:.4rem 0}\r\n.meter i{display:block;height:100%;background:var(--terra);width:0;transition:width .4s}\r\n.loesung{display:none;margin-top:.6rem;padding:.6rem .9rem;background:var(--cream);border-radius:var(--r);font-size:.92rem}\r\n.loesung.show{display:block}\r\n.plan td:first-child{font-weight:600;white-space:nowrap}\r\n/* Lernspiel */\r\n.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:.6rem;margin:0 0 .8rem}\r\n.stat{background:#fff;border:1px solid var(--line-strong);border-radius:var(--r-lg);padding:.55rem .8rem;text-align:center}\r\n.stat b{display:block;font-family:var(--serif);font-size:1.5rem;line-height:1.1}\r\n.stat span{font-size:.74rem;color:var(--ink-soft)}\r\n.tab.locked{opacity:.45;cursor:not-allowed}\r\n.tab.done .tname::after{content:\" ✓\";color:var(--ok)}\r\n.q{font-family:var(--serif);font-size:1.35rem;line-height:1.3;margin:.2rem 0 .8rem}\r\n.choices.grid2{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}\r\n@media(max-width:560px){.choices.grid2{grid-template-columns:1fr}}\r\n.choice.sel{border-color:var(--navy);background:var(--cream)}\r\n.choice.done{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);pointer-events:none}\r\n.pairs{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}\r\n.order .choice::before{content:attr(data-n) \" \";color:var(--terra);font-weight:600}\r\n.next{display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap;margin-top:1rem;min-height:2.4rem}\r\n.msg-level{background:var(--cream);border-radius:var(--r);padding:.7rem .9rem;margin:.6rem 0;font-size:.95rem}\r\n/* Lernhilfe */\r\n.merk{columns:2;column-gap:2rem}@media(max-width:700px){.merk{columns:1}}\r\n.merk>*{break-inside:avoid}\r\n.formel{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--cream);border:1px solid var(--line);border-radius:var(--r);padding:.35rem .7rem;display:inline-block;margin:.2rem 0}\r\n.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.8rem;margin:.8rem 0}\r\n.fc{perspective:1000px;min-height:160px;cursor:pointer}\r\n.fc .in{position:relative;min-height:160px;height:100%;transition:transform .4s;transform-style:preserve-3d}\r\n.fc.flipped .in{transform:rotateY(180deg)}\r\n.fc .f,.fc .b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;background:#fff;border:1px solid var(--line-strong);border-radius:var(--r-lg);padding:1rem;display:flex;align-items:center;justify-content:center;text-align:center}\r\n.fc .f{font-family:var(--serif);font-size:1.1rem}\r\n.fc .b{transform:rotateY(180deg);background:var(--cream);font-size:.95rem}\r\n.fc.known .f,.fc.known .b{border-color:var(--ok)}\r\n.fc.again .f,.fc.again .b{border-color:var(--terra)}\r\n.fc-actions{display:flex;gap:.4rem;justify-content:center;margin-top:.4rem}\r\n.fc-actions .btn{padding:.35rem .7rem;font-size:.8rem}\r\n.gloss{margin:0}.gloss dt{font-weight:600;margin-top:.8rem;font-family:var(--serif);font-size:1.05rem}.gloss dt small{font-family:var(--sans);font-weight:400;color:var(--ink-soft);margin-left:.4rem}\r\n.gloss dd{margin:.1rem 0 0;color:var(--ink-soft)}.gloss dd em{color:var(--ink);font-style:normal}\r\n.search{margin:.4rem 0 .8rem}\r\n@media print{.fc .in{transform:none!important}.fc .f,.fc .b{position:static;transform:none;backface-visibility:visible}.fc .b{margin-top:.3rem}.cards{grid-template-columns:1fr 1fr}.fc{break-inside:avoid}.fc-actions,.search{display:none}}\n</style>\nCSS-ENDE\n- Baue die Seite nach diesem Grundgerüst (Klassen beibehalten, Inhalte ersetzen, Anzahl Zugänge gemäss Auftrag):\n<body><div class=\"wrap\">\r\n<header class=\"top\"><div><p class=\"eyebrow\">Fach · Stufe · Thema</p><h1>Titel der Lernseite</h1><p class=\"lead\">Ein Satz zur Kernaufgabe. Wähle deinen Zugang.</p></div><button class=\"btn ghost pdf\" type=\"button\">Als PDF herunterladen</button></header>\r\n<section class=\"core\"><h2>Die Kernaufgabe</h2><p class=\"task\">…</p><div class=\"data\">… (nur falls Daten/Werte)</div><div class=\"viz\">… themenpassende Visualisierung (SVG/HTML)</div><ol class=\"steps\"><li>…</li></ol></section>\r\n<p class=\"pick\">Wähle deinen Zugang:</p>\r\n<div class=\"tabs\" role=\"tablist\"><button class=\"tab active\" role=\"tab\" aria-selected=\"true\" aria-controls=\"p-a\" id=\"t-a\"><span class=\"tname\">A · Mit Unterstützung</span><span class=\"tsub\">kurze Beschreibung</span></button> …</div>\r\n<section class=\"panel show\" id=\"p-a\" role=\"tabpanel\" aria-labelledby=\"t-a\"><div class=\"card\"><h2>Zugang A · …</h2><p class=\"aufgabe\">…</p><div class=\"hint\">…</div><div class=\"field\"><label for=\"a1\">…</label><input id=\"a1\" type=\"number\"><span class=\"feedback\" aria-live=\"polite\"></span></div><ul class=\"check\"><li><input type=\"checkbox\" id=\"c1\"><label for=\"c1\">…</label></li></ul></div></section>\r\n… weitere Zugänge als section.panel (ohne show) …\r\n<details class=\"lehrperson\"><summary>Für die Lehrperson: Lösungen, Wege, Anschluss</summary><div>…</div></details>\r\n<p class=\"foot\">Lernseite erzeugt mit Lernwege (EDUTECSOL). Fach · Stufe · Datum.</p>\r\n</div></body>\n- Reiter: Klick setzt .active auf dem Reiter und .show auf dem zugehörigen Panel, aria-selected entsprechend; Pfeiltasten wechseln den Reiter.\n- Rückmeldung: richtige Eingabe → Klasse ok auf dem Feld und Text im .feedback (z. B. «Richtig»); falsche → Klasse err und ein Hinweis ohne Lösung. Auswahlaufgaben mit .choices/.choice analog.\n- Der Aha-Moment des obersten Zugangs steht in einem .aha-Block, der erst nach Klick auf einen .btn erscheint.\n- Kontrolle vor der Ausgabe: Das erste Style-Element beginnt mit :root{, davor steht kein Text. Fehlt :root, hat die Seite keine Farben.";
+  const DESIGNBASIS = "§DESIGNBASIS (für die Website, zwingend)\n- Das erste Style-Element im Head der Seite enthält genau den CSS-Block zwischen CSS-ANFANG und CSS-ENDE, unverändert und vollständig. Es beginnt direkt mit :root{ und enthält keinen Satz aus diesem Prompt. Danach folgt ein zweites Style-Element nur für die themenspezifische Visualisierung und Kleinigkeiten. Keine anderen Farben als die Variablen (--navy, --terra, --ochre, --cream, --ok, --err); keine Schatten, keine Verläufe, keine Emojis als Icons.\nCSS-ANFANG\n<style>\n:root{--paper:#F2F3F5;--card:#FFFFFF;--ink:#1E3246;--ink-soft:#5B6572;--line:#E1E4E8;--line-strong:#C9CED5;--navy:#1E3246;--terra:#B84816;--terra-deep:#9A3A10;--ochre:#F1A51A;--cream:#F8F9FA;--ok:#2F8F6F;--ok-soft:#DFF3EA;--err:#B8321A;--err-soft:#FBE6E1;--serif:Georgia,\"Iowan Old Style\",\"Palatino Linotype\",Palatino,\"Times New Roman\",serif;--sans:system-ui,-apple-system,\"Segoe UI\",Arial,sans-serif;--r:8px;--r-lg:12px}\nbody{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.55;padding:clamp(1rem,4vw,2.5rem) 1rem 4rem}\n.wrap{max-width:820px;margin:0 auto}\n.eyebrow{font-size:.76rem;letter-spacing:.12em;text-transform:uppercase;color:var(--terra);font-weight:600;margin:0 0 .5rem}\nh1,h2,h3{font-family:var(--serif);font-weight:600;line-height:1.15;color:var(--ink);letter-spacing:-.01em}\nh1{font-size:clamp(1.8rem,5vw,2.5rem);margin:0 0 .5rem}\nh2{font-size:1.35rem;margin:0 0 .7rem}\nh3{font-size:1.1rem;margin:1.1rem 0 .4rem}\n.lead{font-size:1.05rem;color:var(--ink-soft);margin:0 0 1.4rem;max-width:62ch}\n.top{display:flex;justify-content:space-between;align-items:flex-start;gap:1rem;flex-wrap:wrap;margin-bottom:1.6rem}\n.top>div{flex:1 1 320px;min-width:0}\n.btn{font:inherit;font-size:.9rem;font-weight:600;background:var(--navy);color:#fff;border:1px solid var(--navy);border-radius:var(--r);padding:.6rem 1.1rem;cursor:pointer;display:inline-flex;align-items:center;gap:.5rem}\n.btn:hover{background:#2B4259;border-color:#2B4259}\n.btn.ghost{background:#fff;color:var(--ink);border-color:var(--line-strong)}\n.btn.ghost:hover{border-color:var(--terra);color:var(--terra)}\n.btn.terra{background:var(--terra);border-color:var(--terra)}\n.btn.terra:hover{background:var(--terra-deep);border-color:var(--terra-deep)}\n.core{background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-lg);padding:1.4rem 1.5rem;margin:0 0 1.8rem}\n.core .task{font-family:var(--serif);font-size:1.08rem}\n.data{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:1.05rem;background:var(--cream);border:1px solid var(--line);border-radius:var(--r);padding:.7rem 1rem;margin:.6rem 0 1rem;letter-spacing:.04em;overflow-x:auto}\n.viz{margin:1rem 0 .4rem}\n.pick{font-size:.85rem;color:var(--ink-soft);margin:0 0 .6rem}\n.tabs{display:flex;gap:.6rem;flex-wrap:wrap;margin:0 0 1.4rem}\n.tab{flex:1 1 200px;text-align:left;cursor:pointer;background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-lg);padding:.85rem 1rem;font:inherit;color:var(--ink);transition:border-color .15s,background .15s}\n.tab:hover{border-color:var(--terra)}\n.tab:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:2px solid var(--terra);outline-offset:2px}\n.tab .tname{display:block;font-family:var(--serif);font-size:1.08rem;font-weight:600}\n.tab .tsub{display:block;font-size:.8rem;color:var(--ink-soft);margin-top:.15rem}\n.tab.active{border-color:var(--terra);background:#fff;box-shadow:inset 0 0 0 1px var(--terra)}\n.tab.active .tname{color:var(--terra)}\n.panel.show{animation:rise .3s ease}\n@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}\n.card{background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);padding:1.2rem 1.4rem;margin:0 0 1rem}\n.aufgabe{border-left:3px solid var(--terra);padding:.1rem 0 .1rem 1rem;margin:0 0 1rem;font-family:var(--serif);font-size:1.04rem}\n.hint{background:var(--cream);border-left:3px solid var(--ochre);border-radius:0 var(--r) var(--r) 0;padding:.6rem .9rem;margin:.6rem 0;font-size:.92rem}\n.steps{margin:0;padding-left:1.25rem}.steps li{margin:.35rem 0}\n.field{display:grid;grid-template-columns:minmax(140px,1fr) minmax(120px,160px) auto;gap:.5rem .8rem;align-items:center;margin:.5rem 0}\n@media(max-width:560px){.field{grid-template-columns:1fr}}\n.field label{font-weight:600;font-size:.92rem}\ninput[type=text],input[type=number],select,textarea{font:inherit;width:100%;padding:.5rem .7rem;border:1px solid var(--line-strong);border-radius:var(--r);background:#fff;color:var(--ink)}\ninput.ok,select.ok,textarea.ok{border-color:var(--ok);background:var(--ok-soft)}\ninput.err,select.err,textarea.err{border-color:var(--err)}\n.feedback{font-size:.88rem;min-height:1.2em}\n.feedback.ok{color:var(--ok);font-weight:600}\n.feedback.err{color:var(--err)}\n.choices{display:flex;flex-wrap:wrap;gap:.5rem;margin:.5rem 0}\n.choice{font:inherit;font-size:.92rem;background:#fff;border:1px solid var(--line-strong);border-radius:var(--r);padding:.5rem .9rem;cursor:pointer;color:var(--ink)}\n.choice:hover{border-color:var(--terra)}\n.choice.on{border-color:var(--navy);background:var(--cream)}\n.choice.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}\n.choice.err{background:var(--err-soft);border-color:var(--err);color:var(--err)}\n.check{list-style:none;margin:.5rem 0 0;padding:0}\n.check li{display:flex;gap:.6rem;align-items:flex-start;padding:.4rem 0;border-top:1px solid var(--line)}\n.check li:first-child{border-top:0}\n.check input{width:auto;margin-top:.3rem;accent-color:var(--terra)}\n.reveal{margin-top:.8rem}\n.aha{background:var(--navy);color:#fff;border-radius:var(--r-lg);padding:1rem 1.2rem;margin:.8rem 0}\n.aha h3{color:var(--ochre);margin:0 0 .4rem}\n.lehrperson{margin-top:2rem;border:1px solid var(--terra);border-radius:var(--r-lg);background:#fff}\n.lehrperson>summary{cursor:pointer;padding:.9rem 1.2rem;font-weight:600;color:var(--terra);list-style:none}\n.lehrperson>summary::-webkit-details-marker{display:none}\n.lehrperson>summary::before{content:\"+\";display:inline-block;width:1.2rem;font-family:var(--serif)}\n.lehrperson[open]>summary::before{content:\"–\"}\n.lehrperson>div{padding:0 1.2rem 1.2rem;border-top:1px solid var(--line)}\ntable{width:100%;border-collapse:collapse;font-size:.92rem;background:#fff}\nth,td{text-align:left;padding:.45rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}\nth{background:var(--cream);font-size:.76rem;letter-spacing:.06em;text-transform:uppercase;color:var(--ink-soft)}\n.foot{margin-top:2.5rem;font-size:.78rem;color:var(--ink-soft);border-top:1px solid var(--line);padding-top:.8rem}\n.exam-head{display:flex;justify-content:space-between;align-items:center;gap:1rem;flex-wrap:wrap;padding:.8rem 1rem;border:1px solid var(--line-strong);border-radius:var(--r-lg);background:#fff;margin:0 0 1rem}\n.timer{font-family:var(--serif);font-size:1.6rem;font-variant-numeric:tabular-nums;letter-spacing:.02em}\n.timer.over{color:var(--err)}\n.pts{float:right;font-size:.78rem;color:var(--ink-soft);border:1px solid var(--line);border-radius:999px;padding:.1rem .55rem;margin-left:.6rem}\n.score{background:var(--navy);color:#fff;border-radius:var(--r-lg);padding:1.1rem 1.3rem;margin:1rem 0}\n.score .nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:.8rem;margin:.3rem 0 .8rem}\n.score b{display:block;font-family:var(--serif);font-size:2rem;line-height:1;color:var(--ochre)}\n.score span{font-size:.82rem;color:#C3CCD6}\n.score table{background:transparent;color:#fff}.score th{background:transparent;color:#C3CCD6}.score td,.score th{border-color:#3A5068}\n.meter{height:8px;background:var(--cream);border-radius:999px;overflow:hidden;margin:.4rem 0}\n.meter i{display:block;height:100%;background:var(--terra);width:0;transition:width .4s}\n.loesung{margin-top:.6rem;padding:.6rem .9rem;background:var(--cream);border-radius:var(--r);font-size:.92rem}\n.plan td:first-child{font-weight:600;white-space:nowrap}\n.hud{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:.6rem;margin:0 0 .8rem}\n.stat{background:#fff;border:1px solid var(--line-strong);border-radius:var(--r-lg);padding:.55rem .8rem;text-align:center}\n.stat b{display:block;font-family:var(--serif);font-size:1.5rem;line-height:1.1}\n.stat span{font-size:.74rem;color:var(--ink-soft)}\n.tab.locked{opacity:.45;cursor:not-allowed}\n.tab.done .tname::after{content:\" ✓\";color:var(--ok)}\n.q{font-family:var(--serif);font-size:1.35rem;line-height:1.3;margin:.2rem 0 .8rem}\n.choices.grid2{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}\n@media(max-width:560px){.choices.grid2{grid-template-columns:1fr}}\n.choice.sel{border-color:var(--navy);background:var(--cream)}\n.choice.done{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}\n.pairs{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}\n.order .choice::before{content:attr(data-n) \" \";color:var(--terra);font-weight:600}\n.next{display:flex;justify-content:space-between;align-items:center;gap:.8rem;flex-wrap:wrap;margin-top:1rem;min-height:2.4rem}\n.msg-level{background:var(--cream);border-radius:var(--r);padding:.7rem .9rem;margin:.6rem 0;font-size:.95rem}\n.merk{columns:2;column-gap:2rem}@media(max-width:700px){.merk{columns:1}}\n.merk>*{break-inside:avoid}\n.formel{font-family:ui-monospace,Menlo,Consolas,monospace;background:var(--cream);border:1px solid var(--line);border-radius:var(--r);padding:.35rem .7rem;display:inline-block;margin:.2rem 0}\n.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:.8rem;margin:.8rem 0}\n.fc{min-height:160px}\n.fc .in{min-height:160px}\n.fc .f,.fc .b{background:#fff;border:1px solid var(--line-strong);border-radius:var(--r-lg);padding:1rem;display:flex;align-items:center;justify-content:center;text-align:center}\n.fc .f{font-family:var(--serif);font-size:1.1rem}\n.fc .b{background:var(--cream);font-size:.95rem}\n.fc.known .f,.fc.known .b{border-color:var(--ok)}\n.fc.again .f,.fc.again .b{border-color:var(--terra)}\n.fc-actions{display:flex;gap:.4rem;justify-content:center;margin-top:.4rem}\n.fc-actions .btn{padding:.35rem .7rem;font-size:.8rem}\n.gloss{margin:0}.gloss dt{font-weight:600;margin-top:.8rem;font-family:var(--serif);font-size:1.05rem}.gloss dt small{font-family:var(--sans);font-weight:400;color:var(--ink-soft);margin-left:.4rem}\n.gloss dd{margin:.1rem 0 0;color:var(--ink-soft)}.gloss dd em{color:var(--ink);font-style:normal}\n.search{margin:.4rem 0 .8rem}\n*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}\n.panel{display:none}\n.panel.show{display:block}\n.sr{position:absolute;left:-9999px}\n.score{display:none}\n.score.show{display:block}\n.loesung{display:none}\n.loesung.show{display:block}\n.choice.done{pointer-events:none}\n.fc{perspective:1000px;cursor:pointer}\n.fc .in{position:relative;height:100%;transition:transform .4s;transform-style:preserve-3d}\n.fc.flipped .in{transform:rotateY(180deg)}\n.fc .f,.fc .b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}\n.fc .b{transform:rotateY(180deg)}\n@media print{.fc .in{transform:none!important}.fc .f,.fc .b{position:static;transform:none;backface-visibility:visible}.fc .b{margin-top:.3rem}.cards{grid-template-columns:1fr 1fr}.fc{break-inside:avoid}.fc-actions,.search{display:none}}\n</style>\nCSS-ENDE\n- Baue die Seite nach diesem Grundgerüst (Klassen beibehalten, Inhalte ersetzen, Anzahl Zugänge gemäss Auftrag):\n<body><div class=\"wrap\">\n<header class=\"top\"><div><p class=\"eyebrow\">Fach · Stufe · Thema</p><h1>Titel der Lernseite</h1><p class=\"lead\">Ein Satz zur Kernaufgabe. Wähle deinen Zugang.</p></div><button class=\"btn ghost pdf\" type=\"button\">Als PDF herunterladen</button></header>\n<section class=\"core\"><h2>Die Kernaufgabe</h2><p class=\"task\">…</p><div class=\"data\">… (nur falls Daten/Werte)</div><div class=\"viz\">… themenpassende Visualisierung (SVG/HTML)</div><ol class=\"steps\"><li>…</li></ol></section>\n<p class=\"pick\">Wähle deinen Zugang:</p>\n<div class=\"tabs\" role=\"tablist\"><button class=\"tab active\" role=\"tab\" aria-selected=\"true\" aria-controls=\"p-a\" id=\"t-a\"><span class=\"tname\">A · Mit Unterstützung</span><span class=\"tsub\">kurze Beschreibung</span></button> …</div>\n<section class=\"panel show\" id=\"p-a\" role=\"tabpanel\" aria-labelledby=\"t-a\"><div class=\"card\"><h2>Zugang A · …</h2><p class=\"aufgabe\">…</p><div class=\"hint\">…</div><div class=\"field\"><label for=\"a1\">…</label><input id=\"a1\" type=\"number\"><span class=\"feedback\" aria-live=\"polite\"></span></div><p><button class=\"btn ghost\" type=\"button\">Prüfen</button></p><ul class=\"check\"><li><input type=\"checkbox\" id=\"c1\"><label for=\"c1\">…</label></li></ul></div></section>\n… weitere Zugänge als section.panel (ohne show) …\n<details class=\"lehrperson\"><summary>Für die Lehrperson: Lösungen, Wege, Anschluss</summary><div>…</div></details>\n<p class=\"foot\">Lernseite erzeugt mit Lernwege (EDUTECSOL). Fach · Stufe · Datum.</p>\n</div></body>\n- Reiter: Klick setzt .active auf dem Reiter und .show auf dem zugehörigen Panel, aria-selected entsprechend; Pfeiltasten wechseln den Reiter.\n- Rückmeldung: Eingabefelder werden erst geprüft, wenn die Lernenden auf «Prüfen» klicken (ein Knopf pro Aufgabe wie im Grundgerüst), nie schon beim Tippen, beim Verlassen des Felds oder bei einer Änderung. Dann: richtige Eingabe → Klasse ok auf dem Feld und Text im .feedback (z. B. «Richtig»); falsche → Klasse err und ein Hinweis ohne Lösung. Auswahlaufgaben mit .choices/.choice analog; dort ist der Klick selbst die Antwort.\n- Der Aha-Moment des obersten Zugangs steht in einem .aha-Block, der erst nach Klick auf einen .btn erscheint.\n- Kontrolle vor der Ausgabe: Das erste Style-Element beginnt mit :root{, davor steht kein Text. Fehlt :root, hat die Seite keine Farben.";
   /* DESIGNBASIS-END */
   // Der Generator erzeugt nur Lernseiten: CSS für Prüfungsvorbereitung, Lernspiel und Lernhilfe weglassen.
   // Das verkürzt die Ausgabe, weil die KI das CSS unverändert abschreibt. Fehlt eine Marke, bleibt alles drin.
-  // Die App (lib/prompt.ts) nutzt die volle Fassung; hier wird nur der Generator-Prompt gekürzt.
   const DESIGNBASIS_LERNSEITE = (()=>{
     const a=DESIGNBASIS.indexOf('/* Prüfungsvorbereitung */'), b=DESIGNBASIS.indexOf('</style>');
-    let d=a>0&&b>a ? DESIGNBASIS.slice(0,a)+DESIGNBASIS.slice(b) : DESIGNBASIS;
-    // Gerüst und Bedienregeln kürzer fassen; Klassen, ids und aria bleiben. Fehlt ein Text, bleibt er wie er ist.
-    [['\r',''],
-     ['- Baue die Seite nach diesem Grundgerüst (Klassen beibehalten, Inhalte ersetzen, Anzahl Zugänge gemäss Auftrag):','- Grundgerüst (Klassen beibehalten, Inhalte ersetzen, Zugänge gemäss Auftrag):'],
-     ['Titel der Lernseite','Titel'],['Ein Satz zur Kernaufgabe. Wähle deinen Zugang.','Ein Satz zur Kernaufgabe.'],
-     ['… (nur falls Daten/Werte)','… (falls Daten)'],['… themenpassende Visualisierung (SVG/HTML)','… Visualisierung (SVG/HTML)'],
-     ['A · Mit Unterstützung','A · Name'],['<span class="tsub">kurze Beschreibung</span>','<span class="tsub">…</span>'],
-     ['- Reiter: Klick setzt .active auf dem Reiter und .show auf dem zugehörigen Panel, aria-selected entsprechend; Pfeiltasten wechseln den Reiter.',
-      '- Reiter: Klick setzt .active (Reiter), .show (Panel) und aria-selected; Pfeiltasten wechseln.'],
-     ['- Rückmeldung: richtige Eingabe → Klasse ok auf dem Feld und Text im .feedback (z. B. «Richtig»); falsche → Klasse err und ein Hinweis ohne Lösung. Auswahlaufgaben mit .choices/.choice analog.',
-      '- Rückmeldung: richtig → Klasse ok am Feld und «Richtig» im .feedback; falsch → Klasse err und Hinweis ohne Lösung; .choices/.choice analog.'],
-     ['- Der Aha-Moment des obersten Zugangs steht in einem .aha-Block','- Der Aha-Moment (siehe DIFFERENZIERUNG) steht in einem .aha-Block']
-    ].forEach(([x,y])=>{d=d.split(x).join(y);});
-    return d;
+    return a>0&&b>a ? DESIGNBASIS.slice(0,a)+DESIGNBASIS.slice(b) : DESIGNBASIS;
   })();
   // Kurze Gestaltungsvorgabe für Word/PDF, angelehnt an die Website und den Word-Export der App (lib/docx.ts); von Hand gepflegt
   const DRUCKBASIS = `§DRUCKBASIS (für Word und PDF, zwingend)
@@ -251,7 +273,7 @@
   const state={
     fach:'',stufe:'',thema:'',extra:'',
     diffart:'niveau',zugaenge:['unterstuetzt','eigenstaendig','vertiefung'],sozialformen:['einzel'],sprache:'standard',zweitsprache:'',twist:'auto',niveau:'anwenden',
-    web:true,word:false,pdf:false,quelle:'pptx',layout:'lernwege'
+    web:true,word:false,pdf:false,quelle:'pptx'
   };
 
   function wireSeg(groupId,key,after){
@@ -377,10 +399,6 @@
       word:'Wie bei den Folien, aber mit einer Word-Datei.',
       text:'Keine Datei. Die KI arbeitet nur mit Fach, Stufe, Thema und Zusatzwunsch und wählt selbst ein passendes Beispiel.'},
       note:'Die Datei hängst du selbst im KI-Chat an, der Generator lädt nichts hoch.'},
-    layout:{opts:{
-      lernwege:'Einheitliches Aussehen von Lernwege: feste Farben, Schriften, Reiter und Kästen. Der Prompt enthält dafür die Designbasis (CSS und Seitengerüst).',
-      frei:'Die KI gestaltet Website und Arbeitsblatt selbst. Der Prompt wird deutlich kürzer, das Aussehen ist aber jedes Mal anders.'},
-      note:'Die Erzeugung wird mit «Standard» kaum schneller, weil die KI dann eigenes CSS schreibt.'},
     diffart:{opts:{
       niveau:'Alle bearbeiten dieselbe Aufgabe, die Zugänge unterscheiden sich nur in der Hilfe: Mit Unterstützung, Eigenständig, Vertiefung, Expert.',
       lerntyp:'Dieselbe Aufgabe auf gleichem Niveau, aber über verschiedene Kanäle: grafisch, rechnerisch, sprachlich oder handlungsorientiert.',
@@ -433,17 +451,10 @@
     if(info.note){const p=document.createElement('p');p.textContent=info.note;panel.append(p);}
     const btn=document.createElement('button');
     btn.type='button';btn.className='info-btn';btn.textContent='i';
-    btn.setAttribute('aria-label','Erklärung zu «'+title+'»');btn.setAttribute('aria-controls',panel.id);btn.setAttribute('aria-expanded','false');
+    btn.setAttribute('aria-label','Erklärung zu «'+title+'»');btn.setAttribute('aria-describedby',panel.id);
     const wrap=document.createElement('span');wrap.className='info-wrap';wrap.append(btn,panel);
-    // Klick/Tippen öffnet und schliesst; es ist immer nur eine Erklärung offen
-    btn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const auf=!wrap.classList.contains('open');closeInfos();if(auf){wrap.classList.add('open');btn.setAttribute('aria-expanded','true');}});
-    panel.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();});
     head.classList.add('has-info');head.append(wrap);
   });
-  function closeInfos(){document.querySelectorAll('.info-wrap.open').forEach(w=>{w.classList.remove('open');w.querySelector('.info-btn').setAttribute('aria-expanded','false');});}
-  // Schliessen mit Klick/Tippen daneben oder mit Escape
-  document.addEventListener('click',closeInfos);
-  document.addEventListener('keydown',e=>{if(e.key==='Escape'){const o=document.querySelector('.info-wrap.open .info-btn');closeInfos();if(o)o.focus();}});
 
   wireSeg('diffart','diffart',()=>{state.zugaenge=defaultZugaenge(state.diffart);renderZugaenge();refreshInfo('zugaenge');});
   // Sozialform: Mehrfachauswahl, mindestens eine; Reihenfolge wie in SOZIALFORMEN
@@ -456,7 +467,6 @@
     });
   });
   wireSeg('quelle','quelle',()=>{el('themaHint').textContent=state.quelle==='text'?'(optional: leer = KI wählt passend zu Fach und Stufe)':'(optional: leer = KI wählt aus dem Material)';});
-  wireSeg('layout','layout');
   wireSeg('sprache','sprache',()=>{el('zweiWrap').style.display=(state.sprache==='zweisprachig')?'block':'none';});
   wireSeg('twist','twist');
   wireSeg('niveau','niveau');
@@ -495,7 +505,7 @@
 - TWIST (als Zusatzaufgabe am Schluss jedes Zugangs): ${twistText()} Ergänze eine Begründungsfrage und eine Transferfrage in den Berufskontext sowie ${aha}.`;
     }
     const ordnung = state.diffart==='niveau'
-      ? '- Die Zugänge sind gestuft: von viel Hilfe (Mit Unterstützung) bis ohne Hilfe mit offener Problemstellung (Expert). Die Zielebene unter ANFORDERUNGSNIVEAU gilt für alle Zugänge.'
+      ? '- Die Zugänge sind gestuft: von viel Hilfe (Mit Unterstützung) bis ohne Hilfe mit offener Problemstellung (Expert). Wo die Designbasis vom «obersten Zugang» spricht, ist der anspruchsvollste gewählte Zugang gemeint; die Zielebene unter ANFORDERUNGSNIVEAU gilt für alle Zugänge.'
       : '- Die Zugänge sind gleichwertig und nicht gestuft: es gibt keinen obersten, untersten oder einfachsten Zugang. Bezeichne sie nur mit Buchstabe und Name (z. B. «Zugang A · '+gew[0].name+'»), ohne Wörter wie «Mit Unterstützung», «Vertiefung» oder «Expert». Wo die Designbasis vom «obersten Zugang» spricht, gilt das hier für jeden Zugang.';
     return `Gewählt (${gew.length===1?'1 Zugang':gew.length+' Zugänge'}): ${liste}.
 Differenziere nach ${Z.label}. ${Z.intro}
@@ -516,7 +526,7 @@ ${gew.length>1||state.diffart!=='niveau'?ordnung+'\n':''}${twist}`;
     const auftrag=gew.length===1
       ?`Formuliere alle Arbeitsaufträge für ${gew[0].name}; das gilt für alle Zugänge.`
       :`Erstelle die Arbeitsaufträge in ${gew.length} Versionen: ${gew.map(o=>o.name).join(', ')}. Das gilt für jeden Zugang; Kernaufgabe, Daten und Lösungen bleiben in allen Versionen gleich, nur Arbeitsauftrag und Zusammenarbeit unterscheiden sich.
-- Auf der Website: in jedem Zugang oben ein Umschalter für die Sozialform ${state.layout==='lernwege'?'(Knöpfe .choices/.choice aus der Designbasis, aktive Sozialform mit Klasse on)':'(Knöpfe, aktive Sozialform hervorgehoben)'}, der nur den passenden Arbeitsauftrag zeigt.
+- Auf der Website: in jedem Zugang oben ein Umschalter für die Sozialform (Knöpfe .choices/.choice aus der Designbasis, aktive Sozialform mit Klasse on), der nur den passenden Arbeitsauftrag zeigt.
 - Im Arbeitsblatt: Aufgaben je Zugang nur einmal; darunter die Arbeitsaufträge der Sozialformen als kurze, beschriftete Kästen.`;
     return `Zur Einordnung die vier möglichen Sozialformen:
 ${skala}
@@ -555,17 +565,17 @@ ${auftrag}`;
     return map[state.niveau];
   }
   function ausgabeText(){
-    const blocks=[], lw=state.layout==='lernwege';
+    const blocks=[];
     // Website-Block nur wenn gewählt
     if(state.web){
       blocks.push(`§AUSGABEFORMAT – INTERAKTIVE WEBSITE
 Eine einzige, voll funktionsfähige HTML-Seite (eine Datei, ohne externe Abhängigkeiten, offline lauffähig):
 - Zugangswahl per Klick (Reiter, wie unter DIFFERENZIERUNG beschrieben): die Lernenden sehen nur ihren gewählten Zugang.
 - Visualisierung der Kernaufgabe als durchgehende Leitidee, passend zum Thema. Jedes Eingabefeld ist sichtbar beschriftet, damit klar ist, wohin es gehört; optionale Hilfslinien/Marker erscheinen erst nach korrekter Eingabe.
-- Interaktive Selbstkontrolle${lw?' nach dem Muster «Rückmeldung» der Designbasis.':': bei korrekter Eingabe ein grünes Häkchen, bei falscher ein Hinweis, ohne die Lösung zu verraten.'}
+- Interaktive Selbstkontrolle nach dem Muster «Rückmeldung» der Designbasis: erst nach Klick auf «Prüfen» (nicht schon beim Tippen), bei korrekter Eingabe ein grünes Häkchen, bei falscher ein Hinweis, ohne die Lösung zu verraten.
 - Bereich «Für die Lehrperson»: ausklappbar (verborgen bis Klick), mit vollständigen Lösungen und Wegen, getrennt vom Aufgabenteil; ein Satz zum didaktischen Anschluss ${state.quelle==='pptx'?'an die nächsten Folien':'an den weiteren Unterricht'}.
 - PDF-Button oben («Als PDF herunterladen»): blendet für den Export alle Zugänge und den Lehrpersonen-Bereich ein und löst den Druckdialog aus; eigene @media-print-CSS blendet Reiter/Buttons aus; Fallback, der die Seite in einem neuen Tab öffnet, falls der Druckdialog blockiert ist.${state.pdf?' Dieser Button druckt nur die Website; das PDF-Arbeitsblatt ist eine eigene, papiergerechte Datei.':''}`);
-      if(lw) blocks.push(DESIGNBASIS_LERNSEITE);
+      blocks.push(DESIGNBASIS_LERNSEITE);
     }
     // Word/PDF-Arbeitsblatt
     const docs=[];
@@ -581,15 +591,9 @@ Erstelle ${bezug}${list} als klassisches Arbeitsblatt zum Austeilen – papierge
 - Ein davon getrenntes Lösungsblatt für die Lehrperson mit vollständigen Lösungs- und Begründungswegen (eigene Seite oder klar abgetrennter Abschnitt).
 - Schlicht und gut kopierbar (schwarz-weiss-tauglich). Interaktive Elemente entfallen; wo die Website Feedback gäbe, steht hier Platz zum Bearbeiten.
 Lege jede Datei als eigenständigen Download an.`);
-      if(lw) blocks.push(DRUCKBASIS);
+      blocks.push(DRUCKBASIS);
     }
     return blocks.join('\n\n');
-  }
-
-  // Lernwege-Layout: Designbasis/Druckbasis verbindlich; Standard: die KI gestaltet selbst
-  function gestaltungText(){
-    if(state.layout==='lernwege') return [state.web&&'Für die Website gilt die DESIGNBASIS oben; dazu responsiv bis Mobile, Tastaturbedienbarkeit, sichtbarer Fokus.',(state.word||state.pdf)&&'Für Arbeitsblätter: Halte dich an die DRUCKBASIS oben; klare Druckstruktur, gut kopierbar, im gleichen Erscheinungsbild wie die Website.'].filter(Boolean).join(' ');
-    return [state.web&&'Für die Website: Gestalte das Design selbst, mit eigenem CSS in einem Style-Element im Head; ruhig und gut lesbar, gute Kontraste, responsiv bis Mobile, Tastaturbedienbarkeit, sichtbarer Fokus.',(state.word||state.pdf)&&'Für Arbeitsblätter: Gestalte das Layout selbst; klare Druckstruktur, gut kopierbar, schwarz-weiss-tauglich'+(state.web?', im gleichen Erscheinungsbild wie die Website':'')+'.'].filter(Boolean).join(' ');
   }
 
   function build(){
@@ -618,7 +622,7 @@ Lege jede Datei als eigenständigen Download an.`);
     // Antwortformat: was in welcher Reihenfolge kommt, und was bei zu langer Antwort Vorrang hat
     const dateien=[state.web&&'die Website als eine vollständige HTML-Datei in einem einzigen Codeblock',(state.word||state.pdf)&&`das Arbeitsblatt (${[state.word&&'Word',state.pdf&&'PDF'].filter(Boolean).join(' und ')}) als herunterladbare Datei${state.word&&state.pdf?'en':''}`].filter(Boolean);
     const antwortText=`- Liefere ${dateien.join(', danach ')}; zum Schluss die kurze Notiz (siehe unten). Keine Einleitung, keine Erklärungen davor oder dazwischen.
-- Prüfe still (siehe QUALITÄTSPRÜFUNG); Rechen- und Begründungswege erscheinen nur ${[state.web&&'im Lehrpersonen-Bereich',(state.word||state.pdf)&&'auf dem Lösungsblatt'].filter(Boolean).join(' bzw. ')}, nicht im Chat.${state.web&&(state.word||state.pdf)?`
+- Prüfe Lösungen${state.web?' und Feedback-Logik':''} still für dich; Rechen- und Begründungswege erscheinen nur ${[state.web&&'im Lehrpersonen-Bereich',(state.word||state.pdf)&&'auf dem Lösungsblatt'].filter(Boolean).join(' bzw. ')}, nicht im Chat.${state.web&&(state.word||state.pdf)?`
 - Wird die Antwort zu lang: Gib zuerst die Website vollständig aus und biete das Arbeitsblatt danach an, statt eine Datei abzubrechen.`:''}${(state.word||state.pdf)?`
 - Kannst du keine Dateien erzeugen, gib das Arbeitsblatt als druckfertiges HTML in einem eigenen Codeblock aus.`:''}`;
 
@@ -640,7 +644,7 @@ ${antwortText}
 §KERNAUFGABE
 Formuliere eine Kernaufgabe mit (1) Berechnung, Bestimmung oder fachlicher Analyse – je nach Fach –, (2) nachvollziehbarem Lösungs- bzw. Begründungsweg und (3) einem sachlichen Ergebnissatz. Definiere die Erfolgskriterien.
 - Jede Aufgabe sagt eindeutig, was gesucht ist, in welcher Form die Antwort erwartet wird (z. B. Zahl mit Einheit, Satz, Auswahl) und wie genau (z. B. auf zwei Dezimalstellen gerundet).
-- Kommen Formeln, Zeichen oder Abkürzungen vor, erkläre jedes Zeichen bei der ersten Verwendung mit Bedeutung und Einheit (z. B. «ρ = Dichte in g/cm³, m = Masse in g»); ein Zeichen bedeutet auf dem ganzen Blatt dasselbe.
+- Kommen Formeln, Zeichen oder Abkürzungen vor, bennene jedes Zeichen ; ein Zeichen bedeutet auf dem ganzen Blatt dasselbe.
 ${niveauText()}
 
 §DIFFERENZIERUNG
@@ -652,12 +656,13 @@ ${spr?('\n§SPRACHE\n'+spr+'\n'):''}
 ${ausgabeText()}
 
 §GESTALTUNG
-${gestaltungText()}
+${[state.web&&'Für die Website: Halte dich an die DESIGNBASIS oben (CSS unverändert, Grundgerüst, Klassen); eigenes CSS nur für die themenpassende Visualisierung der Kernaufgabe in den Farbvariablen; responsiv bis Mobile, Tastaturbedienbarkeit, sichtbarer Fokus.',(state.word||state.pdf)&&'Für Arbeitsblätter: Halte dich an die DRUCKBASIS oben; klare Druckstruktur, gut kopierbar, im gleichen Erscheinungsbild wie die Website.'].filter(Boolean).join(' ')}
 
 §QUALITÄTSPRÜFUNG VOR DER AUSGABE
-- Lies zum Schluss alles vollständig durch (${[state.web&&'alle Zugänge und den Lehrpersonen-Bereich der Website',(state.word||state.pdf)&&'Arbeitsblatt und Lösungsblatt'].filter(Boolean).join(', ')}): Rechnungen nachrechnen; Fakten, Fachbegriffe, Formeln, Zeichen, Einheiten und Zahlenwerte prüfen; Aufgabe, Lösung${state.web?' und Rückmeldung':''} müssen zueinander passen.${state.web?' Auf der Website passt die Feedback-Logik jedes Eingabefelds exakt zu den richtigen Werten, und es ist klar, welche Eingabe welche Visualisierung auslöst.':''}
-- Texte (auch Selbstchecks) ohne Tipp- und Flüchtigkeitsfehler; Schweizer Standarddeutsch.
-- Korrigiere jeden Fehler, bevor du ausgibst.
+- Prüfe alle Lösungen selbst: Rechnungen nachrechnen, fachliche Aussagen auf Richtigkeit prüfen.${state.web?' Auf der Website muss die Feedback-Logik jedes Eingabefelds exakt zu den richtigen Werten passen.':''}${state.word||state.pdf?' Im Arbeitsblatt müssen die Lösungen auf dem Lehrpersonen-Blatt korrekt sein.':''}
+- Prüfe, dass jede Aufgabe klar zeigt, was wo einzutragen ist${state.web?' (auf der Website: welche Eingabe welche Visualisierung auslöst)':''}.
+- Kontrolliere alle Texte (auch Selbstchecks) auf Tipp- und Flüchtigkeitsfehler; Schweizer Standarddeutsch.
+- Zum Schluss, vor der Ausgabe: Lies das gesamte Material noch einmal vollständig durch (${[state.web&&'alle Zugänge und den Lehrpersonen-Bereich der Website',(state.word||state.pdf)&&'Arbeitsblatt und Lösungsblatt'].filter(Boolean).join(', ')}) und prüfe die fachliche Richtigkeit: Fakten, Fachbegriffe, Formeln, Zeichen, Einheiten und Zahlenwerte, und ob Aufgabe, Lösung${state.web?' und Rückmeldung':''} zueinander passen. Korrigiere jeden Fehler, bevor du ausgibst.
 Notiz am Ende (höchstens fünf Zeilen): gewähltes Thema, gewählte Differenzierungsart und Zugänge, Sozialform, genutzter Twist, erzeugte Ausgabeformate, ${notizExtra}.`;
   }
 
@@ -695,7 +700,7 @@ Notiz am Ende (höchstens fünf Zeilen): gewähltes Thema, gewählte Differenzie
   function applyState(){
     el('fach').value=state.fach;el('stufe').value=state.stufe;el('thema').value=state.thema;el('extra').value=state.extra;el('zweitsprache').value=state.zweitsprache;
     const setSeg=(gid,val)=>{el(gid).querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===val));};
-    setSeg('diffart',state.diffart);el('sozialform').querySelectorAll('button').forEach(b=>b.classList.toggle('on',state.sozialformen.includes(b.dataset.v)));renderZugaenge();refreshInfo('zugaenge');setSeg('sprache',state.sprache);setSeg('twist',state.twist);setSeg('niveau',state.niveau);setSeg('quelle',state.quelle);setSeg('layout',state.layout);el('themaHint').textContent=state.quelle==='text'?'(optional: leer = KI wählt passend zu Fach und Stufe)':'(optional: leer = KI wählt aus dem Material)';
+    setSeg('diffart',state.diffart);el('sozialform').querySelectorAll('button').forEach(b=>b.classList.toggle('on',state.sozialformen.includes(b.dataset.v)));renderZugaenge();refreshInfo('zugaenge');setSeg('sprache',state.sprache);setSeg('twist',state.twist);setSeg('niveau',state.niveau);setSeg('quelle',state.quelle);el('themaHint').textContent=state.quelle==='text'?'(optional: leer = KI wählt passend zu Fach und Stufe)':'(optional: leer = KI wählt aus dem Material)';
     el('formate').querySelectorAll('button').forEach(b=>b.classList.toggle('on',!!state[b.dataset.v]));
     el('zweiWrap').style.display=(state.sprache==='zweisprachig')?'block':'none';
     render();
@@ -703,7 +708,7 @@ Notiz am Ende (höchstens fünf Zeilen): gewähltes Thema, gewählte Differenzie
   document.querySelectorAll('.presets button').forEach(b=>{
     b.addEventListener('click',()=>{
       const p=b.dataset.preset;
-      if(p==='reset'){Object.assign(state,{fach:'',stufe:'',thema:'',extra:'',diffart:'niveau',sozialformen:['einzel'],sprache:'standard',zweitsprache:'',twist:'auto',niveau:'anwenden',web:true,word:false,pdf:false,quelle:'pptx',layout:'lernwege'});}
+      if(p==='reset'){Object.assign(state,{fach:'',stufe:'',thema:'',extra:'',diffart:'niveau',sozialformen:['einzel'],sprache:'standard',zweitsprache:'',twist:'auto',niveau:'anwenden',web:true,word:false,pdf:false,quelle:'pptx'});}
       else{Object.assign(state,{thema:'',extra:'',zweitsprache:''},presets[p]);}
       state.zugaenge=defaultZugaenge(state.diffart);
       applyState();
@@ -758,6 +763,5 @@ Notiz am Ende (höchstens fünf Zeilen): gewähltes Thema, gewählte Differenzie
     </div>
   </div>
 </footer>
-<script src="/werkzeug.js"></script>
 </body>
 </html>

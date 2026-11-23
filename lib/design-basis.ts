@@ -16,7 +16,7 @@ export const DESIGN_SKELETON = `<body><div class="wrap">
 <section class="core"><h2>Die Kernaufgabe</h2><p class="task">…</p><div class="data">… (nur falls Daten/Werte)</div><div class="viz">… themenpassende Visualisierung (SVG/HTML)</div><ol class="steps"><li>…</li></ol></section>
 <p class="pick">Wähle deinen Zugang:</p>
 <div class="tabs" role="tablist"><button class="tab active" role="tab" aria-selected="true" aria-controls="p-a" id="t-a"><span class="tname">A · Mit Unterstützung</span><span class="tsub">kurze Beschreibung</span></button> …</div>
-<section class="panel show" id="p-a" role="tabpanel" aria-labelledby="t-a"><div class="card"><h2>Zugang A · …</h2><p class="aufgabe">…</p><div class="hint">…</div><div class="field"><label for="a1">…</label><input id="a1" type="number"><span class="feedback" aria-live="polite"></span></div><ul class="check"><li><input type="checkbox" id="c1"><label for="c1">…</label></li></ul></div></section>
+<section class="panel show" id="p-a" role="tabpanel" aria-labelledby="t-a"><div class="card"><h2>Zugang A · …</h2><p class="aufgabe">…</p><div class="hint">…</div><div class="field"><label for="a1">…</label><input id="a1" type="number"><span class="feedback" aria-live="polite"></span></div><p><button class="btn ghost" type="button">Prüfen</button></p><ul class="check"><li><input type="checkbox" id="c1"><label for="c1">…</label></li></ul></div></section>
 … weitere Zugänge als section.panel (ohne show) …
 <details class="lehrperson"><summary>Für die Lehrperson: Lösungen, Wege, Anschluss</summary><div>…</div></details>
 <p class="foot">Lernseite erzeugt mit Lernwege (EDUTECSOL). Fach · Stufe · Datum.</p>
@@ -89,6 +89,6 @@ ${DESIGN_CSS}
 - Baue die Seite nach diesem Grundgerüst (Klassen beibehalten, Inhalte ersetzen${typ === "lernseite" ? ", Anzahl Zugänge gemäss Auftrag" : ""}):
 ${skeleton}
 - Reiter: Klick setzt .active auf dem Reiter und .show auf dem zugehörigen Panel, aria-selected entsprechend; Pfeiltasten wechseln den Reiter.
-- Rückmeldung: richtige Eingabe → Klasse ok auf dem Feld und Text im .feedback (z. B. «Richtig»); falsche → Klasse err und ein Hinweis ohne Lösung. Auswahlaufgaben mit .choices/.choice analog (gewählt = Klasse on).
+- Rückmeldung: Eingabefelder werden erst geprüft, wenn die Lernenden auf «Prüfen» klicken (ein Knopf pro Aufgabe wie im Grundgerüst), nie schon beim Tippen, beim Verlassen des Felds oder bei einer Änderung. Dann: richtige Eingabe → Klasse ok auf dem Feld und Text im .feedback (z. B. «Richtig»); falsche → Klasse err und ein Hinweis ohne Lösung. Auswahlaufgaben mit .choices/.choice analog (gewählt = Klasse on); dort ist der Klick selbst die Antwort. Wo der Auftrag ausdrücklich einen anderen Auslöser (z. B. «Prüfung auswerten») oder sofortige Rückmeldung verlangt, gilt dieser.
 ${extra}`;
 }
