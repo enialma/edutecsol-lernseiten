@@ -1,11 +1,12 @@
 "use client";
-import { Fragment, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useRef, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { systemPrompt, userPrompt, type GenParams, type Typ } from "@/lib/prompt";
 import { DIFFART_WAHL, EIGEN_PREFIX, INFO, MAX_EIGEN_LEN, MAX_EIGENE, SOZIALFORMEN, defaultZugaenge, zugangOptionen, type DiffartWahl, type InfoText } from "@/lib/achsen";
 import { MAX_UPLOAD_BYTES } from "@/lib/limits";
 import type { Design } from "@/lib/designs";
 import { KOSTEN_SEITE, kontZahl, reicht, restKontingent } from "@/lib/kontingent";
+import AuftragLauf from "../AuftragLauf";
 
 // Aufrunden, damit eine knapp zu grosse Datei nicht als «4 MB» neben «höchstens 4 MB» erscheint
 const mb = (bytes: number) => (Math.ceil(bytes / 1024 / 1024 * 10) / 10).toLocaleString("de-CH");
@@ -13,6 +14,10 @@ const mb = (bytes: number) => (Math.ceil(bytes / 1024 / 1024 * 10) / 10).toLocal
 type ProviderOpt = { id: string; label: string; model: string; used: number; limit: number | null };
 type Preset = { id: string; label: string; fach?: string; stufe?: string; diffart?: string; zugaenge?: string[]; sozialformen?: string[]; sprache?: string; twist?: string; niveau?: string };
 type Bild = { id: number; title: string };
+/** Laufender Auftrag (Hintergrund), letzte Erzeugung (Ergebnis) und Vorlage aus einem fehlgeschlagenen Versuch (?von=<id>). */
+type Lauf = { id: number; titel: string; fortschritt: number; sekunden: number };
+type Letzte = { id: number; status: string; titel: string; fehler: string | null; page_id: number | null };
+type Vorlage = { id: number; params: Record<string, unknown>; provider: string; design: string | null; modell: string | null; fehler: string | null; dateiName: string | null; dateiZeichen: number; text: string };
 
 const TYP = [["lernseite", "Lernseite"], ["arbeitsblatt", "Arbeitsblatt"], ["pruefung", "Prüfungsvorbereitung"], ["spiel", "Lernspiel"], ["hilfe", "Lernhilfe"]];
 const DAUER = [["20", "20 Minuten"], ["30", "30 Minuten"], ["45", "45 Minuten"]];
@@ -215,23 +220,55 @@ const TYP_KURZ: Record<string, string> = {
 };
 const label = (opts: string[][], v: string) => opts.find(([x]) => x === v)?.[1] ?? v;
 
-/** laeuft: Titel des Auftrags, der gerade im Hintergrund läuft (pro Person höchstens einer); dann ist «Erzeugen» gesperrt. */
-export default function Form({ providers, presets, bilder, initialBild, initialTyp, isAdmin, designs, laeuft }: { providers: ProviderOpt[]; presets: Preset[]; bilder: Bild[]; initialBild: number; initialTyp?: string; isAdmin: boolean; designs: Design[]; laeuft: string | null }) {
+/**
+ * laeuft: Auftrag, der gerade im Hintergrund läuft (pro Person höchstens einer); dann ist «Erzeugen» gesperrt.
+ * letzte: letzte Erzeugung, für «Fertig» oder die Fehlermeldung, wenn man im Formular geblieben ist.
+ * vorlage: Angaben eines fehlgeschlagenen Versuchs (nur beim ersten Anzeigen übernommen); das Material bleibt beim Auftrag.
+ */
+export default function Form({ providers, presets, bilder, initialBild, initialTyp, isAdmin, designs, laeuft, letzte, vorlage }: { providers: ProviderOpt[]; presets: Preset[]; bilder: Bild[]; initialBild: number; initialTyp?: string; isAdmin: boolean; designs: Design[]; laeuft: Lauf | null; letzte: Letzte | null; vorlage: Vorlage | null }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const pickRef = useRef<HTMLButtonElement>(null);
-  const [s, setS] = useState<State>({
-    typ: TYP.some(([v]) => v === initialTyp) ? (initialTyp as string) : "lernseite", dauer: "30",
-    fach: "", stufe: "", thema: "", extra: "", material: "",
-    diffart: "niveau", zugaenge: defaultZugaenge("niveau"), eigeneBerufsfelder: [], sozialformen: ["einzel"],
-    sprache: "standard", zweitsprache: "", twist: "auto", niveau: "anwenden",
-    provider: (providers.find((p) => reicht(p, KOSTEN_SEITE)) ?? providers[0]).id,
-    bild: bilder.some((b) => b.id === initialBild) ? initialBild : 0,
-    modell: "",
-    aufgaben: "", aufgabenText: "", latex: false,
-    design: designs[0]?.id ?? "klassisch",
+  const [s, setS] = useState<State>(() => {
+    const basis: State = {
+      typ: TYP.some(([v]) => v === initialTyp) ? (initialTyp as string) : "lernseite", dauer: "30",
+      fach: "", stufe: "", thema: "", extra: "", material: "",
+      diffart: "niveau", zugaenge: defaultZugaenge("niveau"), eigeneBerufsfelder: [], sozialformen: ["einzel"],
+      sprache: "standard", zweitsprache: "", twist: "auto", niveau: "anwenden",
+      provider: (providers.find((p) => reicht(p, KOSTEN_SEITE)) ?? providers[0]).id,
+      bild: bilder.some((b) => b.id === initialBild) ? initialBild : 0,
+      modell: "",
+      aufgaben: "", aufgabenText: "", latex: false,
+      design: designs[0]?.id ?? "klassisch",
+    };
+    // Angaben aus einem fehlgeschlagenen Versuch übernehmen
+    const vp = (vorlage?.params ?? null) as Partial<GenParams> | null;
+    if (!vorlage || !vp) return basis;
+    const diffart = (DIFFART_WAHL as string[]).includes(String(vp.diffart)) ? (vp.diffart as DiffartWahl) : basis.diffart;
+    return {
+      ...basis,
+      typ: TYP.some(([v]) => v === vp.typ) ? String(vp.typ) : basis.typ,
+      dauer: vp.dauer ? String(vp.dauer) : basis.dauer,
+      fach: vp.fach ?? "", stufe: vp.stufe ?? "", thema: vp.thema ?? "", extra: vp.extra ?? "", material: vorlage.text,
+      diffart, zugaenge: vp.zugaenge?.length ? vp.zugaenge : defaultZugaenge(diffart),
+      eigeneBerufsfelder: vp.eigeneBerufsfelder ?? [], sozialformen: vp.sozialformen?.length ? vp.sozialformen : basis.sozialformen,
+      sprache: vp.sprache ?? basis.sprache, zweitsprache: vp.zweitsprache ?? "", twist: vp.twist ?? basis.twist, niveau: vp.niveau ?? basis.niveau,
+      provider: providers.some((p) => p.id === vorlage.provider) ? vorlage.provider : basis.provider,
+      bild: vp.bild?.id && bilder.some((b) => b.id === vp.bild!.id) ? vp.bild.id : basis.bild,
+      modell: isAdmin ? vorlage.modell ?? "" : "",
+      aufgaben: vp.aufgaben ? String(vp.aufgaben) : "", aufgabenText: vp.aufgabenText ?? "", latex: !!vp.latex,
+      design: vorlage.design && designs.some((d) => d.id === vorlage.design) ? vorlage.design : basis.design,
+    };
   });
-  const [step, setStep] = useState(1);
+  // Mit Vorlage gleich zur Übersicht vor dem Erzeugen (die Zusammenfassung zeigt alle Angaben)
+  const [step, setStep] = useState(vorlage ? 4 : 1);
+  // Fehlgeschlagener Versuch, aus dem diese Angaben stammen (wird beim nächsten Erzeugen ersetzt), und dessen Datei
+  const [vonId, setVonId] = useState<number | null>(vorlage?.id ?? null);
+  const [vorDatei, setVorDatei] = useState<{ name: string; zeichen: number } | null>(vorlage?.dateiName ? { name: vorlage.dateiName, zeichen: vorlage.dateiZeichen } : null);
+  // Hier gestarteter Auftrag; beobachtet = dessen Ergebnis wird angezeigt; beendet = schon fertig gemeldete
+  const [start, setStart] = useState<{ id: number; titel: string } | null>(null);
+  const [beobachtet, setBeobachtet] = useState<number | null>(laeuft?.id ?? null);
+  const [beendet, setBeendet] = useState<number[]>([]);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [promptOpen, setPromptOpen] = useState(false);
@@ -282,6 +319,8 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
     }
     setDateiFehler(null);
     setDateiName(f?.name ?? "");
+    // Eine neue Datei ersetzt die Datei aus dem letzten Versuch
+    if (f) setVorDatei(null);
   }
 
   /** Gewählte Datei wieder entfernen (× neben dem Dateinamen). */
@@ -304,24 +343,41 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
     Object.entries(s).forEach(([k, v]) => fd.set(k, Array.isArray(v) ? JSON.stringify(v) : String(v)));
     const f = fileRef.current?.files?.[0];
     if (f) fd.set("datei", f);
+    // Aus einem fehlgeschlagenen Versuch: diesen ersetzen und, ohne neue Datei, dessen Material nehmen
+    if (vonId) fd.set("von", String(vonId));
+    if (vonId && !f && vorDatei) fd.set("vonMaterial", "1");
     try {
-      // Der Server prüft, liest das Material und startet den Auftrag im Hintergrund; danach geht es in die Sammlung,
-      // wo die Seite mit Ladekreis erscheint, bis sie fertig ist
+      // Der Server prüft, liest das Material und startet den Auftrag im Hintergrund. Man bleibt im Formular:
+      // oben erscheint der Ladekreis, am Ende «Fertig» mit Link oder die Fehlermeldung, die Angaben bleiben stehen
       const res = await fetch("/api/erzeugen", { method: "POST", body: fd });
       if (!res.ok) throw new Error(await res.text());
-      router.push("/app/seiten");
+      const data = (await res.json()) as { auftrag: number; titel: string };
+      setStart({ id: data.auftrag, titel: data.titel });
+      setBeobachtet(data.auftrag);
+      setVonId(null);
+      if (vorlage) window.history.replaceState(null, "", "/app/erzeugen");
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+    } finally {
       setBusy(false);
     }
   }
 
   const current = providers.find((p) => p.id === s.provider) ?? providers[0];
+  // Laufender Auftrag: hier gestartet oder schon vorher (vom Server), ausser er ist schon fertig gemeldet
+  const aktiv: Lauf | null = start && !beendet.includes(start.id) ? { ...start, fortschritt: 0, sekunden: 0 } : laeuft && !beendet.includes(laeuft.id) ? laeuft : null;
+  // Ergebnis des beobachteten Auftrags, sobald er nicht mehr läuft
+  const ergebnis = !aktiv && letzte && letzte.id === beobachtet && letzte.status !== "laeuft" ? letzte : null;
+  // Fehlgeschlagen: beim nächsten Erzeugen diesen Versuch ersetzen (und ohne neue Datei dessen Material nehmen)
+  useEffect(() => {
+    if (ergebnis?.status === "fehler") setVonId(ergebnis.id);
+  }, [ergebnis?.id, ergebnis?.status]);
   const exhausted = !reicht(current, KOSTEN_SEITE);
   const currentRest = restKontingent(current);
   const typName = label(TYP, s.typ);
   const zugangNamen = zugangOptionen(s.diffart, s.eigeneBerufsfelder).filter((o) => s.zugaenge.includes(o.v)).map((o) => o.name);
-  const materialText = dateiName ? dateiName : s.material.trim() ? "Textauszug" : s.thema.trim() ? "Nur Thema, ohne Datei" : "Noch nichts angegeben";
+  const materialText = dateiName ? dateiName : vorDatei ? vorDatei.name : s.material.trim() ? "Textauszug" : s.thema.trim() ? "Nur Thema, ohne Datei" : "Noch nichts angegeben";
   const erzeugenText = busy ? "Wird gestartet …" : `${typName} erzeugen`;
 
   return (
@@ -346,6 +402,27 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
       </ol>
 
       {error && <div className="msg err" role="alert" style={{ marginTop: "1.25rem" }}>{error}</div>}
+      {aktiv && (
+        <div className="erz-lauf">
+          <AuftragLauf key={aktiv.id} id={aktiv.id} text={`«${aktiv.titel}» wird erzeugt …`} fortschritt={aktiv.fortschritt} sekunden={aktiv.sekunden}
+            onEnde={() => setBeendet((b) => [...b, aktiv.id])} />
+          <p className="small-note">Du kannst hier bleiben, die Seite verlassen oder dich abmelden, die Erzeugung läuft weiter. Die fertige Seite liegt danach in deiner <a href="/app/seiten">Sammlung</a>. Pro Person läuft eine Erzeugung aufs Mal.</p>
+        </div>
+      )}
+      {ergebnis?.status === "fertig" && ergebnis.page_id && (
+        <div className="msg ok erz-ergebnis" role="status">
+          <span><b>Fertig:</b> «{ergebnis.titel}»</span>
+          <a className="btn small" href={`/app/seiten/${ergebnis.page_id}`}>Seite öffnen</a>
+        </div>
+      )}
+      {ergebnis?.status === "fehler" && (
+        <div className="msg err" role="alert"><b>Erzeugen fehlgeschlagen.</b> {ergebnis.fehler} Deine Angaben sind noch da: Ändere bei Bedarf etwas und erzeuge nochmals.</div>
+      )}
+      {!aktiv && !ergebnis && vorlage && vonId === vorlage.id && (
+        <div className="msg err" role="status">
+          <b>Dieser Versuch ist fehlgeschlagen.</b> {vorlage.fehler} Alle Angaben{vorlage.dateiName ? " und die Datei" : ""} sind übernommen: Ändere bei Bedarf etwas und erzeuge nochmals.
+        </div>
+      )}
 
       <div className="wiz">
         <div className="wiz-main">
@@ -364,8 +441,9 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
                 <button type="button" id="b-datei" className="file-btn" ref={pickRef} onClick={() => fileRef.current?.click()} disabled={busy}
                   aria-labelledby="l-datei b-datei" aria-describedby={dateiFehler ? "n-datei datei-fehler" : "n-datei"}>Datei auswählen</button>
                 <span className="file-chosen">
-                  <span id="n-datei" className="file-name">{dateiName || "Keine Datei ausgewählt"}</span>
+                  <span id="n-datei" className="file-name">{dateiName || (vorDatei ? `${vorDatei.name} (aus dem letzten Versuch, ${vorDatei.zeichen.toLocaleString("de-CH")} Zeichen Text)` : "Keine Datei ausgewählt")}</span>
                   {dateiName && <button type="button" className="file-x" onClick={dateiEntfernen} disabled={busy} aria-label={`Datei «${dateiName}» entfernen`} title="Datei entfernen">×</button>}
+                  {!dateiName && vorDatei && <button type="button" className="file-x" onClick={() => setVorDatei(null)} disabled={busy} aria-label={`Datei «${vorDatei.name}» entfernen`} title="Datei entfernen">×</button>}
                 </span>
               </div>
               {dateiFehler && <div id="datei-fehler" className="msg err" role="alert">{dateiFehler}</div>}
@@ -531,12 +609,12 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
             <fieldset className="fs">
               <legend>Erzeugen</legend>
               <p className="fs-lead">
-                Prüfe deine Angaben in der Zusammenfassung. Mit «{typName} erzeugen» geht der Auftrag an {current.label}. Die Seite erscheint sofort in deiner Sammlung, mit einem Ladekreis, bis sie fertig ist.
+                Prüfe deine Angaben in der Zusammenfassung. Mit «{typName} erzeugen» geht der Auftrag an {current.label}. Oben siehst du dann den Stand; die fertige Seite liegt danach in deiner Sammlung.
               </p>
               <p className="fs-note">Die Erzeugung läuft im Hintergrund weiter: Du kannst das Fenster schliessen oder dich abmelden. Dauer: Lernseite ein bis drei Minuten, Prüfungsvorbereitung bis zu acht Minuten.</p>
-              {laeuft && (
+              {aktiv && (
                 <p className="fs-note" style={{ color: "var(--err)" }}>
-                  Gerade läuft schon ein Auftrag («{laeuft}»). Pro Person läuft einer aufs Mal; sobald er fertig ist, kannst du diese Seite erzeugen. Den Stand siehst du in der <a href="/app/seiten">Sammlung</a>.
+                  Gerade läuft schon eine Erzeugung («{aktiv.titel}»). Sobald sie fertig ist, kannst du die nächste starten.
                 </p>
               )}
               {current.limit !== null && (
@@ -548,7 +626,7 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
               <button type="button" className="prompt-link" aria-expanded={promptOpen} aria-controls="generierter-prompt" onClick={() => setPromptOpen((o) => !o)}>
                 {promptOpen ? "Generierten Prompt ausblenden" : "Generierter Prompt"}
               </button>
-              {promptOpen && <PromptVorschau s={s} hatDatei={!!dateiName} />}
+              {promptOpen && <PromptVorschau s={s} hatDatei={!!dateiName || !!vorDatei} />}
             </fieldset>
           </div>
         </div>
@@ -574,7 +652,7 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
             {step < 4 ? (
               <button type="button" className="btn terra" onClick={() => go(step + 1)}>Weiter zu «{STEPS[step]}»</button>
             ) : (
-              <button type="submit" className="btn terra" disabled={busy || exhausted || !!laeuft}>{erzeugenText}</button>
+              <button type="submit" className="btn terra" disabled={busy || exhausted || !!aktiv}>{erzeugenText}</button>
             )}
             {step > 1 && <button type="button" className="sum-back" onClick={() => go(step - 1)} disabled={busy}>Zurück zu «{STEPS[step - 2]}»</button>}
           </div>

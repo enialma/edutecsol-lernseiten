@@ -584,3 +584,7 @@ td .lauf{margin-bottom:.3rem}
 .lrow.lrow-lauf{background:color-mix(in srgb,var(--line) 35%,var(--card))}
 .lrow.lrow-lauf .lrow-main{color:var(--ink-soft)}
 .lrow.lrow-fehler{background:color-mix(in srgb,var(--err) 6%,var(--card))}
+/* Erzeugen-Formular: Stand der Erzeugung im Hintergrund und Ergebnis */
+.erz-lauf{display:flex;flex-direction:column;gap:.35rem;margin-top:1.25rem;padding:.8rem 1rem;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
+.erz-lauf .small-note{margin:0}
+.erz-ergebnis{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;margin-top:1.25rem}

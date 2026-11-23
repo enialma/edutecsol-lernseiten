@@ -105,6 +105,12 @@ export async function offeneErzeugungen(userId: number): Promise<Auftrag[]> {
   )) as Auftrag[];
 }
 
+/** Formular: die letzte Erzeugung einer Person (für «Fertig» oder die Fehlermeldung, wenn man im Formular geblieben ist). */
+export async function letzteErzeugung(userId: number): Promise<Auftrag | null> {
+  const rows = await q(`SELECT ${SPALTEN} FROM auftraege a WHERE a.user_id = $1 AND a.art = 'erzeugen' ORDER BY a.gestartet DESC LIMIT 1`, [userId]);
+  return (rows[0] as Auftrag) ?? null;
+}
+
 /** Sammlung: laufende oder fehlgeschlagene Nachbesserungen zu diesen Seiten (laufende von allen, fehlgeschlagene nur eigene). */
 export async function nachbesserungenZu(pageIds: number[], userId: number): Promise<Map<number, Auftrag>> {
   if (!pageIds.length) return new Map();

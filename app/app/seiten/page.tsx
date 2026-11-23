@@ -157,7 +157,12 @@ export default async function SeitenPage({ searchParams }: { searchParams: Promi
                   const sub = [a.fach, a.stufe].filter(Boolean).join(" · ");
                   return (
                     <tr key={`a${a.id}`} className={a.status === "laeuft" ? "lrow-lauf" : "lrow-fehler"}>
-                      <th scope="row"><span className="ltitle"><b>{a.titel}</b>{sub && <small>{sub}</small>}</span></th>
+                      <th scope="row">
+                        {/* Fehlgeschlagen: anklicken öffnet das Formular mit allen Angaben und dem Material dieses Versuchs */}
+                        {a.status === "fehler"
+                          ? <Link className="ltitle" href={`/app/erzeugen?von=${a.id}`}><b>{a.titel}</b>{sub && <small>{sub}</small>}</Link>
+                          : <span className="ltitle"><b>{a.titel}</b>{sub && <small>{sub}</small>}</span>}
+                      </th>
                       <td>{TYPEN.find(([v]) => v === t)?.[1] ?? "Lernseite"}</td>
                       <td colSpan={4}>
                         {a.status === "laeuft"

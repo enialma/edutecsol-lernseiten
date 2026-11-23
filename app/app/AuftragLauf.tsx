@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 
 /**
@@ -7,11 +7,15 @@ import { useRouter } from "next/navigation";
  * zeigt Dauer und empfangene Zeichen und lädt die Seite neu, sobald der Auftrag fertig oder fehlgeschlagen ist.
  * Neu geladen wird nur dann, damit die Abfragen nicht als Aktivität zählen (automatische Abmeldung).
  */
-export default function AuftragLauf({ id, text, fortschritt, sekunden }: { id: number; text: string; fortschritt: number; sekunden: number }) {
+/** onEnde: wird aufgerufen, bevor neu geladen wird (z. B. damit das Formular den Auftrag nicht mehr als laufend führt). */
+export default function AuftragLauf({ id, text, fortschritt, sekunden, onEnde }: { id: number; text: string; fortschritt: number; sekunden: number; onEnde?: () => void }) {
   const router = useRouter();
   const [zeichen, setZeichen] = useState(fortschritt);
   const [start] = useState(() => Date.now() - sekunden * 1000);
   const [jetzt, setJetzt] = useState(() => Date.now());
+  // Aktuelle Rückruffunktion, ohne die Abfrage bei jedem Neuzeichnen neu zu starten
+  const endeRef = useRef(onEnde);
+  useEffect(() => { endeRef.current = onEnde; }, [onEnde]);
 
   useEffect(() => {
     let aktiv = true;
@@ -26,6 +30,7 @@ export default function AuftragLauf({ id, text, fortschritt, sekunden }: { id: n
         if (a.status === "laeuft") setZeichen(a.fortschritt ?? 0);
         else {
           stop();
+          endeRef.current?.();
           router.refresh();
         }
       } catch {

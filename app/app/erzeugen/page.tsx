@@ -7,14 +7,14 @@ import { listImages } from "@/lib/images";
 import AppShell from "../../AppShell";
 import Form from "./Form";
 import { DESIGNS } from "@/lib/designs";
-import { laufenderAuftrag } from "@/lib/auftraege";
+import { getAuftragVoll, laufenderAuftrag, letzteErzeugung } from "@/lib/auftraege";
 import AuftragAbgleich from "../AuftragAbgleich";
 
 export const dynamic = "force-dynamic";
 
-export default async function ErzeugenPage({ searchParams }: { searchParams: Promise<{ bild?: string; typ?: string }> }) {
+export default async function ErzeugenPage({ searchParams }: { searchParams: Promise<{ bild?: string; typ?: string; von?: string }> }) {
   const session = await auth();
-  const { bild, typ } = await searchParams;
+  const { bild, typ, von } = await searchParams;
   const bilder = (await listImages(Number(session!.user.id), "mine")).map((b) => ({ id: b.id, title: b.title + (b.instruction ? " (Variante)" : "") }));
   const quota = await quotaFor(Number(session!.user.id), session!.user.role === "admin");
   const swissOnly = await isSwissOnly(Number(session!.user.id));
@@ -27,7 +27,18 @@ export default async function ErzeugenPage({ searchParams }: { searchParams: Pro
   }));
   const presets = Object.entries(PRESETS).map(([id, p]) => ({ id, ...p }));
   // Pro Person läuft höchstens ein Auftrag im Hintergrund; dann ist «Erzeugen» gesperrt
-  const lauf = await laufenderAuftrag(Number(session!.user.id));
+  const userId = Number(session!.user.id);
+  const [lauf, letzte] = await Promise.all([laufenderAuftrag(userId), letzteErzeugung(userId)]);
+  // ?von=<id>: Angaben einer fehlgeschlagenen Erzeugung übernehmen (Material bleibt beim Auftrag; Text aus dem Textfeld kommt zurück ins Feld)
+  const alt = von && /^\d+$/.test(von) ? await getAuftragVoll(Number(von), userId) : null;
+  const vorlage = alt && alt.art === "erzeugen" && alt.status === "fehler" && alt.params
+    ? {
+        id: alt.id, params: alt.params, provider: alt.provider, design: alt.design, modell: alt.modell, fehler: alt.fehler,
+        dateiName: alt.material && alt.material_name ? alt.material_name : null,
+        dateiZeichen: alt.material && alt.material_name ? alt.material.length : 0,
+        text: alt.material && !alt.material_name ? alt.material : "",
+      }
+    : null;
   return (
     <>
       <AppShell active="neu">
@@ -42,7 +53,10 @@ export default async function ErzeugenPage({ searchParams }: { searchParams: Pro
           {providers.length === 0 ? (
             <div className="msg err">{swissOnly ? "Infomaniak ist gerade nicht eingerichtet. Bitte info@edutecsol.ch melden." : "Noch kein KI-Anbieter konfiguriert (ANTHROPIC_API_KEY, OPENAI_API_KEY oder INFOMANIAK_TOKEN fehlt)."}</div>
           ) : (
-            <Form providers={providers} presets={presets} bilder={bilder} initialBild={bild ? Number(bild) : 0} initialTyp={typ} isAdmin={session!.user.role === "admin"} designs={DESIGNS} laeuft={lauf?.titel ?? null} />
+            <Form providers={providers} presets={presets} bilder={bilder} initialBild={bild ? Number(bild) : 0} initialTyp={typ} isAdmin={session!.user.role === "admin"} designs={DESIGNS}
+              laeuft={lauf ? { id: lauf.id, titel: lauf.titel, fortschritt: lauf.fortschritt, sekunden: lauf.sekunden } : null}
+              letzte={letzte ? { id: letzte.id, status: letzte.status, titel: letzte.titel, fehler: letzte.fehler, page_id: letzte.page_id } : null}
+              vorlage={vorlage} />
           )}
               </AppShell>
     </>

@@ -86,14 +86,21 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
             <h2 id="h-zul">Zuletzt erzeugt</h2>
             <Link className="more" href="/app/seiten">Ganze Sammlung</Link>
           </div>
-          {offene.map((a) => (
-            <div key={`a${a.id}`} className={`lrow ${a.status === "laeuft" ? "lrow-lauf" : "lrow-fehler"}`}>
-              <span className="lrow-main"><b>{a.titel}</b><small>{[TYP_NAME[a.typ ?? "lernseite"] ?? "Lernseite", a.fach, a.stufe].filter(Boolean).join(" · ")}</small></span>
-              {a.status === "laeuft"
-                ? <AuftragLauf id={a.id} text="In Generierung …" fortschritt={a.fortschritt} sekunden={a.sekunden} />
-                : <Link className="lauf-fehler" href="/app/seiten">Erzeugen fehlgeschlagen, in der Sammlung erneut versuchen</Link>}
-            </div>
-          ))}
+          {offene.map((a) => {
+            const main = <span className="lrow-main"><b>{a.titel}</b><small>{[TYP_NAME[a.typ ?? "lernseite"] ?? "Lernseite", a.fach, a.stufe].filter(Boolean).join(" · ")}</small></span>;
+            // Fehlgeschlagen: anklicken öffnet das Formular mit allen Angaben und dem Material dieses Versuchs
+            return a.status === "laeuft" ? (
+              <div key={`a${a.id}`} className="lrow lrow-lauf">
+                {main}
+                <AuftragLauf id={a.id} text="In Generierung …" fortschritt={a.fortschritt} sekunden={a.sekunden} />
+              </div>
+            ) : (
+              <Link key={`a${a.id}`} className="lrow lrow-fehler" href={`/app/erzeugen?von=${a.id}`}>
+                {main}
+                <span className="lauf-fehler">Erzeugen fehlgeschlagen, Angaben anpassen und nochmals erzeugen</span>
+              </Link>
+            );
+          })}
           {zuletzt.length === 0 && offene.length === 0 ? (
             <p className="box-empty">Noch keine Seite. <Link className="more" href="/app/erzeugen">Erzeuge deine erste.</Link></p>
           ) : (

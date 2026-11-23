@@ -1,6 +1,8 @@
 // Erzeugt eine Lernseite im Hintergrund: prüfen, Material auslesen, Auftrag eintragen und sofort antworten ({ auftrag: id });
 // die KI-Erzeugung läuft danach in after() weiter (lib/auftrag-lauf.ts), auch wenn der Browser geschlossen wird.
 // Mit retry=<id> wird ein fehlgeschlagener Auftrag mit denselben Angaben und demselben Material neu gestartet.
+// Mit von=<id> kommen die (evtl. geänderten) Angaben aus dem Formular; vonMaterial=1 nimmt das Material des fehlgeschlagenen
+// Auftrags (Datei muss nicht nochmals hochgeladen werden). Der fehlgeschlagene Auftrag wird danach entfernt.
 import { after } from "next/server";
 import { auth } from "@/auth";
 import { PROVIDER_LABELS, providersFor, type Provider } from "@/lib/ai";
@@ -182,13 +184,18 @@ export async function POST(req: Request) {
   // und der Text liegt im Auftrag für «Erneut versuchen»
   const file = fd.get("datei");
   const materialText = String(fd.get("material") ?? "").trim();
+  // Fehlgeschlagener Versuch, aus dem das Formular stammt (nur eigene, nur fehlgeschlagene)
+  const vonId = Number(fd.get("von") ?? 0);
+  const von = vonId > 0 ? await getAuftragVoll(vonId, userId) : null;
+  const vonOk = von && von.art === "erzeugen" && von.status === "fehler" ? von : null;
   let material: Extracted | null = null;
   try {
     if (file instanceof File && file.size > 0) material = await extractFromFile(file);
+    else if (fd.get("vonMaterial") === "1" && vonOk?.material) material = { name: vonOk.material_name ?? "", text: vonOk.material, truncated: false, kind: "text" };
     else if (materialText) material = { name: "", text: materialText, truncated: false, kind: "text" };
   } catch (e) {
     return new Response(e instanceof Error ? e.message : "Die Datei liess sich nicht lesen.", { status: 400 });
   }
 
-  return starten({ userId, provider, modell: modellOverride, params, material, design, start });
+  return starten({ userId, provider, modell: modellOverride, params, material, design, start, alteId: vonOk?.id });
 }
