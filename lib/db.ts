@@ -157,6 +157,8 @@ export function ready(): Promise<void> {
       await sql.query(`CREATE INDEX IF NOT EXISTS page_fassungen_page ON page_fassungen (page_id, created_at DESC)`);
       await sql.query(`ALTER TABLE pages ADD COLUMN IF NOT EXISTS fassung_id INTEGER`);
       await sql.query(`ALTER TABLE generations ADD COLUMN IF NOT EXISTS nachbessern BOOLEAN NOT NULL DEFAULT FALSE`);
+      // Abgebrochene Erzeugungen (ok = false): Anteil am Kontingent in Zehnteln (0, 5 = ab 2 Minuten, 10 = über 3 Minuten)
+      await sql.query(`ALTER TABLE generations ADD COLUMN IF NOT EXISTS zehntel INTEGER`);
       // Design der Seite (designs/*.css), beim Ausliefern eingesetzt; NULL = Seite unverändert ausliefern (ältere Seiten)
       await sql.query(`ALTER TABLE pages ADD COLUMN IF NOT EXISTS design TEXT`);
       await sql.query(`CREATE TABLE IF NOT EXISTS coach_usage (

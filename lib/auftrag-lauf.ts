@@ -7,7 +7,7 @@ import { extractHtml, systemPrompt, titleFromHtml, userPrompt, type GenParams } 
 import { injectDesignBasis } from "./design-basis";
 import { STANDARD_DESIGN, designWechselbar, type DesignId } from "./designs";
 import { NACHBESSERN_SYSTEM, einsetzen, nachbessernRetryUser, nachbessernUser, parseAntwort, pruefeErgebnis } from "./nachbessern";
-import { auftragFehler, auftragFertig, setFortschritt } from "./auftraege";
+import { auftragFehler, auftragFertig, laeuftNoch, setFortschritt, sichern } from "./auftraege";
 
 /** Vercel beendet die Funktion nach maxDuration (600 s); wir brechen 20 s vorher selbst ab, gerechnet ab Eingang der Anfrage. */
 export const LAUF_BUDGET_MS = 580_000;
@@ -28,11 +28,26 @@ function fortschrittZaehler(auftragId: number) {
   };
 }
 
-/** Abbruch kurz vor dem Ende der Funktionslaufzeit, damit eine klare Meldung im Auftrag landet. */
-function zeitbudget(start: number) {
-  const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), Math.max(5_000, LAUF_BUDGET_MS - (Date.now() - start)));
-  return { signal: ac.signal, stop: () => clearTimeout(timer) };
+/** Vom Benutzer abgebrochen (Knopf «Abbrechen»): nichts speichern, keine Fehlermeldung eintragen. */
+class Abgebrochen extends Error {}
+
+/**
+ * Steuerung eines Laufs: Abbruch kurz vor dem Ende der Funktionslaufzeit (klare Meldung im Auftrag) und
+ * Abbruch durch den Benutzer, den der Lauf alle 2.5 Sekunden in der Datenbank nachschaut.
+ */
+function steuerung(auftragId: number, start: number) {
+  const budget = new AbortController();
+  const benutzer = new AbortController();
+  const timer = setTimeout(() => budget.abort(), Math.max(5_000, LAUF_BUDGET_MS - (Date.now() - start)));
+  const waechter = setInterval(() => {
+    laeuftNoch(auftragId).then((ja) => { if (!ja) benutzer.abort(); }).catch(() => {});
+  }, 2500);
+  return {
+    signal: AbortSignal.any([budget.signal, benutzer.signal]),
+    zuLang: () => budget.signal.aborted && !benutzer.signal.aborted,
+    abgebrochen: () => benutzer.signal.aborted,
+    stop: () => { clearTimeout(timer); clearInterval(waechter); },
+  };
 }
 
 export async function erzeugenLauf(v: {
@@ -41,17 +56,18 @@ export async function erzeugenLauf(v: {
 }) {
   let spent: GenResult | null = null;
   const z = fortschrittZaehler(v.auftragId);
-  const budget = zeitbudget(v.start);
+  const st = steuerung(v.auftragId, v.start);
   const tKi = Date.now();
   try {
     const result = await generate(v.provider, {
       system: systemPrompt(v.params.typ),
       user: userPrompt(v.params, v.material),
       onDelta: (chunk) => z.plus(chunk.length),
-      signal: budget.signal,
+      signal: st.signal,
       model: v.modell || undefined,
     }).catch((e) => {
-      if (budget.signal.aborted) {
+      if (st.abgebrochen()) throw new Abgebrochen();
+      if (st.zuLang()) {
         const secs = Math.max(1, Math.round((Date.now() - tKi) / 1000));
         throw new Error(`Das Modell ist zu langsam: nach ${secs} s erst ${z.zeichen.toLocaleString("de-CH")} Zeichen (${Math.round(z.zeichen / secs)} Zeichen/s). Bitte eine andere KI wählen oder das Thema enger fassen.`);
       }
@@ -65,6 +81,8 @@ export async function erzeugenLauf(v: {
     }
     const notiz = html.match(/<!--\s*NOTIZ:\s*([\s\S]*?)-->/i)?.[1]?.trim() ?? null;
     const title = titleFromHtml(html, v.params.thema || v.params.fach);
+    // Ab hier lässt sich nicht mehr abbrechen; wurde schon abgebrochen, wird nichts gespeichert
+    if (!(await sichern(v.auftragId))) throw new Abgebrochen();
     const pageId = await createPage({
       userId: v.userId, title, fach: v.params.fach, stufe: v.params.stufe, thema: v.params.thema, params: v.params,
       materialName: v.material?.name || null, provider: result.provider, model: result.model,
@@ -76,13 +94,15 @@ export async function erzeugenLauf(v: {
     spent = null;
     await auftragFertig(v.auftragId, pageId);
   } catch (e) {
+    // Kosten sind angefallen, die Seite ist aber unbrauchbar: protokollieren, ohne das Kontingent zu belasten
+    // (bei einem Abbruch hat /api/auftraege/abbrechen den Anteil am Kontingent schon eingetragen)
+    if (spent) await logGeneration({ userId: v.userId, ...spent, ok: false }).catch(() => {});
+    if (e instanceof Abgebrochen || st.abgebrochen()) return;
     const msg = e instanceof Error ? e.message : String(e);
     console.error("erzeugen fehlgeschlagen", e);
-    // Kosten sind angefallen, die Seite ist aber unbrauchbar: protokollieren, ohne das Kontingent zu belasten
-    if (spent) await logGeneration({ userId: v.userId, ...spent, ok: false }).catch(() => {});
     await auftragFehler(v.auftragId, msg).catch((err) => console.error("Auftrag nicht aktualisiert", err));
   } finally {
-    budget.stop();
+    st.stop();
   }
 }
 
@@ -91,12 +111,13 @@ export async function nachbessernLauf(v: {
 }) {
   const spent = { inputTokens: 0, outputTokens: 0, model: "" };
   const z = fortschrittZaehler(v.auftragId);
-  const budget = zeitbudget(v.start);
+  const st = steuerung(v.auftragId, v.start);
   const html = v.page.html;
 
   async function rufen(user: string): Promise<GenResult> {
-    const r = await generate(v.provider, { system: NACHBESSERN_SYSTEM, user, onDelta: (chunk) => z.plus(chunk.length), signal: budget.signal }).catch((e) => {
-      if (budget.signal.aborted) throw new Error("Das Nachbessern hat zu lange gedauert. Bitte den Auftrag kürzer oder enger fassen.");
+    const r = await generate(v.provider, { system: NACHBESSERN_SYSTEM, user, onDelta: (chunk) => z.plus(chunk.length), signal: st.signal }).catch((e) => {
+      if (st.abgebrochen()) throw new Abgebrochen();
+      if (st.zuLang()) throw new Error("Das Nachbessern hat zu lange gedauert. Bitte den Auftrag kürzer oder enger fassen.");
       throw e;
     });
     spent.inputTokens += r.inputTokens;
@@ -124,6 +145,8 @@ export async function nachbessernLauf(v: {
     const fehler = pruefeErgebnis(html, ergebnis.html);
     if (fehler) throw new Error(`${fehler} Die Seite ist unverändert.`);
 
+    // Ab hier lässt sich nicht mehr abbrechen; wurde schon abgebrochen, bleibt die Seite unverändert
+    if (!(await sichern(v.auftragId))) throw new Abgebrochen();
     const ok = await saveNachbesserung({
       id: v.page.id, altHtml: html, neuHtml: ergebnis.html, auftrag: v.auftrag, provider: v.provider, model: spent.model,
       inputTokens: spent.inputTokens, outputTokens: spent.outputTokens, limit: v.limit,
@@ -137,12 +160,13 @@ export async function nachbessernLauf(v: {
     const n = antwort.bloecke.length;
     await auftragFertig(v.auftragId, v.page.id, antwort.notiz ?? `${n} ${n === 1 ? "Änderung" : "Änderungen"} eingesetzt.`);
   } catch (e) {
+    // Kosten protokollieren, auch wenn nichts gespeichert wurde (zählt nicht zum Kontingent, auch nicht beim Abbruch)
+    if (spent.inputTokens || spent.outputTokens) await logGeneration({ userId: v.userId, provider: v.provider, ...spent, ok: false, nachbessern: true }).catch(() => {});
+    if (e instanceof Abgebrochen || st.abgebrochen()) return;
     const msg = e instanceof Error ? e.message : String(e);
     console.error("nachbessern fehlgeschlagen", e);
-    // Kosten protokollieren, auch wenn nichts gespeichert wurde
-    if (spent.inputTokens || spent.outputTokens) await logGeneration({ userId: v.userId, provider: v.provider, ...spent, ok: false, nachbessern: true }).catch(() => {});
     await auftragFehler(v.auftragId, msg).catch((err) => console.error("Auftrag nicht aktualisiert", err));
   } finally {
-    budget.stop();
+    st.stop();
   }
 }

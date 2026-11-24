@@ -31,7 +31,7 @@ export default async function ErzeugenPage({ searchParams }: { searchParams: Pro
   const [lauf, letzte] = await Promise.all([laufenderAuftrag(userId), letzteErzeugung(userId)]);
   // ?von=<id>: Angaben einer fehlgeschlagenen Erzeugung übernehmen (Material bleibt beim Auftrag; Text aus dem Textfeld kommt zurück ins Feld)
   const alt = von && /^\d+$/.test(von) ? await getAuftragVoll(Number(von), userId) : null;
-  const vorlage = alt && alt.art === "erzeugen" && alt.status === "fehler" && alt.params
+  const vorlage = alt && alt.art === "erzeugen" && (alt.status === "fehler" || alt.status === "abgebrochen") && alt.params
     ? {
         id: alt.id, params: alt.params, provider: alt.provider, design: alt.design, modell: alt.modell, fehler: alt.fehler,
         dateiName: alt.material && alt.material_name ? alt.material_name : null,

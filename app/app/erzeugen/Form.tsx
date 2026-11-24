@@ -369,10 +369,17 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
   const aktiv: Lauf | null = start && !beendet.includes(start.id) ? { ...start, fortschritt: 0, sekunden: 0 } : laeuft && !beendet.includes(laeuft.id) ? laeuft : null;
   // Ergebnis des beobachteten Auftrags, sobald er nicht mehr läuft
   const ergebnis = !aktiv && letzte && letzte.id === beobachtet && letzte.status !== "laeuft" ? letzte : null;
-  // Fehlgeschlagen: beim nächsten Erzeugen diesen Versuch ersetzen (und ohne neue Datei dessen Material nehmen)
+  // Fehlgeschlagen oder abgebrochen: beim nächsten Erzeugen diesen Versuch ersetzen (und ohne neue Datei dessen Material nehmen)
   useEffect(() => {
-    if (ergebnis?.status === "fehler") setVonId(ergebnis.id);
+    if (ergebnis?.status === "fehler" || ergebnis?.status === "abgebrochen") setVonId(ergebnis.id);
   }, [ergebnis?.id, ergebnis?.status]);
+  // Fertig und noch im letzten Schritt: direkt zur neuen Seite wie früher (in einem anderen Schritt bleibt die Meldung «Fertig»)
+  const ergebnisSeite = ergebnis?.status === "fertig" ? ergebnis.page_id : null;
+  useEffect(() => {
+    if (ergebnisSeite && step === 4) router.push(`/app/seiten/${ergebnisSeite}`);
+    // nur beim Eintreffen des Ergebnisses, nicht bei jedem Schrittwechsel danach
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ergebnisSeite]);
   const exhausted = !reicht(current, KOSTEN_SEITE);
   const currentRest = restKontingent(current);
   const typName = label(TYP, s.typ);
@@ -404,7 +411,7 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
       {error && <div className="msg err" role="alert" style={{ marginTop: "1.25rem" }}>{error}</div>}
       {aktiv && (
         <div className="erz-lauf">
-          <AuftragLauf key={aktiv.id} id={aktiv.id} text={`«${aktiv.titel}» wird erzeugt …`} fortschritt={aktiv.fortschritt} sekunden={aktiv.sekunden}
+          <AuftragLauf key={aktiv.id} id={aktiv.id} text={`«${aktiv.titel}» wird erzeugt …`} fortschritt={aktiv.fortschritt} sekunden={aktiv.sekunden} art="erzeugen"
             onEnde={() => setBeendet((b) => [...b, aktiv.id])} />
           <p className="small-note">Du kannst hier bleiben, die Seite verlassen oder dich abmelden, die Erzeugung läuft weiter. Die fertige Seite liegt danach in deiner <a href="/app/seiten">Sammlung</a>. Pro Person läuft eine Erzeugung aufs Mal.</p>
         </div>
@@ -415,12 +422,15 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
           <a className="btn small" href={`/app/seiten/${ergebnis.page_id}`}>Seite öffnen</a>
         </div>
       )}
+      {ergebnis?.status === "abgebrochen" && (
+        <div className="msg err" role="status"><b>Erzeugung abgebrochen.</b> Deine Angaben sind noch da: Ändere bei Bedarf etwas und erzeuge nochmals.</div>
+      )}
       {ergebnis?.status === "fehler" && (
         <div className="msg err" role="alert"><b>Erzeugen fehlgeschlagen.</b> {ergebnis.fehler} Deine Angaben sind noch da: Ändere bei Bedarf etwas und erzeuge nochmals.</div>
       )}
       {!aktiv && !ergebnis && vorlage && vonId === vorlage.id && (
         <div className="msg err" role="status">
-          <b>Dieser Versuch ist fehlgeschlagen.</b> {vorlage.fehler} Alle Angaben{vorlage.dateiName ? " und die Datei" : ""} sind übernommen: Ändere bei Bedarf etwas und erzeuge nochmals.
+          {vorlage.fehler === "Abgebrochen." ? <b>Dieser Versuch wurde abgebrochen.</b> : <><b>Dieser Versuch ist fehlgeschlagen.</b> {vorlage.fehler}</>} Alle Angaben{vorlage.dateiName ? " und die Datei" : ""} sind übernommen: Ändere bei Bedarf etwas und erzeuge nochmals.
         </div>
       )}
 

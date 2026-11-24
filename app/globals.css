@@ -588,3 +588,7 @@ td .lauf{margin-bottom:.3rem}
 .erz-lauf{display:flex;flex-direction:column;gap:.35rem;margin-top:1.25rem;padding:.8rem 1rem;border:1px solid var(--line);border-radius:var(--r);background:var(--card)}
 .erz-lauf .small-note{margin:0}
 .erz-ergebnis{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem 1rem;margin-top:1.25rem}
+.lauf{flex-wrap:wrap}
+.lauf-abbrechen{font:inherit;font-size:.78rem;font-weight:600;color:var(--err);background:var(--card);border:1px solid color-mix(in srgb,var(--err) 40%,var(--card));border-radius:6px;padding:.15rem .55rem;cursor:pointer;min-height:28px}
+.lauf-abbrechen:hover{border-color:var(--err)}
+.lauf-abbrechen:disabled{opacity:.6;cursor:default}

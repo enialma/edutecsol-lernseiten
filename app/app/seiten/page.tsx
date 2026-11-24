@@ -166,7 +166,7 @@ export default async function SeitenPage({ searchParams }: { searchParams: Promi
                       <td>{TYPEN.find(([v]) => v === t)?.[1] ?? "Lernseite"}</td>
                       <td colSpan={4}>
                         {a.status === "laeuft"
-                          ? <AuftragLauf id={a.id} text="In Generierung …" fortschritt={a.fortschritt} sekunden={a.sekunden} />
+                          ? <AuftragLauf id={a.id} text="In Generierung …" fortschritt={a.fortschritt} sekunden={a.sekunden} art="erzeugen" />
                           : <span className="lauf-fehler"><b>Erzeugen fehlgeschlagen.</b> {a.fehler}</span>}
                       </td>
                       <td className="r">
@@ -200,7 +200,7 @@ export default async function SeitenPage({ searchParams }: { searchParams: Promi
                       <td className="soft">{zug}</td>
                       <td className="soft">{coachAllowedFor(p) ? (p.coach ? "An" : "Aus") : "–"}</td>
                       <td>
-                        {nb.get(p.id)?.status === "laeuft" && <AuftragLauf id={nb.get(p.id)!.id} text="Wird nachgebessert …" fortschritt={nb.get(p.id)!.fortschritt} sekunden={nb.get(p.id)!.sekunden} />}
+                        {nb.get(p.id)?.status === "laeuft" && <AuftragLauf id={nb.get(p.id)!.id} text="Wird nachgebessert …" fortschritt={nb.get(p.id)!.fortschritt} sekunden={nb.get(p.id)!.sekunden} art="nachbessern" />}
                         {nb.get(p.id)?.status === "fehler" && <Link className="lauf-fehler" href={`/app/seiten/${p.id}`}>Nachbessern fehlgeschlagen</Link>}
                         <span className="tags">
                           {p.share_token && <span className="tag frei">Freigegeben</span>}

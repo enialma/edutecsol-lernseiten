@@ -22,3 +22,11 @@ export function reicht(q: { used: number; limit: number | null }, kosten: number
 export function kontZahl(n: number): string {
   return r1(n).toLocaleString("de-CH", { maximumFractionDigits: 1 });
 }
+
+/**
+ * Anteil am Kontingent einer abgebrochenen Erzeugung nach ihrer Laufzeit: unter 2 Minuten nichts,
+ * ab 2 Minuten 0.5, über 3 Minuten 1. Abgebrochene Nachbesserungen zählen nicht.
+ */
+export function abbruchKosten(sekunden: number): number {
+  return sekunden > 180 ? 1 : sekunden >= 120 ? 0.5 : 0;
+}

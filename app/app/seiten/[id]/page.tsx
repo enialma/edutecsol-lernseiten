@@ -279,7 +279,7 @@ export default async function SeitePage({ params }: { params: Promise<{ id: stri
               {nbStand.laeuft ? (
                 <>
                   <div className="nb-lauf">
-                    <AuftragLauf id={nbStand.laeuft.id} text="Wird nachgebessert …" fortschritt={nbStand.laeuft.fortschritt} sekunden={nbStand.laeuft.sekunden} />
+                    <AuftragLauf id={nbStand.laeuft.id} text="Wird nachgebessert …" fortschritt={nbStand.laeuft.fortschritt} sekunden={nbStand.laeuft.sekunden} art="nachbessern" />
                     {nbStand.laeuft.auftrag && <p className="nb-lauf-auftrag">«{nbStand.laeuft.auftrag}»</p>}
                     <p className="small-note">Du kannst die Seite verlassen oder dich abmelden, das Nachbessern läuft weiter. Die Vorschau aktualisiert sich, sobald es fertig ist.</p>
                   </div>

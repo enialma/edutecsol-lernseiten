@@ -12,6 +12,7 @@ export const UPDATES: Update[] = [
     version: "0.9", von: "23.11.2026", bis: "29.11.2026", titel: "Erzeugen im Hintergrund",
     punkte: [
       { art: "neu", text: "Erzeugen und Nachbessern laufen im Hintergrund weiter, auch wenn das Fenster geschlossen wird. In der Sammlung zeigt ein Ladekreis den Stand, bei Fehlern gibt es «Erneut versuchen»." },
+      { art: "neu", text: "Laufende Erzeugungen und Nachbesserungen lassen sich abbrechen. Eine abgebrochene Erzeugung zählt ab 2 Minuten 0.5 und ab 3 Minuten 1 im Kontingent." },
     ],
   },
   {

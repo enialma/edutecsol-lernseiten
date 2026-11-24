@@ -92,7 +92,7 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
             return a.status === "laeuft" ? (
               <div key={`a${a.id}`} className="lrow lrow-lauf">
                 {main}
-                <AuftragLauf id={a.id} text="In Generierung …" fortschritt={a.fortschritt} sekunden={a.sekunden} />
+                <AuftragLauf id={a.id} text="In Generierung …" fortschritt={a.fortschritt} sekunden={a.sekunden} art="erzeugen" />
               </div>
             ) : (
               <Link key={`a${a.id}`} className="lrow lrow-fehler" href={`/app/erzeugen?von=${a.id}`}>
@@ -112,7 +112,7 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
                 <Link key={p.id} className="lrow" href={`/app/seiten/${p.id}`}>
                   <span className="lrow-main"><b>{p.title}</b><small>{meta}</small></span>
                   {nb.get(p.id)?.status === "laeuft"
-                    ? <AuftragLauf id={nb.get(p.id)!.id} text="Wird nachgebessert …" fortschritt={nb.get(p.id)!.fortschritt} sekunden={nb.get(p.id)!.sekunden} />
+                    ? <AuftragLauf id={nb.get(p.id)!.id} text="Wird nachgebessert …" fortschritt={nb.get(p.id)!.fortschritt} sekunden={nb.get(p.id)!.sekunden} art="nachbessern" />
                     : nb.get(p.id)?.status === "fehler" ? <span className="lauf-fehler">Nachbessern fehlgeschlagen</span> : null}
                   <span className={`tag ${status[0]}`}>{status[1]}</span>
                   <span className="lrow-when">{p.created_at.slice(0, 10)}</span>

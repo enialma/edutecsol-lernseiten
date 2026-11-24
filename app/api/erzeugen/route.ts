@@ -2,7 +2,7 @@
 // die KI-Erzeugung läuft danach in after() weiter (lib/auftrag-lauf.ts), auch wenn der Browser geschlossen wird.
 // Mit retry=<id> wird ein fehlgeschlagener Auftrag mit denselben Angaben und demselben Material neu gestartet.
 // Mit von=<id> kommen die (evtl. geänderten) Angaben aus dem Formular; vonMaterial=1 nimmt das Material des fehlgeschlagenen
-// Auftrags (Datei muss nicht nochmals hochgeladen werden). Der fehlgeschlagene Auftrag wird danach entfernt.
+// oder abgebrochenen Auftrags (Datei muss nicht nochmals hochgeladen werden). Dieser Auftrag wird danach entfernt.
 import { after } from "next/server";
 import { auth } from "@/auth";
 import { PROVIDER_LABELS, providersFor, type Provider } from "@/lib/ai";
@@ -187,7 +187,7 @@ export async function POST(req: Request) {
   // Fehlgeschlagener Versuch, aus dem das Formular stammt (nur eigene, nur fehlgeschlagene)
   const vonId = Number(fd.get("von") ?? 0);
   const von = vonId > 0 ? await getAuftragVoll(vonId, userId) : null;
-  const vonOk = von && von.art === "erzeugen" && von.status === "fehler" ? von : null;
+  const vonOk = von && von.art === "erzeugen" && (von.status === "fehler" || von.status === "abgebrochen") ? von : null;
   let material: Extracted | null = null;
   try {
     if (file instanceof File && file.size > 0) material = await extractFromFile(file);
