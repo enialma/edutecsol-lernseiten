@@ -197,6 +197,29 @@
     .cell + .cell{padding-left:0;border-left:0}
     .typen > div{grid-template-columns:1fr;gap:.3rem}
   }
+
+  /* Gratis sichtbar machen: Grün = kostenlos */
+  :root{--gruen:#1F7A4D;--gruen-hell:#E3F3EA}
+  .btn.gruen{background:var(--gruen);border-color:var(--gruen);color:#fff;margin-top:1rem}
+  .btn.gruen:hover{background:#17603C;border-color:#17603C}
+  .cell.frei{border-top:3px solid var(--gruen)}
+  .cell .tag.frei{color:var(--gruen);font-weight:600}
+  .sec.gratis{background:var(--gruen-hell);border-top:1px solid #C6E6D3;border-bottom:1px solid #C6E6D3}
+  .sec.gratis .kap .nr{color:#9CCBB0}
+  .sec.gratis .kap .rl{color:var(--gruen);font-weight:600}
+  .sec.gratis .cell + .cell{border-left-color:#C6E6D3}
+  .stempel{display:inline-block;margin:1.4rem 0 0;transform:rotate(-4deg);border:3px solid var(--gruen);color:var(--gruen);border-radius:6px;padding:.45rem .9rem;font-weight:700;font-size:1.15rem;line-height:1.15;text-align:center}
+  .stempel span{display:block;font-weight:400;font-size:.85rem}
+  .gratis-plus{margin:1.6rem 0 0;color:#3A4654}
+  .gratis-plus .link{color:var(--gruen);font-weight:600}
+  .gratis-box{margin-top:1.3rem;border:2px solid var(--gruen);border-radius:var(--r);padding:1rem 1.2rem;background:var(--gruen-hell);max-width:34rem}
+  .gratis-box p{margin:0}
+  .gb-titel{font-weight:600;color:var(--ink)}
+  .gb-marke{display:inline-block;background:var(--gruen);color:#fff;border-radius:4px;padding:.1rem .5rem;margin-right:.35rem;font-size:.85rem;vertical-align:.08em}
+  .gb-links{display:flex;gap:.4rem 1.2rem;flex-wrap:wrap;margin-top:.55rem !important}
+  .gb-links .link{color:var(--gruen);font-weight:600}
+  .gb-note{margin-top:.55rem !important;font-size:.85rem;color:var(--ink-soft)}
+  @media (max-width:900px){.stempel{margin-top:.8rem}}
 </style>
 </head>
 <body>
@@ -230,7 +253,11 @@
         <a class="btn terra arrow" href="#werkzeuge">Kostenlos ausprobieren</a>
         <a class="btn ghost" href="/zugang">Zugang &amp; Preise</a>
       </div>
-      <p class="free-note"><b>Gratis und ohne Anmeldung:</b> Prompt-Generator und Bildprompt-Generator für deinen eigenen KI-Chat. Direkt erzeugen, sammeln und teilen ab CHF 8 im Monat.</p>
+      <div class="gratis-box">
+        <p class="gb-titel"><span class="gb-marke">Gratis</span> ohne Anmeldung, sofort nutzbar</p>
+        <p class="gb-links"><a class="link arrow" href="prompt-generator-v2.html">Prompt-Generator</a><a class="link arrow" href="bild-generator.html">Bildprompt-Generator</a><a class="link arrow" href="lernseiten-beispiele.html">14 Beispielseiten</a></p>
+        <p class="gb-note">Direkt erzeugen, sammeln und teilen mit Zugang ab CHF 8 im Monat.</p>
+      </div>
       <div class="facts">
         <div><b>5 Typen</b><span>Lernseite, Arbeitsblatt, Prüfung, Spiel, Lernhilfe</span></div>
         <div><b>Eine Datei</b><span>Offline, Link, Word und Moodle</span></div>
@@ -272,9 +299,25 @@
   </div>
 </section>
 
-<section class="sec" id="stimmen">
+<section class="sec gratis" id="werkzeuge">
   <div class="wrap kap">
-    <div><p class="nr">01</p><p class="rl">Haltung</p></div>
+    <div><p class="nr">01</p><p class="rl">Kostenlos</p><p class="stempel" aria-hidden="true">Gratis<span>ohne Konto</span></p></div>
+    <div>
+      <h2>Kostenlos anfangen, ohne Konto</h2>
+      <p class="intro">Die Generatoren bauen den Prompt. Den schickst du mit deinem Material an deinen KI-Chat, zum Beispiel ChatGPT, Claude oder Copilot. Wer es ohne Umweg will, erzeugt die Seite im geschützten Bereich.</p>
+      <div class="cols c3">
+        <div class="cell frei"><p class="tag frei">Gratis · ohne Konto</p><h3>Prompt-Generator</h3><p>Differenzierung mit wählbaren Zugängen, Sozialform, Sprache, Twist und Niveau, dazu Schnellstart-Vorlagen. Prompt kopieren, im eigenen KI-Chat verwenden. Erzeugt eine interaktive Lernseite.</p><a class="btn gruen arrow" href="prompt-generator-v2.html">Prompt-Generator öffnen</a></div>
+        <div class="cell frei"><p class="tag frei">Gratis · ohne Konto</p><h3>Bildprompt-Generator</h3><p>Bilder für Lernaufgaben beschreiben: Lernziel, Motiv, Bildaufbau, Anforderungen. Mit Arbeitsauftrag und Stolperstein-Check.</p><a class="btn gruen arrow" href="bild-generator.html">Bildprompt-Generator öffnen</a></div>
+        <div class="cell"><p class="tag zugang">Mit Zugang · ab CHF 8 im Monat</p><h3>Direkt erzeugen</h3><p>Material hochladen, Zugänge, Sozialform und Aufgaben wählen, fertige Seite erhalten: Lernseite, Arbeitsblatt, Prüfungsvorbereitung, Lernspiel oder Lernhilfe. Mit Sammlung, Freigabelink, Word- und Moodle-Export, Bildern und dem Coach als Zusatzoption.</p><a class="link arrow" href="/zugang">Zugang &amp; Preise</a></div>
+      </div>
+      <p class="gratis-plus">Ebenfalls gratis: <a class="link" href="lernseiten-beispiele.html">14 Beispielseiten</a> und <a class="link" href="bild-beispiele.html">6 Bilder für Lernaufgaben</a> zum Ausprobieren und Einsetzen.</p>
+    </div>
+  </div>
+</section>
+
+<section class="sec" id="stimmen" style="border-top:1px solid var(--line)">
+  <div class="wrap kap">
+    <div><p class="nr">02</p><p class="rl">Haltung</p></div>
     <div>
       <p class="haltung">«Die KI baut die Seite. Den Unterricht <span>machst du.</span>»</p>
       <div class="cols c2" style="margin-top:2rem">
@@ -286,21 +329,6 @@
           </blockquote>
           <figcaption>Lehrperson Französisch, Freifachkurs DELF B2 · erstellt mit dem kostenlosen <a class="link" href="#werkzeuge">Prompt-Generator</a></figcaption>
         </figure>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section class="sec" id="werkzeuge" style="border-top:1px solid var(--line)">
-  <div class="wrap kap">
-    <div><p class="nr">02</p><p class="rl">Werkzeuge</p></div>
-    <div>
-      <h2>Kostenlos anfangen, ohne Konto</h2>
-      <p class="intro">Die Generatoren bauen den Prompt. Den schickst du mit deinem Material an deinen KI-Chat. Wer es ohne Umweg will, erzeugt die Seite im geschützten Bereich.</p>
-      <div class="cols c3">
-        <div class="cell"><p class="tag frei">Kostenlos</p><h3>Prompt-Generator</h3><p>Differenzierung mit wählbaren Zugängen, Sozialform, Sprache, Twist und Niveau, dazu Schnellstart-Vorlagen. Prompt kopieren, im eigenen KI-Chat verwenden.</p><a class="link arrow" href="prompt-generator-v2.html">Öffnen</a></div>
-        <div class="cell"><p class="tag frei">Kostenlos</p><h3>Bildprompt-Generator</h3><p>Bilder für Lernaufgaben beschreiben: Lernziel, Motiv, Bildaufbau, Anforderungen. Mit Arbeitsauftrag und Stolperstein-Check.</p><a class="link arrow" href="bild-generator.html">Öffnen</a></div>
-        <div class="cell"><p class="tag zugang">Mit Zugang</p><h3>Direkt erzeugen</h3><p>Material hochladen, Zugänge, Sozialform und Aufgaben wählen, fertige Seite erhalten. Mit Sammlung, Freigabelink, Word- und Moodle-Export, Bildern und dem Coach als Zusatzoption.</p><a class="link arrow" href="/zugang">Zugang lösen</a></div>
       </div>
     </div>
   </div>
