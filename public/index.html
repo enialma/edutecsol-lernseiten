@@ -23,66 +23,98 @@
 <link rel="preload" href="/fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/lw.css">
 <style>
-  /* Hero */
-  .hero{padding:clamp(2.2rem,5vw,4rem) 0 clamp(2rem,4vw,3.5rem)}
-  .hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(1.5rem,4vw,3.5rem);align-items:start}
-  .hero .wrap > *{min-width:0}
-  .hero .cta{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.3rem}
-  @media (max-width:900px){.hero .wrap{grid-template-columns:1fr}}
-
-  /* Live-Demo: erst Vorschaubild, nach Klick die echte Lernseite */
-  .hero .wrap{align-items:stretch}
-  .hero .right{display:flex;flex-direction:column;min-width:0}
-  .demo{flex:1;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line-strong);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow)}
-  .demo .bar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.55rem .6rem .55rem .9rem;border-bottom:1px solid var(--line);background:var(--paper);flex-wrap:wrap}
-  .demo .tabs{display:flex;gap:.25rem;flex-wrap:wrap}
-  .demo .tabs button{font:inherit;font-size:.82rem;font-weight:600;padding:.38rem .75rem;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ink-soft);cursor:pointer}
-  .demo .tabs button:hover{color:var(--ink)}
-  .demo .tabs button.on{background:#fff;color:var(--ink);border-color:var(--line-strong)}
-  .demo .open{font-size:.8rem;white-space:nowrap}
-  .stage{position:relative;flex:1;min-height:clamp(420px,50vw,640px);background:#fff}
-  .stage iframe,.stage .poster{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
-  .stage .poster{object-fit:cover;object-position:top;transition:opacity .35s}
-  .stage.live .poster{opacity:0;pointer-events:none}
-  .stage .veil{position:absolute;inset:0;background:linear-gradient(to top,rgba(30,50,70,.42),rgba(30,50,70,0) 55%);transition:opacity .35s}
-  .stage.live .veil{opacity:0;pointer-events:none}
-  .stage .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:inherit;font-size:1rem;font-weight:600;background:var(--terra);color:#fff;border:0;border-radius:999px;padding:.85rem 1.5rem .85rem 1.2rem;cursor:pointer;display:inline-flex;align-items:center;gap:.6rem;box-shadow:0 12px 30px -8px rgba(184,72,22,.6);transition:transform .15s,background .15s}
-  .stage .play:hover{transform:translate(-50%,-50%) scale(1.04);background:var(--terra-deep)}
-  .stage .play svg{width:1.1rem;height:1.1rem;fill:currentColor}
-  .stage.live .play{display:none}
-  .stage .hint{position:absolute;left:50%;bottom:.9rem;transform:translateX(-50%);background:var(--navy);color:#fff;font-size:.82rem;font-weight:600;padding:.45rem .9rem;border-radius:999px;box-shadow:var(--shadow);pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
-  .stage .hint.show{opacity:1}
-  .stage .mobile-open{display:none;position:absolute;left:50%;bottom:1rem;transform:translateX(-50%);white-space:nowrap}
-  .demo-cap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-size:.82rem;color:var(--ink-soft);margin:.7rem .2rem 0}
-  @media (max-width:700px){
-    .stage{min-height:300px;aspect-ratio:16/10}
-    .stage .play,.stage .hint,.stage iframe{display:none}
-    .stage .mobile-open{display:inline-flex}
-    .demo .open{display:none}
-  }
-
-  /* Zitat-Band */
-  .quote .wrap{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(1.5rem,4vw,4rem);align-items:center}
-  .quote .wrap > *{min-width:0}
-  .quote blockquote{margin:0;font-family:var(--serif);font-style:italic;font-weight:400;font-size:clamp(1.9rem,4vw,3.1rem);line-height:1.1;letter-spacing:-.01em}
-  .quote blockquote span{color:var(--ochre);font-style:normal}
-  .quote p{margin:0;color:#C9D2DC;font-size:1.02rem}
-  @media (max-width:820px){.quote .wrap{grid-template-columns:1fr}}
-
-  .free-note{font-size:.88rem;color:var(--ink-soft);margin:.9rem 0 0;max-width:46ch}
-  .free-note b{color:var(--terra)}
-  /* Datenschutz-Band */
-  .trust{background:var(--cream);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:1.3rem 0}
-  .trust .wrap{display:flex;align-items:center;gap:1.5rem}
-  .trust ul{list-style:none;margin:0;padding:0;flex:1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1.2rem}
-  .trust li{padding-left:1.5rem;position:relative}
-  .trust li::before{content:"";position:absolute;left:0;top:.3rem;width:.85rem;height:.45rem;border-left:2px solid var(--terra);border-bottom:2px solid var(--terra);transform:rotate(-45deg)}
-  .trust b{display:block;font-size:.92rem;color:var(--ink)}
-  .trust span{display:block;font-size:.8rem;color:var(--ink-soft);margin-top:.15rem}
-  .trust .link{white-space:nowrap;font-size:.88rem}
-  @media (max-width:1000px){.trust .wrap{flex-direction:column;align-items:flex-start}.trust ul{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @media (max-width:520px){.trust ul{grid-template-columns:1fr}}
-  /* Häufige Fragen */
+  /* Zwei Seiten: links die Lehrperson (Navy), rechts die Lernenden (hellgrau) */
+  .split{display:grid;grid-template-columns:1fr 1fr;position:relative}
+  .split > .half{min-width:0;padding:clamp(2.6rem,6vw,4.5rem) clamp(1.2rem,4.5vw,4rem)}
+  .half.l{background:var(--navy);color:#fff}
+  .half.r{background:var(--cream);color:var(--ink)}
+  .split + .split > .half.l{border-top:1px solid rgba(255,255,255,.12)}
+  .split + .split > .half.r{border-top:1px solid var(--line)}
+  .half .lab{margin:0 0 .6rem;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+  .half.l .lab{color:#AEB9C6}
+  .half.l h1,.half.l h2,.half.l .big-t{color:#fff}
+  .half h2{margin:0;font-family:var(--serif);font-weight:400;font-size:clamp(1.7rem,2.8vw,2.4rem);line-height:1.15}
+  .half.l p.soft{color:#D3DAE2}
+  .half.r p.soft{color:#3A4654}
+  .half p{max-width:30em}
+  .seam{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:56px;height:56px;border-radius:50%;background:#fff;border:1.5px solid var(--navy);display:flex;align-items:center;justify-content:center;z-index:1}
+  .seam svg{width:22px;height:22px}
+  .big-t{margin:0;font-family:var(--serif);font-weight:400;font-size:clamp(2.3rem,4.6vw,3.75rem);line-height:1.08}
+  .hero-lead{font-size:1.15rem;margin:1.4rem 0 0}
+  .file{margin-top:2.2rem;border:1.5px dashed rgba(255,255,255,.45);border-radius:var(--r-lg);padding:1.4rem 1.6rem;display:flex;gap:1.1rem;align-items:center}
+  .file svg{flex:none;width:40px;height:48px}
+  .file b{display:block;font-weight:400}
+  .file span{font-size:.82rem;color:#AEB9C6}
+  .hero-cta{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:2rem}
+  .btn.on-navy{background:transparent;border-color:rgba(255,255,255,.5);color:#fff}
+  .btn.on-navy:hover{border-color:#fff;background:rgba(255,255,255,.08)}
+  .hero-note{font-size:.88rem;color:#AEB9C6;margin:.9rem 0 0}
+  .hero-note a{color:#fff}
+  /* Beispielkarte mit Zugang A/B/C */
+  .card-abc{margin-top:1.8rem;background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow);overflow:hidden}
+  .card-abc .k{margin:0;padding:1.3rem 1.6rem 0;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft)}
+  .card-abc .weg{display:block;width:100%;height:48px;margin-top:.6rem}
+  .card-abc [role=tablist]{display:flex;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .card-abc [role=tab]{flex:1;min-height:48px;border:0;background:#fff;color:var(--navy);font:inherit;font-size:.95rem;cursor:pointer}
+  .card-abc [role=tab][aria-selected=true]{background:var(--navy);color:#fff}
+  .card-abc .body{padding:1.4rem 1.6rem 1.6rem}
+  .card-abc .task{margin:0;font-family:var(--serif);font-size:1.35rem;line-height:1.3}
+  .card-abc .help{margin:.8rem 0 0;font-size:.93rem;color:#3A4654}
+  .echt{margin:.9rem 0 0;font-size:.88rem}
+  /* Zahlenband */
+  .nums{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-bottom:1px solid var(--line)}
+  .nums > div{padding:2.4rem 1.6rem;border-right:1px solid var(--line)}
+  .nums > div:last-child{border-right:0}
+  .nums .z{margin:0;font-family:var(--serif);font-size:clamp(3rem,5vw,4.5rem);line-height:1}
+  .nums p{margin:.6rem 0 0;font-size:.93rem;color:#3A4654}
+  /* Seitentypen */
+  .pills{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:1.6rem;padding:0;list-style:none}
+  .pills li{padding:.6rem 1rem;border:1px solid rgba(255,255,255,.4);border-radius:999px;font-size:.93rem}
+  .typen{margin-top:1.4rem}
+  .typen summary{cursor:pointer;color:#fff;text-decoration:underline;text-underline-offset:3px;min-height:44px;display:inline-flex;align-items:center}
+  .typen dl{margin:.6rem 0 0}
+  .typen dt{font-weight:600;margin-top:.8rem}
+  .typen dd{margin:.15rem 0 0;color:#D3DAE2;font-size:.93rem}
+  .levels{margin-top:1.6rem;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem}
+  .levels div{border-radius:var(--r);padding:.85rem .75rem;background:#fff;border:1px solid var(--line);color:var(--ink-soft)}
+  .levels div.done{background:var(--navy);border-color:var(--navy);color:#fff}
+  .levels div.now{border:1.5px solid var(--navy);color:var(--ink)}
+  .levels small{display:block;font-size:.72rem;letter-spacing:.08em;opacity:.8}
+  /* Coach-Aussage */
+  .coach-band{display:grid;grid-template-columns:1.6fr 1fr;gap:clamp(1.5rem,5vw,4rem);align-items:end}
+  .coach-band .lab{margin:0 0 1.2rem;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--terra)}
+  .statement{margin:0;font-family:var(--serif);font-weight:400;font-size:clamp(2.2rem,4.2vw,3.5rem);line-height:1.1}
+  .statement s{color:var(--ink-soft);text-decoration-thickness:3px}
+  .coach-band p.t{margin:0;font-size:1.05rem;color:#3A4654}
+  .switch{margin-top:1.6rem;display:inline-flex;align-items:center;gap:.9rem;min-height:48px;padding:0;border:0;background:transparent;color:#fff;font:inherit;font-size:1.05rem;cursor:pointer}
+  .switch .track{position:relative;display:inline-block;width:52px;height:30px;border-radius:999px;background:rgba(255,255,255,.25);transition:background .15s}
+  .switch .knob{position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:left .15s}
+  .switch[aria-checked=true] .track{background:var(--ok)}
+  .switch[aria-checked=true] .knob{left:25px}
+  .chat{display:grid;gap:.75rem;margin-top:.5rem}
+  .chat div{max-width:86%;padding:.75rem 1rem;border-radius:12px 12px 12px 4px;background:#fff;border:1px solid var(--line)}
+  .chat .me{justify-self:end;max-width:80%;background:var(--navy);color:#fff;border-color:var(--navy);border-radius:12px 12px 4px 12px}
+  .chat .leer{border-style:dashed;border-color:var(--line-strong);color:var(--ink-soft);font-size:.93rem;border-radius:12px}
+  .share{display:flex;gap:2rem;align-items:center;flex-wrap:wrap}
+  .share svg{flex:none;background:#fff;padding:10px;border-radius:var(--r)}
+  .share .t{margin:0;font-family:var(--serif);font-size:1.8rem;line-height:1.2}
+  /* Schule, Daten, Stimme */
+  .after{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--line)}
+  .after > *{padding:clamp(2rem,4vw,3.5rem) clamp(1.2rem,3vw,2.5rem);border-right:1px solid var(--line);margin:0}
+  .after > *:last-child{border-right:0}
+  .after .lab{margin:0 0 .6rem;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+  .after .t{margin:0;font-family:var(--serif);font-size:1.45rem;line-height:1.3}
+  .after blockquote{margin:0;font-family:var(--serif);font-style:italic;font-size:1.3rem;line-height:1.4}
+  .after figcaption{margin-top:.6rem;font-size:.82rem;color:var(--ink-soft)}
+  .after .link{display:inline-flex;min-height:44px;align-items:center;margin-top:.4rem}
+  /* Preise */
+  .preis-z{margin:0;font-family:var(--serif);font-size:clamp(2.8rem,5vw,4rem);line-height:1}
+  .preis-z span{font-size:1.3rem;color:#D3DAE2}
+  .half.r .preis-z span{color:var(--ink-soft)}
+  .preis-liste{margin:1.2rem 0 0;padding-left:1.1rem;color:#D3DAE2;font-size:.95rem}
+  .preis-liste li{margin:.25rem 0}
+  /* Bestehende Abschnitte */
+  .rows .t .btn{font-family:var(--sans)}
   .faq h2{margin:0}
   .faq-list details{border-bottom:1px solid var(--line)}
   .faq-list details:first-child{border-top:1px solid var(--line)}
@@ -92,40 +124,24 @@
   .faq-list details[open] summary::after{content:"–"}
   .faq-list summary:hover{color:var(--terra)}
   .faq-list details p{margin:0 0 1.1rem;color:var(--ink-soft);max-width:62ch}
-  @media (max-width:820px){.faq .sec-grid{grid-template-columns:1fr}}
-  /* Stimme aus dem Unterricht */
-  .voice h2{font-size:clamp(1.7rem,3vw,2.4rem);margin:0}
-  .voice figure{margin:0;border-left:3px solid var(--ochre);padding:.2rem 0 .2rem clamp(1rem,2.5vw,1.8rem)}
-  .voice blockquote{margin:0;font-family:var(--serif);font-size:clamp(1.08rem,1.6vw,1.28rem);line-height:1.55;color:var(--ink)}
-  .voice blockquote p{margin:0 0 .9rem}
-  .voice figcaption{font-size:.88rem;color:var(--ink-soft);margin-top:.4rem}
-  @media (max-width:820px){.voice .sec-grid{grid-template-columns:1fr}}
-  /* Bilder-Reihe */
   .pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1rem;margin-top:1.4rem}
   .pics a{display:block;text-decoration:none;color:inherit}
   .pics img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:cover;border-radius:var(--r);border:1px solid var(--line-strong)}
   .pics .t{font-family:var(--serif);font-size:1.05rem;margin:.55rem 0 0}
   .pics span{font-size:.82rem;color:var(--ink-soft)}
-  @media (max-width:640px){.pics{grid-template-columns:1fr}}
-
-  /* Preis-Band */
-  .price .wrap{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(1.5rem,4vw,4rem);align-items:center}
-  .price .wrap > *{min-width:0}
-  .steps.three{grid-template-columns:repeat(3,minmax(0,1fr))}
-  @media (max-width:900px){.steps.three{grid-template-columns:repeat(2,minmax(0,1fr))}}
-  @media (max-width:480px){.steps.three{grid-template-columns:1fr}}
-  .price .big{font-family:var(--serif);font-weight:500;font-size:clamp(1.8rem,3.4vw,2.7rem);line-height:1.1;letter-spacing:-.01em;margin:0 0 .8rem}
-  .price ul{margin:0 0 1.3rem;padding-left:1.1rem;color:var(--ink-soft)}
-  .price li{margin:.25rem 0}
-  .price .side{border-left:1px solid var(--line-strong);padding-left:clamp(1rem,3vw,2.5rem)}
-  @media (max-width:820px){.price .wrap{grid-template-columns:1fr}.price .side{border-left:0;padding-left:0;border-top:1px solid var(--line-strong);padding-top:1.5rem}}
-
   .more-links{display:flex;gap:1.6rem;flex-wrap:wrap;margin-top:1.8rem}
-  .sec-head.center{text-align:center;margin:0 auto 2.4rem;max-width:62ch}
-  .sec-head.center p{margin:0 auto}
-
-  /* Knöpfe in den Werkzeug-Zeilen: Schrift wie «Zugang & Preise» oben, nicht die Serifenschrift der Überschrift */
-  .rows .t .btn{font-family:var(--sans)}
+  @media (max-width:900px){
+    .split{grid-template-columns:1fr}
+    .seam{position:relative;left:auto;top:auto;transform:none;margin:-28px auto}
+    .split + .split > .half.r{border-top:0}
+    .coach-band,.after{grid-template-columns:1fr}
+    .after > *{border-right:0;border-bottom:1px solid var(--line)}
+    .nums{grid-template-columns:1fr 1fr}
+    .nums > div{border-bottom:1px solid var(--line)}
+    .nums > div:nth-child(2n){border-right:0}
+    .faq .sec-grid{grid-template-columns:1fr}
+  }
+  @media (max-width:640px){.pics{grid-template-columns:1fr}.levels{grid-template-columns:1fr 1fr}}
 </style>
 </head>
 <body>
@@ -149,80 +165,129 @@
   </div>
 </header>
 
-<section class="hero" id="top">
-  <div class="wrap">
+<section class="split" id="top" aria-label="Einstieg">
+  <div class="half l">
+    <p class="lab">Du, die Lehrperson</p>
+    <h1 class="big-t">Du gibst ein Skript.</h1>
+    <p class="hero-lead soft">PDF, Folien, Word oder ein paar Sätze zum Thema. Lernwege macht daraus in wenigen Minuten eine interaktive Seite mit mehreren Zugängen zur gleichen Kernaufgabe, mit Selbstkontrolle für die Lernenden und Lösungen für dich.</p>
+    <div class="file">
+      <svg viewBox="0 0 40 48" aria-hidden="true"><path d="M4 2h22l10 10v34H4z" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/><path d="M26 2v10h10" fill="none" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/><path d="M11 24h18M11 30h18M11 36h12" stroke="#AEB9C6" stroke-width="1.6" stroke-linecap="round"/></svg>
+      <div><b>skript-kosten-erloes.pdf</b><span>Mathematik · Sekundarstufe II · 12 Seiten</span></div>
+    </div>
+    <div class="hero-cta">
+      <a class="btn terra arrow" href="#werkzeuge">Kostenlos ausprobieren</a>
+      <a class="btn on-navy" href="/zugang">Zugang &amp; Preise</a>
+    </div>
+    <p class="hero-note">Gratis und ohne Anmeldung: Prompt-Generator und Bildprompt-Generator für deinen eigenen KI-Chat. Direkt erzeugen, sammeln und teilen ab CHF 8 im Monat.</p>
+  </div>
+  <div class="seam" aria-hidden="true"><svg viewBox="0 0 22 22"><path d="M3 11h15M12 5l6 6-6 6" fill="none" stroke="#1E3246" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+  <div class="half r">
+    <p class="lab">Deine Lernenden</p>
+    <p class="big-t">Sie finden ihren Weg.</p>
+    <p class="hero-lead soft">Eine Kernaufgabe, drei Zugänge. Probier es aus und wechsle den Zugang:</p>
+    <div class="card-abc">
+      <p class="k">Kernaufgabe · Break-even</p>
+      <svg class="weg" viewBox="0 0 480 48" preserveAspectRatio="none" aria-hidden="true"><path d="M240 0 V14 Q240 24 228 24 H92 Q80 24 80 34 V48" fill="none" stroke="#1E3246" stroke-width="1.5"/><path d="M240 0 V48" fill="none" stroke="#1E3246" stroke-width="1.5"/><path d="M240 0 V14 Q240 24 252 24 H388 Q400 24 400 34 V48" fill="none" stroke="#1E3246" stroke-width="1.5"/></svg>
+      <div role="tablist" aria-label="Zugang wählen">
+        <button type="button" role="tab" aria-selected="true" aria-controls="abc-body" data-z="A">Zugang A</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="abc-body" data-z="B">Zugang B</button>
+        <button type="button" role="tab" aria-selected="false" aria-controls="abc-body" data-z="C">Zugang C</button>
+      </div>
+      <div class="body" id="abc-body" role="tabpanel" aria-live="polite">
+        <p class="task" id="abc-task">Ein Velo-Laden hat Fixkosten von CHF 4800. Fülle die Tabelle aus: Ab welcher Stückzahl ist der Gewinn null?</p>
+        <p class="help" id="abc-help">Mit Unterstützung: Tabelle mit vorbereiteten Spalten, Schritt für Schritt zur Gleichung.</p>
+      </div>
+    </div>
+    <p class="echt"><a class="link arrow" href="beispiel-lernseite.html" target="_blank" rel="noopener">Die echte Lernseite dazu öffnen</a></p>
+  </div>
+</section>
+
+<section aria-label="Lernwege in Zahlen">
+  <div class="wrap nums">
+    <div><p class="z">0</p><p>Konten für Lernende. Link oder QR-Code genügt.</p></div>
+    <div><p class="z">5</p><p>Seitentypen aus einem einzigen Material.</p></div>
+    <div><p class="z">1</p><p>Datei: offline, als Link, Word, SCORM oder direkt in Moodle.</p></div>
+    <div><p class="z">CH</p><p>KI auf Wunsch nur in der Schweiz, mit Infomaniak.</p></div>
+  </div>
+</section>
+
+<section class="split" id="was-entsteht">
+  <div class="half l">
+    <p class="lab">Du wählst</p>
+    <h2>Einen von fünf Seitentypen</h2>
+    <ul class="pills"><li>Lernseite</li><li>Arbeitsblatt</li><li>Prüfungsvorbereitung</li><li>Lernspiel</li><li>Lernhilfe</li></ul>
+    <p class="soft" style="margin-top:1.4rem">Dazu Fach, Stufe, Sprache und Sozialform. Wenige Minuten später ist die Seite fertig, du prüfst sie und besserst bei Bedarf nach.</p>
+    <details class="typen">
+      <summary>Was die fünf Typen können</summary>
+      <dl>
+        <dt>Lernseite</dt><dd>Eine Kernaufgabe, mehrere Wege: Zugänge nach Niveau, Lerntyp oder Berufsfeld, dazu Sozialform und Sprache. Sofortige Rückmeldung, ohne die Lösung zu verraten.</dd>
+        <dt>Arbeitsblatt</dt><dd>Dieselben Zugänge auf Papier, mit Schreibplatz, Selbstcheck zum Ankreuzen und Lösungsblatt. Zum Drucken oder als Word.</dd>
+        <dt>Prüfungsvorbereitung</dt><dd>Lernziele, Übungsprüfung mit Timer und Note, danach Lücken schliessen mit Merkblock, Übung und Lernplan.</dd>
+        <dt>Lernspiel</dt><dd>Erkennen, Erinnern, Anwenden, Meistern: 24 bis 28 Aufgaben mit Punkten, Serie und Leben.</dd>
+        <dt>Lernhilfe</dt><dd>Merkblatt, Lernkarten und Glossar, in vereinfachter Sprache auch als Nachteilsausgleich.</dd>
+      </dl>
+    </details>
+  </div>
+  <div class="half r">
+    <p class="lab">Sie spielen</p>
+    <h2>Vier Levels bis zum Meistern</h2>
+    <div class="levels">
+      <div class="done"><small>LEVEL 1</small>Erkennen</div>
+      <div class="done"><small>LEVEL 2</small>Erinnern</div>
+      <div class="now"><small>LEVEL 3</small>Anwenden</div>
+      <div><small>LEVEL 4</small>Meistern</div>
+    </div>
+    <p class="soft" style="margin-top:1.4rem">Mit Punkten, Serie und Leben. Allein zum Üben oder als Wettkampf in Gruppen.</p>
+  </div>
+</section>
+
+<section class="sec" id="coach">
+  <div class="wrap coach-band">
     <div>
-      <p class="kicker">Für Lehrpersonen in der Schweiz</p>
-      <h1 class="display">Lernseiten, die eine <em>Lernaufgabe</em> tragen.</h1>
-      <p class="lead">Lade Skript, Folien oder PDF hoch: In wenigen Minuten entsteht daraus eine interaktive Lernseite, eine Prüfungsvorbereitung, ein Lernspiel oder eine Lernhilfe, mit Selbstkontrolle für die Lernenden und Lösungen für dich. Auf Wunsch begleitet ein KI-Coach die Lernenden beim Lösen, ohne Lösungen zu verraten.</p>
-      <div class="cta">
-        <a class="btn terra arrow" href="#werkzeuge">Kostenlos ausprobieren</a>
-        <a class="btn ghost" href="/zugang">Zugang &amp; Preise</a>
-      </div>
-      <p class="free-note"><b>Gratis und ohne Anmeldung:</b> Prompt-Generator und Bildprompt-Generator für deinen eigenen KI-Chat. Direkt erzeugen, sammeln und teilen ab CHF 8 im Monat.</p>
-      <div class="facts">
-        <div><b>5 Typen</b><span>Lernseite, Arbeitsblatt, Prüfung, Spiel, Lernhilfe</span></div>
-        <div><b>Eine Datei</b><span>Offline, Link, Word und Moodle</span></div>
-        <div><b>KI nach Wahl</b><span>Claude, ChatGPT oder Infomaniak, Schweiz</span></div>
-      </div>
+      <p class="lab">Der Lerncoach</p>
+      <p class="statement"><s>Hier ist die Lösung.</s><br>Was weisst du schon?</p>
     </div>
-    <div class="right">
-      <div class="demo">
-        <div class="bar">
-          <div class="tabs" role="tablist" aria-label="Beispiel wählen">
-            <button type="button" class="on" role="tab" aria-selected="true" data-src="beispiel-lernseite.html" data-img="img/poster/beispiel-lernseite.jpg" data-title="Lernseite: Break-even-Analyse mit linearen Funktionen">Lernseite</button>
-            <button type="button" role="tab" aria-selected="false" data-src="beispiel-pruefung.html" data-img="img/poster/beispiel-pruefung.jpg" data-title="Prüfungsvorbereitung: Lineare Ungleichungen">Prüfungsvorbereitung</button>
-            <button type="button" role="tab" aria-selected="false" data-src="beispiel-lernhilfe.html" data-img="img/poster/beispiel-lernhilfe.jpg" data-title="Lernhilfe: Lineare Optimierung">Lernhilfe</button>
-            <button type="button" role="tab" aria-selected="false" data-src="beispiel-lernspiel.html" data-img="img/poster/beispiel-lernspiel.jpg" data-title="Lernspiel: Lineare Optimierung">Lernspiel</button>
-          </div>
-          <a class="link open" id="demo-open" href="beispiel-lernseite.html" target="_blank" rel="noopener">In neuem Fenster öffnen ↗</a>
-        </div>
-        <div class="stage" id="demo-stage">
-          <img class="poster" id="demo-poster" src="img/poster/beispiel-lernseite.jpg" alt="Lernseite: Break-even-Analyse mit linearen Funktionen" width="880" height="960" fetchpriority="high">
-          <div class="veil"></div>
-          <iframe id="demo-frame" title="Beispiel einer Lernseite, bedienbar" data-src="beispiel-lernseite.html"></iframe>
-          <button type="button" class="play" id="demo-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Ausprobieren</button>
-          <div class="hint" id="demo-hint">Wähle Zugang A, B oder C</div>
-          <a class="btn terra mobile-open" id="demo-mobile" href="beispiel-lernseite.html" target="_blank" rel="noopener">Lernseite öffnen ↗</a>
-        </div>
-      </div>
-      <div class="demo-cap"><span>Vier echte Seiten aus Lernwege, direkt bedienbar, alle aus dem Mathematik-Stoff der Berufsmaturität. Das Arbeitsblatt ist die Druckfassung der Lernseite. Weitere Fächer unter <a class="link" href="#beispiele">Beispiele</a>.</span><span>Reiter wechseln, Aufgaben lösen.</span></div>
+    <p class="t">Der Coach kennt deine Lösungen und hält sie zurück. Erst eine Verständnisfrage, dann ein Hinweis, dann der kleinste nächste Schritt. So denken die Lernenden selbst, statt sich die Arbeit abnehmen zu lassen.</p>
+  </div>
+</section>
+
+<section class="split">
+  <div class="half l">
+    <p class="lab">Du entscheidest</p>
+    <h2>Ob ein Coach mithilft</h2>
+    <button type="button" class="switch" role="switch" aria-checked="true" id="coach-switch"><span class="track"><span class="knob"></span></span><span>Lerncoach für diese Seite: <span id="coach-label">an</span></span></button>
+    <p class="soft" style="margin-top:1.2rem">Pro Seite ein- und ausschaltbar. Stil wählbar, in der Übungsprüfung stumm. Gespräche bleiben im Browser der Lernenden, du siehst anonym, wo die meisten Fragen kamen.</p>
+    <p style="margin:.9rem 0 0;font-size:.9rem;color:#AEB9C6">Im Abo mit Lerncoach, CHF 12 im Monat oder CHF 90 im Jahr. <a href="/zugang" style="color:#fff">Zugang mit Coach</a></p>
+  </div>
+  <div class="half r">
+    <p class="lab">Sie fragen</p>
+    <div class="chat" aria-live="polite">
+      <div class="me">Wie viele Stück braucht es für den Break-even?</div>
+      <div class="an">Die Zahl findest du selbst. Was gilt beim Break-even für Kosten und Erlös?</div>
+      <div class="me an">Sie sind gleich gross?</div>
+      <div class="an">Genau. Welche Gleichung stellst du damit auf?</div>
+      <div class="leer" hidden>Kein Coach auf dieser Seite. Die Lernenden arbeiten mit den eingebauten Hinweisen und der Selbstkontrolle.</div>
     </div>
   </div>
 </section>
 
-<section class="trust" aria-label="Datenschutz in Kürze">
-  <div class="wrap">
-    <ul>
-      <li><b>Kein Konto für Lernende</b><span>Seiten öffnen über Link oder QR-Code</span></li>
-      <li><b>Coach mit KI in der Schweiz</b><span>Standard ist Infomaniak, Gespräche werden nicht gespeichert</span></li>
-      <li><b>Schulmodus «KI nur Schweiz»</b><span>Auf Wunsch für die ganze Schule</span></li>
-      <li><b>Daten in Europa</b><span>Konten und Lernseiten in Frankfurt</span></li>
-    </ul>
-    <a class="link arrow" href="/datenschutz">Datenschutz</a>
+<section class="split" id="so-funktioniert-es">
+  <div class="half l">
+    <p class="lab">Du teilst</p>
+    <h2>Ein Klick auf «Freigeben»</h2>
+    <p class="soft" style="margin-top:1.2rem">Du erhältst Link und QR-Code, für Moodle, Teams, Mail oder den Beamer. Oder einen Klassenlink mit allen freigegebenen Seiten. Export auch als Word, SCORM oder direkt in Moodle.</p>
   </div>
-</section>
-
-<section class="sec navy quote">
-  <div class="wrap">
-    <blockquote>«Die KI baut die Seite. Den Unterricht <span>machst du.</span>»</blockquote>
-    <p>Technik wird erst dann Unterricht, wenn sie didaktisch strukturiert und einbettbar ist. Deshalb bauen alle Seiten aus Lernwege auf Differenzierung, Selbstkontrolle und einem klaren Arbeitsauftrag auf, nicht auf einem Chatfenster. Du prüfst, passt an und setzt ein. Und der Coach fragt nach, statt vorzusagen.</p>
-  </div>
-</section>
-
-<section class="sec voice" id="stimmen">
-  <div class="wrap sec-grid">
-    <div>
-      <p class="kicker">Aus dem Unterricht</p>
-      <h2>«Genau so etwas brauche ich!»</h2>
+  <div class="half r share">
+    <svg width="132" height="132" viewBox="0 0 33 33" role="img" aria-label="QR-Code als Beispiel">
+      <g fill="#1E3246"><rect x="0" y="0" width="9" height="9"/><rect x="24" y="0" width="9" height="9"/><rect x="0" y="24" width="9" height="9"/></g>
+      <g fill="#FFFFFF"><rect x="1.5" y="1.5" width="6" height="6"/><rect x="25.5" y="1.5" width="6" height="6"/><rect x="1.5" y="25.5" width="6" height="6"/></g>
+      <g fill="#1E3246"><rect x="3" y="3" width="3" height="3"/><rect x="27" y="3" width="3" height="3"/><rect x="3" y="27" width="3" height="3"/><rect x="12" y="1" width="2" height="4"/><rect x="16" y="3" width="3" height="2"/><rect x="12" y="8" width="4" height="2"/><rect x="19" y="10" width="2" height="4"/><rect x="11" y="13" width="3" height="3"/><rect x="1" y="12" width="5" height="2"/><rect x="7" y="16" width="3" height="3"/><rect x="15" y="16" width="3" height="5"/><rect x="22" y="13" width="4" height="2"/><rect x="28" y="12" width="3" height="4"/><rect x="24" y="18" width="2" height="5"/><rect x="20" y="22" width="3" height="3"/><rect x="12" y="24" width="2" height="6"/><rect x="16" y="27" width="4" height="2"/><rect x="27" y="26" width="4" height="3"/><rect x="23" y="29" width="2" height="3"/><rect x="29" y="20" width="3" height="2"/></g>
+    </svg>
+    <div style="max-width:22em">
+      <p class="lab">Sie öffnen</p>
+      <p class="t">Ohne Konto, ohne App, ohne Kosten.</p>
+      <p class="soft" style="margin:.7rem 0 0">Im Browser, am Handy oder am Schul-PC.</p>
     </div>
-    <figure>
-      <blockquote>
-        <p>Ich habe soeben in nur fünf Minuten eine Aufgabe zu einer Vociliste im Freifachkurs DELF B2 erstellt. Ideal ist, dass es Aufgaben hat für Lernende, die das Voci gelernt haben («Eigenständig»), aber auch für diejenigen, die es eben nicht gelernt haben («mit Unterstützung»), was in einem Freikurs halt so ist.</p>
-        <p>So macht das Spass! Zudem muss ich so nicht immer gleich ein Word oder PDF abgeben, sondern die Lernenden können einfach online lernen.</p>
-      </blockquote>
-      <figcaption>Lehrperson Französisch, Freifachkurs DELF B2 · erstellt mit dem kostenlosen <a class="link" href="#werkzeuge">Prompt-Generator</a></figcaption>
-    </figure>
   </div>
 </section>
 
@@ -250,106 +315,12 @@
   </div>
 </section>
 
-<section class="sec" id="was-entsteht">
-  <div class="wrap sec-grid">
-    <div class="sec-head">
-      <p class="kicker">Was entsteht</p>
-      <h2>Fünf Seitentypen aus einem Material</h2>
-      <p>Du lädst Skript, Folien oder PDF hoch oder beschreibst das Thema, dann wählst du, was entstehen soll. Jede Seite ist eine einzelne Datei im gleichen ruhigen Design, läuft offline und hat einen ausklappbaren Bereich für die Lehrperson.</p>
-    </div>
-    <ul class="rows">
-      <li>
-        <h3 class="t">Lernseite<small>Zugänge frei wählbar</small></h3>
-        <div>
-          <p>Eine Kernaufgabe, mehrere Wege: du wählst die Zugänge nach Niveau, Lerntyp oder Berufsfeld, dazu Sozialform und Sprache. Jede Eingabe gibt sofort Rückmeldung, ohne die Lösung zu verraten.</p>
-        </div>
-      </li>
-      <li>
-        <h3 class="t">Arbeitsblatt<small>Zum Austeilen</small></h3>
-        <div>
-          <p>Dieselben Zugänge wie die Lernseite, aber für Papier: jeder Zugang auf einer eigenen Seite, mit Schreibplatz, Selbstcheck zum Ankreuzen und Lösungsblatt. Zum Drucken oder als Word.</p>
-        </div>
-      </li>
-      <li>
-        <h3 class="t">Prüfungsvorbereitung<small>Lernziele, Übungsprüfung, Lücken schliessen</small></h3>
-        <div>
-          <p>Aus dem Prüfungsstoff werden Lernziele. Die Lernenden schätzen sich ein, schreiben eine Übungsprüfung mit Timer und Note und schliessen Lücken mit Merkblock, Übung und Lernplan.</p>
-        </div>
-      </li>
-      <li>
-        <h3 class="t">Lernspiel<small>Vier Levels</small></h3>
-        <div>
-          <p>Erkennen, Erinnern, Anwenden, Meistern: 24 bis 28 Aufgaben aus dem Material mit Punkten, Serie und Leben. Fürs Einzeltraining oder den Wettkampf in Gruppen.</p>
-        </div>
-      </li>
-      <li>
-        <h3 class="t">Lernhilfe<small>Merkblatt, Lernkarten, Glossar</small></h3>
-        <div>
-          <p>Das Wichtigste auf einer A4-Seite, Lernkarten zum Umdrehen und ein Glossar mit Suche. In vereinfachter Sprache auch als Nachteilsausgleich.</p>
-        </div>
-      </li>
-      <li>
-        <h3 class="t">Dazu<small>Bilder, Sammlung, Ausgabe</small></h3>
-        <div>
-          <p><b>Bilder</b> mit Lernauftrag, eine <b>Sammlung</b> zum Teilen mit Schule oder Pool, <b>Freigabe- und Klassenlink</b> ohne Konto für Lernende, Export als <b>Word</b>, <b>SCORM</b> oder direkt in <b>Moodle</b>.</p>
-        </div>
-      </li>
-    </ul>
-  </div>
-</section>
 
-<section class="sec paper" id="coach">
-  <div class="wrap sec-grid">
-    <div class="sec-head">
-      <p class="kicker">Zusatzoption</p>
-      <h2>Der Coach fragt nach, statt vorzusagen</h2>
-      <p>Lernende, die eine Seite über den Freigabelink öffnen, können einen KI-Coach fragen. Er kennt die Aufgaben und deine Lösungen, hält sie aber zurück.</p>
-    </div>
-    <ul class="rows">
-      <li>
-        <h3 class="t">Gestufte Hilfe<small>Regeln, die nicht aushebelbar sind</small></h3>
-        <div><p>Erst eine Verständnisfrage, dann ein Hinweis zur Strategie, dann der kleinste nächste Schritt. Nie das Ergebnis, höchstens drei Sätze, immer mit einer Frage am Schluss. Richtige Zwischenschritte bestätigt er und fragt nach dem Warum. «Sag mir die Lösung» führt zurück zur Aufgabe.</p></div>
-      </li>
-      <li>
-        <h3 class="t">Du bestimmst<small>Pro Seite ein- und ausschaltbar</small></h3>
-        <div><p>Stil wählbar: streng sokratisch, gestufte Hilfe oder Erklär-Coach für Lernhilfen. KI nach Wahl, Standard ist Infomaniak in der Schweiz. In der Übungsprüfung ist der Coach stumm. Du siehst anonym, zu welchem Teil die meisten Fragen kamen.</p></div>
-      </li>
-      <li>
-        <h3 class="t">Nichts wird gespeichert<small>Kein Konto für Lernende</small></h3>
-        <div><p>Das Gespräch bleibt im Browser-Tab der Lernenden. Gezählt werden nur Anzahl und Umfang der Nachrichten. Der Coach fragt nie nach Namen oder persönlichen Angaben. Enthalten im Abo mit Lerncoach, CHF 12 im Monat oder CHF 90 im Jahr.</p><a class="link arrow" href="/zugang">Zugang mit Coach</a></div>
-      </li>
-    </ul>
-  </div>
-</section>
-
-<section class="sec" id="so-funktioniert-es">
-  <div class="wrap">
-    <div class="sec-head center">
-      <p class="kicker">So entsteht eine Seite</p>
-      <h2>Vier Schritte, keine Vorkenntnisse</h2>
-      <p>Im geschützten Bereich direkt. Wer erst schauen will, baut mit dem kostenlosen Prompt-Generator eine Lernseite im eigenen KI-Chat.</p>
-    </div>
-    <div class="steps">
-      <div><p class="n">01</p><h3>Material geben</h3><p>PDF, Word, Foliensatz oder eine kurze Themenbeschreibung. Mehr braucht es nicht.</p></div>
-      <div><p class="n">02</p><h3>Wählen, was entsteht</h3><p>Lernseite, Prüfungsvorbereitung, Lernspiel oder Lernhilfe. Dazu Fach, Stufe, Sprache und bei Lernseiten die didaktischen Achsen.</p></div>
-      <div><p class="n">03</p><h3>Erzeugen</h3><p>Die KI baut die Seite im Lernwege-Design mit Selbstkontrolle und Lehrpersonen-Bereich. Ein bis acht Minuten, je nach Typ.</p></div>
-      <div><p class="n">04</p><h3>Einsetzen</h3><p>Per Link oder QR-Code teilen, in Moodle legen, als Word drucken oder die Datei weitergeben. Auf Wunsch den Coach dazuschalten.</p></div>
-    </div>
-  </div>
-</section>
-
-<section class="sec paper" id="zu-den-lernenden">
-  <div class="wrap">
-    <div class="sec-head center">
-      <p class="kicker">So kommen die Seiten zu den Lernenden</p>
-      <h2>Kein Konto, keine Kosten für Lernende</h2>
-      <p>Das Abo gehört der Lehrperson. Lernende öffnen die Seiten im Browser, auf dem Handy oder am Schul-PC, ohne Anmeldung.</p>
-    </div>
-    <div class="steps three">
-      <div><p class="n">01</p><h3>Freigeben</h3><p>In deiner Sammlung bei einer Seite auf «Freigeben» klicken. Du erhältst einen Link und einen QR-Code.</p></div>
-      <div><p class="n">02</p><h3>Weitergeben</h3><p>Link in Moodle, Teams oder per Mail verschicken, QR-Code an die Wand projizieren oder aufs Arbeitsblatt drucken.</p></div>
-      <div><p class="n">03</p><h3>Klassenlink</h3><p>Für eine ganze Klasse eine Adresse anlegen, die alle freigegebenen Seiten zeigt. Jederzeit erweitern oder zurückziehen, Lernende müssen nichts merken.</p></div>
-    </div>
+<section aria-label="Schule, Daten und Stimmen" id="stimmen">
+  <div class="wrap after">
+    <div><p class="lab">Für die Schule</p><p class="t">Schulmodus «KI nur Schweiz», Microsoft-365-Anmeldung, Teilen nur innerhalb der Schule.</p><a class="link arrow" href="mailto:info@edutecsol.ch">Angebot anfragen</a></div>
+    <div><p class="lab">Daten</p><p class="t">Konten und Seiten in Frankfurt. KI nach Wahl, Coach standardmässig bei Infomaniak in der Schweiz.</p><a class="link arrow" href="/datenschutz">Datenschutz</a></div>
+    <figure><p class="lab">Aus dem Unterricht</p><blockquote>«Ideal ist, dass es Aufgaben hat für Lernende, die das Voci gelernt haben, aber auch für diejenigen, die es eben nicht gelernt haben. So macht das Spass!»</blockquote><figcaption>Lehrperson Französisch, Freifachkurs DELF B2</figcaption></figure>
   </div>
 </section>
 
@@ -386,29 +357,27 @@
   </div>
 </section>
 
-
-
-<section class="sec price" id="preise">
-  <div class="wrap">
-    <div>
-      <p class="kicker">Zugang</p>
-      <p class="big">CHF 8 im Monat oder CHF 60 im Jahr. Mit Coach CHF 12 oder CHF 90.</p>
-      <p class="small-note" style="margin:-.4rem 0 .9rem">Einführungspreise, gültig für Bestellungen bis 31. Januar 2027. Inklusive Mehrwertsteuer.</p>
-      <ul>
-        <li><b>Das Abo gilt für eine Lehrperson.</b> Lernende brauchen kein Konto und zahlen nichts, sie öffnen die Seiten über den Freigabelink oder den Klassenlink</li>
-        <li>Pro Monat 10 Seiten mit Claude, 10 mit ChatGPT und 30 mit Infomaniak, alle fünf Typen</li>
-        <li>Eigene Sammlung, Freigabelink mit QR-Code, gemeinsamer Pool</li>
-        <li>Word-Arbeitsblatt, SCORM-Paket, Moodle-Anbindung</li>
-        <li>Jederzeit auf das Ende der Laufzeit kündbar. Zahlung über Payrexx, Schweiz</li>
-        <li>Abo mit Lerncoach: bis 1000 Coach-Nachrichten pro Monat für deine Lernenden</li>
-      </ul>
-      <div class="cta" style="display:flex;gap:.7rem;flex-wrap:wrap"><a class="btn terra arrow" href="/zugang">Zugang lösen</a><a class="btn ghost" href="/login">Anmelden</a></div>
+<section class="split" id="preise">
+  <div class="half l">
+    <p class="lab">Du zahlst</p>
+    <p class="preis-z">CHF 8<span> / Monat</span></p>
+    <p class="soft" style="margin-top:.7rem">oder CHF 60 im Jahr. Mit Lerncoach CHF 12 oder CHF 90. Einführungspreise, gültig für Bestellungen bis 31. Januar 2027, inklusive Mehrwertsteuer.</p>
+    <ul class="preis-liste">
+      <li>Pro Monat 10 Seiten mit Claude, 10 mit ChatGPT und 30 mit Infomaniak, alle fünf Typen</li>
+      <li>Eigene Sammlung, Freigabelink mit QR-Code, gemeinsamer Pool</li>
+      <li>Word-Arbeitsblatt, SCORM-Paket, Moodle-Anbindung</li>
+      <li>Jederzeit auf das Ende der Laufzeit kündbar. Zahlung über Payrexx, Schweiz</li>
+    </ul>
+    <div class="hero-cta">
+      <a class="btn terra arrow" href="/zugang">Zugang lösen</a>
+      <a class="btn on-navy" href="#werkzeuge">Gratis-Generator</a>
     </div>
-    <div class="side">
-      <h3>Für Schulen und Teams</h3>
-      <p class="muted" style="margin:.3rem 0 .8rem">Zugänge für alle Lehrpersonen einer Institution auf Rechnung. Anmeldung mit dem Microsoft-365-Schulkonto, Teilen nur innerhalb der eigenen Schule.</p>
-      <a class="link arrow" href="mailto:info@edutecsol.ch">Angebot anfragen</a>
-    </div>
+  </div>
+  <div class="half r" style="display:flex;flex-direction:column;justify-content:center">
+    <p class="lab">Sie zahlen</p>
+    <p class="preis-z">CHF 0</p>
+    <p class="soft" style="margin-top:.7rem">Das Abo gehört der Lehrperson. Lernende brauchen weder Konto noch Geld.</p>
+    <p class="soft" style="margin-top:1.4rem"><b>Für Schulen und Teams:</b> Zugänge für alle Lehrpersonen auf Rechnung, Anmeldung mit dem Microsoft-365-Schulkonto. <a class="link arrow" href="mailto:info@edutecsol.ch">Angebot anfragen</a></p>
   </div>
 </section>
 
@@ -487,38 +456,34 @@
 
 <script>
 (function(){
-  var stage=document.getElementById('demo-stage'), frame=document.getElementById('demo-frame'),
-      poster=document.getElementById('demo-poster'), open=document.getElementById('demo-open'),
-      mobile=document.getElementById('demo-mobile'), play=document.getElementById('demo-play'),
-      hint=document.getElementById('demo-hint'), tabs=[].slice.call(document.querySelectorAll('.demo .tabs button'));
-  var live=false, hintTimer=null, current=tabs[0];
-  function tidy(){
-    /* Gleiche Domain: Störendes in der eingebetteten Lernseite ausblenden (Rücklink, grosser Rand oben). */
-    try{
-      var d=frame.contentDocument; if(!d) return;
-      var st=d.createElement('style');
-      st.textContent='a.back,.back,a[href="index.html"],a[href="lernseiten-beispiele.html"]{display:none!important}body{padding-top:.75rem!important}';
-      d.head.appendChild(st);
-      d.addEventListener('pointerdown',function(){hint.classList.remove('show');},{once:true});
-    }catch(e){}
-  }
-  function showHint(){
-    hint.classList.add('show'); clearTimeout(hintTimer);
-    hintTimer=setTimeout(function(){hint.classList.remove('show');},7000);
-  }
-  frame.addEventListener('load',function(){ if(!frame.src) return; tidy(); stage.classList.add('live'); showHint(); });
-  function goLive(){ live=true; frame.src=current.getAttribute('data-src'); }
-  play.addEventListener('click',goLive);
-  tabs.forEach(function(b){
+  /* Zugang A/B/C in der Beispielkarte */
+  var data={
+    A:['Ein Velo-Laden hat Fixkosten von CHF 4800. Fülle die Tabelle aus: Ab welcher Stückzahl ist der Gewinn null?','Mit Unterstützung: Tabelle mit vorbereiteten Spalten, Schritt für Schritt zur Gleichung.'],
+    B:['Stelle Kosten- und Erlösfunktion auf, bestimme den Break-even und deute den Schnittpunkt im Graphen.','Eigenständig: Aufgabe ohne Gerüst, Selbstkontrolle am Schluss.'],
+    C:['Du arbeitest im Velo-Laden. Lohnt sich das neue E-Bike-Angebot? Begründe mit dem Break-even.','Berufsfeld: dieselbe Mathematik in einer Situation aus dem Betrieb.']
+  };
+  var tabs=[].slice.call(document.querySelectorAll('.card-abc [role=tab]'));
+  var task=document.getElementById('abc-task'), help=document.getElementById('abc-help');
+  tabs.forEach(function(b,i){
     b.addEventListener('click',function(){
-      tabs.forEach(function(x){x.classList.remove('on');x.setAttribute('aria-selected','false');});
-      b.classList.add('on'); b.setAttribute('aria-selected','true'); current=b;
-      var src=b.getAttribute('data-src');
-      open.href=src; mobile.href=src;
-      poster.src=b.getAttribute('data-img'); poster.alt=b.getAttribute('data-title');
-      if(live){ stage.classList.remove('live'); frame.src=src; }
+      tabs.forEach(function(x){x.setAttribute('aria-selected','false');});
+      b.setAttribute('aria-selected','true');
+      var d=data[b.getAttribute('data-z')]; task.textContent=d[0]; help.textContent=d[1];
+    });
+    b.addEventListener('keydown',function(e){
+      if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft') return;
+      var n=tabs[(i+(e.key==='ArrowRight'?1:tabs.length-1))%tabs.length]; n.focus(); n.click();
     });
   });
+  /* Coach-Schalter */
+  var sw=document.getElementById('coach-switch'), lab=document.getElementById('coach-label');
+  var an=[].slice.call(document.querySelectorAll('.chat .an')), leer=document.querySelector('.chat .leer');
+  sw.addEventListener('click',function(){
+    var on=sw.getAttribute('aria-checked')!=='true';
+    sw.setAttribute('aria-checked',on?'true':'false'); lab.textContent=on?'an':'aus';
+    an.forEach(function(el){el.hidden=!on;}); leer.hidden=on;
+  });
+  /* Menü auf dem Handy nach Klick schliessen */
   var menu=document.querySelector('.menu');
   if(menu){[].slice.call(menu.querySelectorAll('a')).forEach(function(a){a.addEventListener('click',function(){menu.removeAttribute('open');});});}
 })();
