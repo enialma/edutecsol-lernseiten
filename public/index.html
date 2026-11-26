@@ -126,6 +126,77 @@
 
   /* Knöpfe in den Werkzeug-Zeilen: Schrift wie «Zugang & Preise» oben, nicht die Serifenschrift der Überschrift */
   .rows .t .btn{font-family:var(--sans)}
+
+  /* Lehrmittel-Gestaltung: Randspalte mit Kapitelnummer, Inhalte in Spalten mit Linien statt Karten */
+  .kap{display:grid;grid-template-columns:180px minmax(0,1fr);column-gap:clamp(1.5rem,4vw,3.5rem)}
+  .kap > *{min-width:0}
+  .kap + .kap{margin-top:clamp(3rem,6vw,4.5rem)}
+  .kap .nr{margin:0;font-family:var(--serif);font-size:2.75rem;line-height:1;color:var(--line-strong)}
+  .kap .rl{margin:.5rem 0 0;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft)}
+  .kap h2{margin:0;font-weight:400;font-size:clamp(1.8rem,3vw,2.4rem)}
+  .kap .intro{margin:.8rem 0 2rem;color:#3A4654;max-width:38em}
+  .cols{display:grid;gap:0;margin:0;padding:0;list-style:none}
+  .cols.c2{grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(1.5rem,3vw,2.5rem)}
+  .cols.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .cols.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .cell{padding:1.5rem 1.5rem 1.75rem 0;border-top:1.5px solid var(--navy)}
+  .cell + .cell{padding-left:1.5rem;border-left:1px solid var(--line)}
+  .cell .tag{margin:0;font-size:.75rem;letter-spacing:.12em;text-transform:uppercase}
+  .cell .tag.frei{color:var(--ok)}
+  .cell .tag.zugang{color:var(--terra)}
+  .cell h3{margin:.5rem 0 .4rem;font-family:var(--serif);font-weight:600;font-size:1.35rem}
+  .cell p{margin:0;font-size:.95rem;color:#3A4654}
+  .cell .link{display:inline-flex;min-height:44px;align-items:center;margin-top:.4rem;font-size:.95rem}
+  .cell .z{margin:0;font-family:var(--serif);font-size:1.9rem;line-height:1;color:var(--terra)}
+  .cell.step h3{font-family:var(--sans);font-size:1.05rem;margin:.35rem 0 .3rem}
+  /* Vertrauensleiste als Zeile */
+  .trustline{background:var(--paper);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .trustline .wrap{padding-top:1.3rem;padding-bottom:1.3rem;display:flex;gap:1.2rem 2rem;flex-wrap:wrap;justify-content:space-between;align-items:center;font-size:.9rem;color:var(--ink-soft)}
+  .trustline b{font-weight:600;color:var(--ink)}
+  /* Haltung und Stimme */
+  .haltung{margin:0;font-family:var(--serif);font-size:clamp(1.8rem,3.4vw,2.5rem);line-height:1.2}
+  .haltung span{color:var(--terra)}
+  .stimme{margin:0;padding:1.4rem 1.5rem;background:var(--paper);border-radius:var(--r-lg)}
+  .stimme .tag{margin:0 0 .5rem;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--terra)}
+  .stimme blockquote{margin:0;font-family:var(--serif);font-style:italic;font-size:1.15rem;line-height:1.45}
+  .stimme blockquote p{margin:0 0 .6rem}
+  .stimme figcaption{margin-top:.6rem;font-size:.82rem;color:var(--ink-soft)}
+  /* Seitentypen als Liste */
+  .typen{margin:0}
+  .typen > div{display:grid;grid-template-columns:220px minmax(0,1fr);gap:1.5rem;padding:1.1rem 0;border-top:1px solid var(--line-strong)}
+  .typen > div:first-child{border-top:1.5px solid var(--navy)}
+  .typen > div:last-child{border-bottom:1.5px solid var(--navy)}
+  .typen dt{font-family:var(--serif);font-size:1.35rem}
+  .typen dt small{display:block;font-family:var(--sans);font-size:.7rem;letter-spacing:.12em;text-transform:uppercase;color:var(--terra)}
+  .typen dd{margin:0;color:#3A4654}
+  /* Coach auf Navy */
+  .sec.navy .kap .nr{color:#3A5068}
+  .sec.navy .kap .rl{color:#AEB9C6}
+  .sec.navy h2{color:#fff}
+  .sec.navy .intro{color:#D3DAE2}
+  .sec.navy .cell{border-top-color:var(--ochre)}
+  .sec.navy .cell + .cell{border-left-color:rgba(255,255,255,.15)}
+  .sec.navy .cell h3{font-family:var(--sans);font-size:1.1rem;color:#fff;margin:0 0 .2rem}
+  .sec.navy .cell .tag{color:#AEB9C6;font-size:.7rem;margin:0 0 .6rem}
+  .sec.navy .cell p{color:#D3DAE2}
+  .btn.on-navy{background:transparent;border-color:rgba(255,255,255,.5);color:#fff;margin-top:1.8rem}
+  .btn.on-navy:hover{border-color:#fff;background:rgba(255,255,255,.08)}
+  .sec-titel{display:flex;justify-content:space-between;align-items:end;gap:1.2rem;flex-wrap:wrap;margin-bottom:2rem}
+  /* Zugang */
+  .preis{border:1.5px solid var(--navy);border-radius:var(--r-lg);padding:clamp(1.4rem,3vw,2rem)}
+  .preis .gross{margin:0;font-family:var(--serif);font-size:clamp(2.2rem,4vw,2.75rem);line-height:1.1}
+  .preis .gross span{font-size:1.1rem;color:var(--ink-soft)}
+  .preis ul{margin:1.2rem 0 0;padding-left:1.1rem;font-size:.95rem;color:#3A4654;display:grid;gap:.35rem}
+  .preis .knopf{display:flex;gap:.6rem;flex-wrap:wrap;margin-top:1.4rem}
+  .schule{background:var(--paper);border-radius:var(--r-lg);padding:clamp(1.4rem,3vw,2rem);align-self:start}
+  .schule h3{margin:0;font-size:1.5rem}
+  .schule p{margin:.6rem 0 1.2rem;color:#3A4654}
+  @media (max-width:900px){
+    .kap{grid-template-columns:1fr;row-gap:1.2rem}
+    .cols.c2,.cols.c3,.cols.c4{grid-template-columns:1fr}
+    .cell + .cell{padding-left:0;border-left:0}
+    .typen > div{grid-template-columns:1fr;gap:.3rem}
+  }
 </style>
 </head>
 <body>
@@ -191,175 +262,117 @@
   </div>
 </section>
 
-<section class="trust" aria-label="Datenschutz in Kürze">
+<section class="trustline" aria-label="Datenschutz in Kürze">
   <div class="wrap">
-    <ul>
-      <li><b>Kein Konto für Lernende</b><span>Seiten öffnen über Link oder QR-Code</span></li>
-      <li><b>Coach mit KI in der Schweiz</b><span>Standard ist Infomaniak, Gespräche werden nicht gespeichert</span></li>
-      <li><b>Schulmodus «KI nur Schweiz»</b><span>Auf Wunsch für die ganze Schule</span></li>
-      <li><b>Daten in Europa</b><span>Konten und Lernseiten in Frankfurt</span></li>
-    </ul>
+    <span><b>Kein Konto für Lernende</b> · Link oder QR-Code</span>
+    <span><b>Coach mit KI in der Schweiz</b> · Infomaniak</span>
+    <span><b>Schulmodus «KI nur Schweiz»</b> · für die ganze Schule</span>
+    <span><b>Daten in Europa</b> · Frankfurt</span>
     <a class="link arrow" href="/datenschutz">Datenschutz</a>
   </div>
 </section>
 
-<section class="sec navy quote">
-  <div class="wrap">
-    <blockquote>«Die KI baut die Seite. Den Unterricht <span>machst du.</span>»</blockquote>
-    <p>Technik wird erst dann Unterricht, wenn sie didaktisch strukturiert und einbettbar ist. Deshalb bauen alle Seiten aus Lernwege auf Differenzierung, Selbstkontrolle und einem klaren Arbeitsauftrag auf, nicht auf einem Chatfenster. Du prüfst, passt an und setzt ein. Und der Coach fragt nach, statt vorzusagen.</p>
-  </div>
-</section>
-
-<section class="sec voice" id="stimmen">
-  <div class="wrap sec-grid">
+<section class="sec" id="stimmen">
+  <div class="wrap kap">
+    <div><p class="nr">01</p><p class="rl">Haltung</p></div>
     <div>
-      <p class="kicker">Aus dem Unterricht</p>
-      <h2>«Genau so etwas brauche ich!»</h2>
+      <p class="haltung">«Die KI baut die Seite. Den Unterricht <span>machst du.</span>»</p>
+      <div class="cols c2" style="margin-top:2rem">
+        <p style="margin:0;color:#3A4654">Technik wird erst dann Unterricht, wenn sie didaktisch strukturiert und einbettbar ist. Deshalb bauen alle Seiten aus Lernwege auf Differenzierung, Selbstkontrolle und einem klaren Arbeitsauftrag auf, nicht auf einem Chatfenster. Du prüfst, passt an und setzt ein. Und der Coach fragt nach, statt vorzusagen.</p>
+        <figure class="stimme">
+          <p class="tag">Aus dem Unterricht</p>
+          <blockquote>
+            <p>«Genau so etwas brauche ich! Ideal ist, dass es Aufgaben hat für Lernende, die das Voci gelernt haben, aber auch für diejenigen, die es eben nicht gelernt haben. So macht das Spass!»</p>
+          </blockquote>
+          <figcaption>Lehrperson Französisch, Freifachkurs DELF B2 · erstellt mit dem kostenlosen <a class="link" href="#werkzeuge">Prompt-Generator</a></figcaption>
+        </figure>
+      </div>
     </div>
-    <figure>
-      <blockquote>
-        <p>Ich habe soeben in nur fünf Minuten eine Aufgabe zu einer Vociliste im Freifachkurs DELF B2 erstellt. Ideal ist, dass es Aufgaben hat für Lernende, die das Voci gelernt haben («Eigenständig»), aber auch für diejenigen, die es eben nicht gelernt haben («mit Unterstützung»), was in einem Freikurs halt so ist.</p>
-        <p>So macht das Spass! Zudem muss ich so nicht immer gleich ein Word oder PDF abgeben, sondern die Lernenden können einfach online lernen.</p>
-      </blockquote>
-      <figcaption>Lehrperson Französisch, Freifachkurs DELF B2 · erstellt mit dem kostenlosen <a class="link" href="#werkzeuge">Prompt-Generator</a></figcaption>
-    </figure>
   </div>
 </section>
 
-<section class="sec paper" id="werkzeuge">
-  <div class="wrap sec-grid">
-    <div class="sec-head">
-      <p class="kicker">Werkzeuge</p>
+<section class="sec" id="werkzeuge" style="border-top:1px solid var(--line)">
+  <div class="wrap kap">
+    <div><p class="nr">02</p><p class="rl">Werkzeuge</p></div>
+    <div>
       <h2>Kostenlos anfangen, ohne Konto</h2>
-      <p>Die Generatoren bauen den Prompt. Den schickst du mit deinem Material an deinen KI-Chat. Wer es ohne Umweg will, erzeugt die Seite im geschützten Bereich.</p>
+      <p class="intro">Die Generatoren bauen den Prompt. Den schickst du mit deinem Material an deinen KI-Chat. Wer es ohne Umweg will, erzeugt die Seite im geschützten Bereich.</p>
+      <div class="cols c3">
+        <div class="cell"><p class="tag frei">Kostenlos</p><h3>Prompt-Generator</h3><p>Differenzierung mit wählbaren Zugängen, Sozialform, Sprache, Twist und Niveau, dazu Schnellstart-Vorlagen. Prompt kopieren, im eigenen KI-Chat verwenden.</p><a class="link arrow" href="prompt-generator-v2.html">Öffnen</a></div>
+        <div class="cell"><p class="tag frei">Kostenlos</p><h3>Bildprompt-Generator</h3><p>Bilder für Lernaufgaben beschreiben: Lernziel, Motiv, Bildaufbau, Anforderungen. Mit Arbeitsauftrag und Stolperstein-Check.</p><a class="link arrow" href="bild-generator.html">Öffnen</a></div>
+        <div class="cell"><p class="tag zugang">Mit Zugang</p><h3>Direkt erzeugen</h3><p>Material hochladen, Zugänge, Sozialform und Aufgaben wählen, fertige Seite erhalten. Mit Sammlung, Freigabelink, Word- und Moodle-Export, Bildern und dem Coach als Zusatzoption.</p><a class="link arrow" href="/zugang">Zugang lösen</a></div>
+      </div>
     </div>
-    <ul class="rows">
-      <li>
-        <h3 class="t"><a class="btn arrow" href="prompt-generator-v2.html">Prompt-Generator</a><small>Kostenlos</small></h3>
-        <div><p>Differenzierung mit wählbaren Zugängen, Sozialform, Sprache, Twist und Niveau, dazu Schnellstart-Vorlagen. Prompt kopieren, im eigenen KI-Chat verwenden. Erzeugt eine interaktive Lernseite.</p><!--<a class="link arrow" href="prompt-generator-v2.html">Öffnen</a> &nbsp;·&nbsp; <a class="link" href="prompt-generator.html">Basis-Version</a> &nbsp;·&nbsp; <a class="link" href="master-prompt.html">Textvorlage</a>--></div>
-      </li>
-      <li>
-        <h3 class="t"><a class="btn arrow" href="bild-generator.html">Bildprompt-Generator</a><small>Kostenlos</small></h3>
-        <div><p>Bilder für Lernaufgaben beschreiben: Lernziel, Motiv, Bildaufbau, Anforderungen. Mit Arbeitsauftrag und Stolperstein-Check.</p><!--<a class="link arrow" href="bild-generator.html">Öffnen</a>--></div>
-      </li>
-      <li>
-        <h3 class="t"><a class="btn arrow" href="/zugang">Direkt erzeugen</a><small>Mit Zugang</small></h3>
-        <div><p>Material hochladen, Zugänge, Sozialform und Aufgaben wählen, fertige Seite erhalten: Lernseite, Arbeitsblatt, Prüfungsvorbereitung, Lernspiel oder Lernhilfe. Mit Sammlung, Freigabelink, Word- und Moodle-Export, Bildern und dem Coach als Zusatzoption.</p><!--<a class="link arrow" href="/zugang">Zugang &amp; Preise</a>--></div>
-      </li>
-    </ul>
   </div>
 </section>
 
-<section class="sec" id="was-entsteht">
-  <div class="wrap sec-grid">
-    <div class="sec-head">
-      <p class="kicker">Was entsteht</p>
+<section class="sec paper" id="was-entsteht" style="border-top:1px solid var(--line)">
+  <div class="wrap kap">
+    <div><p class="nr">03</p><p class="rl">Was entsteht</p></div>
+    <div>
       <h2>Fünf Seitentypen aus einem Material</h2>
-      <p>Du lädst Skript, Folien oder PDF hoch oder beschreibst das Thema, dann wählst du, was entstehen soll. Jede Seite ist eine einzelne Datei im gleichen ruhigen Design, läuft offline und hat einen ausklappbaren Bereich für die Lehrperson.</p>
+      <p class="intro">Du lädst Skript, Folien oder PDF hoch oder beschreibst das Thema, dann wählst du, was entstehen soll. Jede Seite ist eine einzelne Datei im gleichen ruhigen Design, läuft offline und hat einen ausklappbaren Bereich für die Lehrperson.</p>
+      <dl class="typen">
+        <div><dt>Lernseite<small>Zugänge frei wählbar</small></dt><dd>Eine Kernaufgabe, mehrere Wege: du wählst die Zugänge nach Niveau, Lerntyp oder Berufsfeld, dazu Sozialform und Sprache. Jede Eingabe gibt sofort Rückmeldung, ohne die Lösung zu verraten.</dd></div>
+        <div><dt>Arbeitsblatt<small>Zum Austeilen</small></dt><dd>Dieselben Zugänge wie die Lernseite, aber für Papier: jeder Zugang auf einer eigenen Seite, mit Schreibplatz, Selbstcheck zum Ankreuzen und Lösungsblatt. Zum Drucken oder als Word.</dd></div>
+        <div><dt>Prüfungsvorbereitung<small>Lücken schliessen</small></dt><dd>Aus dem Prüfungsstoff werden Lernziele. Die Lernenden schätzen sich ein, schreiben eine Übungsprüfung mit Timer und Note und schliessen Lücken mit Merkblock, Übung und Lernplan.</dd></div>
+        <div><dt>Lernspiel<small>Vier Levels</small></dt><dd>Erkennen, Erinnern, Anwenden, Meistern: 24 bis 28 Aufgaben aus dem Material mit Punkten, Serie und Leben. Fürs Einzeltraining oder den Wettkampf in Gruppen.</dd></div>
+        <div><dt>Lernhilfe<small>Merkblatt, Karten, Glossar</small></dt><dd>Das Wichtigste auf einer A4-Seite, Lernkarten zum Umdrehen und ein Glossar mit Suche. In vereinfachter Sprache auch als Nachteilsausgleich.</dd></div>
+        <div><dt>Dazu<small>Bilder, Sammlung, Ausgabe</small></dt><dd>Bilder mit Lernauftrag, eine Sammlung zum Teilen mit Schule oder Pool, Freigabe- und Klassenlink ohne Konto für Lernende, Export als Word, SCORM oder direkt in Moodle.</dd></div>
+      </dl>
     </div>
-    <ul class="rows">
-      <li>
-        <h3 class="t">Lernseite<small>Zugänge frei wählbar</small></h3>
-        <div>
-          <p>Eine Kernaufgabe, mehrere Wege: du wählst die Zugänge nach Niveau, Lerntyp oder Berufsfeld, dazu Sozialform und Sprache. Jede Eingabe gibt sofort Rückmeldung, ohne die Lösung zu verraten.</p>
-        </div>
-      </li>
-      <li>
-        <h3 class="t">Arbeitsblatt<small>Zum Austeilen</small></h3>
-        <div>
-          <p>Dieselben Zugänge wie die Lernseite, aber für Papier: jeder Zugang auf einer eigenen Seite, mit Schreibplatz, Selbstcheck zum Ankreuzen und Lösungsblatt. Zum Drucken oder als Word.</p>
-        </div>
-      </li>
-      <li>
-        <h3 class="t">Prüfungsvorbereitung<small>Lernziele, Übungsprüfung, Lücken schliessen</small></h3>
-        <div>
-          <p>Aus dem Prüfungsstoff werden Lernziele. Die Lernenden schätzen sich ein, schreiben eine Übungsprüfung mit Timer und Note und schliessen Lücken mit Merkblock, Übung und Lernplan.</p>
-        </div>
-      </li>
-      <li>
-        <h3 class="t">Lernspiel<small>Vier Levels</small></h3>
-        <div>
-          <p>Erkennen, Erinnern, Anwenden, Meistern: 24 bis 28 Aufgaben aus dem Material mit Punkten, Serie und Leben. Fürs Einzeltraining oder den Wettkampf in Gruppen.</p>
-        </div>
-      </li>
-      <li>
-        <h3 class="t">Lernhilfe<small>Merkblatt, Lernkarten, Glossar</small></h3>
-        <div>
-          <p>Das Wichtigste auf einer A4-Seite, Lernkarten zum Umdrehen und ein Glossar mit Suche. In vereinfachter Sprache auch als Nachteilsausgleich.</p>
-        </div>
-      </li>
-      <li>
-        <h3 class="t">Dazu<small>Bilder, Sammlung, Ausgabe</small></h3>
-        <div>
-          <p><b>Bilder</b> mit Lernauftrag, eine <b>Sammlung</b> zum Teilen mit Schule oder Pool, <b>Freigabe- und Klassenlink</b> ohne Konto für Lernende, Export als <b>Word</b>, <b>SCORM</b> oder direkt in <b>Moodle</b>.</p>
-        </div>
-      </li>
-    </ul>
   </div>
 </section>
 
-<section class="sec paper" id="coach">
-  <div class="wrap sec-grid">
-    <div class="sec-head">
-      <p class="kicker">Zusatzoption</p>
+<section class="sec navy" id="coach">
+  <div class="wrap kap">
+    <div><p class="nr">04</p><p class="rl">Zusatzoption</p></div>
+    <div>
       <h2>Der Coach fragt nach, statt vorzusagen</h2>
-      <p>Lernende, die eine Seite über den Freigabelink öffnen, können einen KI-Coach fragen. Er kennt die Aufgaben und deine Lösungen, hält sie aber zurück.</p>
+      <p class="intro">Lernende, die eine Seite über den Freigabelink öffnen, können einen KI-Coach fragen. Er kennt die Aufgaben und deine Lösungen, hält sie aber zurück.</p>
+      <div class="cols c3">
+        <div class="cell"><h3>Gestufte Hilfe</h3><p class="tag">Regeln, nicht aushebelbar</p><p>Erst eine Verständnisfrage, dann ein Hinweis zur Strategie, dann der kleinste nächste Schritt. Nie das Ergebnis, höchstens drei Sätze, immer mit einer Frage am Schluss. «Sag mir die Lösung» führt zurück zur Aufgabe.</p></div>
+        <div class="cell"><h3>Du bestimmst</h3><p class="tag">Pro Seite schaltbar</p><p>Stil wählbar: streng sokratisch, gestufte Hilfe oder Erklär-Coach für Lernhilfen. Standard ist Infomaniak in der Schweiz. In der Übungsprüfung stumm. Du siehst anonym, zu welchem Teil die meisten Fragen kamen.</p></div>
+        <div class="cell"><h3>Nichts wird gespeichert</h3><p class="tag">Kein Konto für Lernende</p><p>Das Gespräch bleibt im Browser-Tab der Lernenden. Gezählt werden nur Anzahl und Umfang der Nachrichten. Der Coach fragt nie nach Namen. Im Abo mit Lerncoach, CHF 12 im Monat oder CHF 90 im Jahr.</p></div>
+      </div>
+      <a class="btn on-navy" href="/zugang">Zugang mit Coach</a>
     </div>
-    <ul class="rows">
-      <li>
-        <h3 class="t">Gestufte Hilfe<small>Regeln, die nicht aushebelbar sind</small></h3>
-        <div><p>Erst eine Verständnisfrage, dann ein Hinweis zur Strategie, dann der kleinste nächste Schritt. Nie das Ergebnis, höchstens drei Sätze, immer mit einer Frage am Schluss. Richtige Zwischenschritte bestätigt er und fragt nach dem Warum. «Sag mir die Lösung» führt zurück zur Aufgabe.</p></div>
-      </li>
-      <li>
-        <h3 class="t">Du bestimmst<small>Pro Seite ein- und ausschaltbar</small></h3>
-        <div><p>Stil wählbar: streng sokratisch, gestufte Hilfe oder Erklär-Coach für Lernhilfen. KI nach Wahl, Standard ist Infomaniak in der Schweiz. In der Übungsprüfung ist der Coach stumm. Du siehst anonym, zu welchem Teil die meisten Fragen kamen.</p></div>
-      </li>
-      <li>
-        <h3 class="t">Nichts wird gespeichert<small>Kein Konto für Lernende</small></h3>
-        <div><p>Das Gespräch bleibt im Browser-Tab der Lernenden. Gezählt werden nur Anzahl und Umfang der Nachrichten. Der Coach fragt nie nach Namen oder persönlichen Angaben. Enthalten im Abo mit Lerncoach, CHF 12 im Monat oder CHF 90 im Jahr.</p><a class="link arrow" href="/zugang">Zugang mit Coach</a></div>
-      </li>
-    </ul>
   </div>
 </section>
 
 <section class="sec" id="so-funktioniert-es">
-  <div class="wrap">
-    <div class="sec-head center">
-      <p class="kicker">So entsteht eine Seite</p>
+  <div class="wrap kap">
+    <div><p class="nr">05</p><p class="rl">So entsteht eine Seite</p></div>
+    <div>
       <h2>Vier Schritte, keine Vorkenntnisse</h2>
-      <p>Im geschützten Bereich direkt. Wer erst schauen will, baut mit dem kostenlosen Prompt-Generator eine Lernseite im eigenen KI-Chat.</p>
-    </div>
-    <div class="steps">
-      <div><p class="n">01</p><h3>Material geben</h3><p>PDF, Word, Foliensatz oder eine kurze Themenbeschreibung. Mehr braucht es nicht.</p></div>
-      <div><p class="n">02</p><h3>Wählen, was entsteht</h3><p>Lernseite, Prüfungsvorbereitung, Lernspiel oder Lernhilfe. Dazu Fach, Stufe, Sprache und bei Lernseiten die didaktischen Achsen.</p></div>
-      <div><p class="n">03</p><h3>Erzeugen</h3><p>Die KI baut die Seite im Lernwege-Design mit Selbstkontrolle und Lehrpersonen-Bereich. Ein bis acht Minuten, je nach Typ.</p></div>
-      <div><p class="n">04</p><h3>Einsetzen</h3><p>Per Link oder QR-Code teilen, in Moodle legen, als Word drucken oder die Datei weitergeben. Auf Wunsch den Coach dazuschalten.</p></div>
+      <p class="intro">Im geschützten Bereich direkt. Wer erst schauen will, baut mit dem kostenlosen Prompt-Generator eine Lernseite im eigenen KI-Chat.</p>
+      <ol class="cols c4">
+        <li class="cell step"><p class="z">1</p><h3>Material geben</h3><p>PDF, Word, Foliensatz oder eine kurze Themenbeschreibung.</p></li>
+        <li class="cell step"><p class="z">2</p><h3>Wählen, was entsteht</h3><p>Seitentyp, Fach, Stufe, Sprache und bei Lernseiten die didaktischen Achsen.</p></li>
+        <li class="cell step"><p class="z">3</p><h3>Erzeugen</h3><p>Die KI baut die Seite im Lernwege-Design mit Selbstkontrolle und Lehrpersonen-Bereich.</p></li>
+        <li class="cell step"><p class="z">4</p><h3>Einsetzen</h3><p>Per Link oder QR-Code teilen, in Moodle legen, als Word drucken. Auf Wunsch mit Coach.</p></li>
+      </ol>
     </div>
   </div>
-</section>
-
-<section class="sec paper" id="zu-den-lernenden">
-  <div class="wrap">
-    <div class="sec-head center">
-      <p class="kicker">So kommen die Seiten zu den Lernenden</p>
+  <div class="wrap kap" id="zu-den-lernenden">
+    <div><p class="nr">06</p><p class="rl">Zu den Lernenden</p></div>
+    <div>
       <h2>Kein Konto, keine Kosten für Lernende</h2>
-      <p>Das Abo gehört der Lehrperson. Lernende öffnen die Seiten im Browser, auf dem Handy oder am Schul-PC, ohne Anmeldung.</p>
-    </div>
-    <div class="steps three">
-      <div><p class="n">01</p><h3>Freigeben</h3><p>In deiner Sammlung bei einer Seite auf «Freigeben» klicken. Du erhältst einen Link und einen QR-Code.</p></div>
-      <div><p class="n">02</p><h3>Weitergeben</h3><p>Link in Moodle, Teams oder per Mail verschicken, QR-Code an die Wand projizieren oder aufs Arbeitsblatt drucken.</p></div>
-      <div><p class="n">03</p><h3>Klassenlink</h3><p>Für eine ganze Klasse eine Adresse anlegen, die alle freigegebenen Seiten zeigt. Jederzeit erweitern oder zurückziehen, Lernende müssen nichts merken.</p></div>
+      <p class="intro">Das Abo gehört der Lehrperson. Lernende öffnen die Seiten im Browser, auf dem Handy oder am Schul-PC, ohne Anmeldung.</p>
+      <ol class="cols c3">
+        <li class="cell step"><h3>Freigeben</h3><p>In deiner Sammlung bei einer Seite auf «Freigeben» klicken. Du erhältst einen Link und einen QR-Code.</p></li>
+        <li class="cell step"><h3>Weitergeben</h3><p>Link in Moodle, Teams oder per Mail verschicken, QR-Code an die Wand projizieren oder aufs Arbeitsblatt drucken.</p></li>
+        <li class="cell step"><h3>Klassenlink</h3><p>Eine Adresse für die ganze Klasse mit allen freigegebenen Seiten. Jederzeit erweitern oder zurückziehen.</p></li>
+      </ol>
     </div>
   </div>
 </section>
 
-<section class="sec" id="beispiele">
-  <div class="wrap">
-    <div class="sec-head" style="margin-bottom:2rem">
-      <p class="kicker">Beispiele</p>
-      <h2>Aus sechs Fachbereichen</h2>
-      <p>Lernseiten, die mit Lernwege und eigenem Material entstanden sind. Öffnen, ausprobieren, als Vorlage für das eigene Fach nehmen.</p>
-    </div>
+<section class="sec paper" id="beispiele" style="border-top:1px solid var(--line)">
+  <div class="wrap kap">
+    <div><p class="nr">07</p><p class="rl">Beispiele</p></div>
+    <div>
+      <div class="sec-titel"><h2>Aus sechs Fachbereichen</h2><a class="link arrow" href="lernseiten-beispiele.html">Alle 14 Lernseiten</a></div>
     <div class="examples">
       <a class="ex" href="statistik-lagemasse.html"><img class="shot" src="img/beispiele/statistik-lagemasse.jpg" alt="Lernseite Mittelwert, Median und Modus" loading="lazy" width="960" height="600"><p class="k">Mathematik · Berufsmaturität</p><h3 class="t">Mittelwert, Median und Modus</h3><p>Lagemasse berechnen und beurteilen, welches Mass die Daten am ehrlichsten beschreibt.</p></a>
       <a class="ex" href="franzoesisch-voci-game.html"><img class="shot" src="img/beispiele/franzoesisch-voci-game.jpg" alt="Lernseite Voci-Mission Französisch" loading="lazy" width="960" height="600"><p class="k">Französisch · Spiel</p><h3 class="t">Voci-Mission</h3><p>Vokabeltraining in vier Levels: erkennen, erinnern, schreiben, anwenden. Mit Punkten und Serie.</p></a>
@@ -368,56 +381,54 @@
       <a class="ex" href="it-security-malware.html"><img class="shot" src="img/beispiele/it-security-malware.jpg" alt="Lernseite Malware und Sicherheit" loading="lazy" width="960" height="600"><p class="k">IT-Sicherheit</p><h3 class="t">Malware und Sicherheit</h3><p>Malware-Arten zuordnen, Szenarien einschätzen. Vertiefung: eine Phishing-Mail entlarven.</p></a>
       <a class="ex" href="ki-geschichte.html"><img class="shot" src="img/beispiele/ki-geschichte.jpg" alt="Lernseite Geschichte der KI" loading="lazy" width="960" height="600"><p class="k">Künstliche Intelligenz</p><h3 class="t">Geschichte der KI</h3><p>Meilensteine einordnen. Vertiefung: nach welchem Prinzip ein System arbeitet.</p></a>
     </div>
-    <div class="more-links">
-      <a class="link arrow" href="lernseiten-beispiele.html">Alle 14 Lernseiten</a>
-      <a class="link arrow" href="bild-beispiele.html">6 Bilder für Lernaufgaben</a>
     </div>
-
-    <div class="sec-head" style="margin-top:4rem">
-      <p class="kicker">Bilder für Lernaufgaben</p>
-      <h2>Nicht nur schön, sondern gebaut für eine Aufgabe</h2>
-      <p>KI-Bilder mit Lernziel, Prompt und Arbeitsauftrag. Alle fiktiv und als solche gekennzeichnet.</p>
-    </div>
+  </div>
+  <div class="wrap kap">
+    <div><p class="nr">08</p><p class="rl">Bilder</p></div>
+    <div>
+      <div class="sec-titel"><h2>Nicht nur schön, sondern gebaut für eine Aufgabe</h2><a class="link arrow" href="bild-beispiele.html">6 Bilder für Lernaufgaben</a></div>
+      <p class="intro" style="margin-top:-1rem">KI-Bilder mit Lernziel, Prompt und Arbeitsauftrag. Alle fiktiv und als solche gekennzeichnet.</p>
     <div class="pics">
       <a href="bild-beispiele.html#backstube"><img src="bilder/klein/backstube.jpg" alt="Backstube mit drei Arbeitsschritten" loading="lazy"><p class="t">Backstube</p><span>Beschreiben: Beobachtung von Vermutung trennen</span></a>
       <a href="bild-beispiele.html#pflege"><img src="bilder/klein/pflege-blutdruck.jpg" alt="Blutdruckmessung in der Pflege" loading="lazy"><p class="t">Blutdruckmessung</p><span>Prüfen: Pflegehandlung und Hygiene beurteilen</span></a>
       <a href="bild-beispiele.html#wasserschaden"><img src="bilder/klein/wasserschaden-schulzimmer.jpg" alt="Chat-Nachricht mit Bild eines Wasserschadens" loading="lazy"><p class="t">Chat-Nachricht prüfen</p><span>Kritisch prüfen: Behauptung, Quelle, Kontext</span></a>
     </div>
-  </div>
-</section>
-
-
-
-<section class="sec price" id="preise">
-  <div class="wrap">
-    <div>
-      <p class="kicker">Zugang</p>
-      <p class="big">CHF 8 im Monat oder CHF 60 im Jahr. Mit Coach CHF 12 oder CHF 90.</p>
-      <p class="small-note" style="margin:-.4rem 0 .9rem">Einführungspreise, gültig für Bestellungen bis 31. Januar 2027. Inklusive Mehrwertsteuer.</p>
-      <ul>
-        <li><b>Das Abo gilt für eine Lehrperson.</b> Lernende brauchen kein Konto und zahlen nichts, sie öffnen die Seiten über den Freigabelink oder den Klassenlink</li>
-        <li>Pro Monat 10 Seiten mit Claude, 10 mit ChatGPT und 30 mit Infomaniak, alle fünf Typen</li>
-        <li>Eigene Sammlung, Freigabelink mit QR-Code, gemeinsamer Pool</li>
-        <li>Word-Arbeitsblatt, SCORM-Paket, Moodle-Anbindung</li>
-        <li>Jederzeit auf das Ende der Laufzeit kündbar. Zahlung über Payrexx, Schweiz</li>
-        <li>Abo mit Lerncoach: bis 1000 Coach-Nachrichten pro Monat für deine Lernenden</li>
-      </ul>
-      <div class="cta" style="display:flex;gap:.7rem;flex-wrap:wrap"><a class="btn terra arrow" href="/zugang">Zugang lösen</a><a class="btn ghost" href="/login">Anmelden</a></div>
-    </div>
-    <div class="side">
-      <h3>Für Schulen und Teams</h3>
-      <p class="muted" style="margin:.3rem 0 .8rem">Zugänge für alle Lehrpersonen einer Institution auf Rechnung. Anmeldung mit dem Microsoft-365-Schulkonto, Teilen nur innerhalb der eigenen Schule.</p>
-      <a class="link arrow" href="mailto:info@edutecsol.ch">Angebot anfragen</a>
     </div>
   </div>
 </section>
 
-<section class="sec faq" id="fragen">
-  <div class="wrap sec-grid">
-    <div>
-      <p class="kicker">Häufige Fragen</p>
-      <h2>Was Schulen wissen wollen</h2>
+<section class="sec" id="preise" style="border-top:1px solid var(--line)">
+  <div class="wrap kap">
+    <div><p class="nr">09</p><p class="rl">Zugang</p></div>
+    <div class="cols c2">
+      <div class="preis">
+        <p class="gross">CHF 8 <span>/ Monat</span></p>
+        <p style="margin:.3rem 0 0;color:var(--ink-soft);font-size:.95rem">oder CHF 60 im Jahr · mit Coach CHF 12 oder CHF 90</p>
+        <ul>
+          <li><b>Das Abo gilt für eine Lehrperson.</b> Lernende brauchen kein Konto und zahlen nichts.</li>
+          <li>Pro Monat 10 Seiten mit Claude, 10 mit ChatGPT und 30 mit Infomaniak, alle fünf Typen</li>
+          <li>Eigene Sammlung, Freigabelink mit QR-Code, gemeinsamer Pool</li>
+          <li>Word-Arbeitsblatt, SCORM-Paket, Moodle-Anbindung</li>
+          <li>Abo mit Lerncoach: bis 1000 Coach-Nachrichten pro Monat</li>
+          <li>Jederzeit auf das Ende der Laufzeit kündbar. Zahlung über Payrexx, Schweiz</li>
+        </ul>
+        <div class="knopf"><a class="btn terra arrow" href="/zugang">Zugang lösen</a><a class="btn ghost" href="/login">Anmelden</a></div>
+        <p class="small-note" style="margin:1rem 0 0">Einführungspreise, gültig für Bestellungen bis 31. Januar 2027. Inklusive Mehrwertsteuer.</p>
+      </div>
+      <div class="schule">
+        <h3>Für Schulen und Teams</h3>
+        <p>Zugänge für alle Lehrpersonen einer Institution auf Rechnung. Anmeldung mit dem Microsoft-365-Schulkonto, Teilen nur innerhalb der eigenen Schule.</p>
+        <a class="btn ghost" href="mailto:info@edutecsol.ch">Angebot anfragen</a>
+      </div>
     </div>
+  </div>
+</section>
+
+<section class="sec paper faq" id="fragen" style="border-top:1px solid var(--line)">
+  <div class="wrap kap">
+    <div><p class="nr">10</p><p class="rl">Fragen</p></div>
+    <div>
+      <h2 style="margin-bottom:1.5rem">Was Schulen wissen wollen</h2>
     <div class="faq-list">
       <details>
         <summary>Kann die ganze Schule einen Zugang lösen?</summary>
@@ -443,6 +454,7 @@
         <summary>Wie kündige ich, und was bleibt danach?</summary>
         <p>Im geschützten Bereich unter «Abo kündigen» oder per Mail, jederzeit auf das Ende der bezahlten Laufzeit. Erzeugte Lernseiten darfst du auch nach dem Abo unbegrenzt im Unterricht einsetzen. Lade sie vorher herunter, danach ist keine Anmeldung mehr möglich.</p>
       </details>
+    </div>
     </div>
   </div>
 </section>
