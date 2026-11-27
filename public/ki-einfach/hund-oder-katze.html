@@ -1,0 +1,514 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<title>Hund oder Katze?</title>
+<style>
+/* Layout: Kopf mit Auftrag, Werkbank (Merkmalskarte links, Neuron + Steuerung rechts), darunter Lernablauf, Tiertest und «echte Fotos» */
+:root {
+  --bg: #F1F6F9;
+  --panel: #FFFFFF;
+  --fg: #1E3246;
+  --muted: #5A6470;
+  --line: #D3DEE6;
+  --navy: #1E3246;
+  --cat: #1F6FA8;
+  --dog: #B84816;
+  --err: #C0392B;
+  --good: #2E7D4F;
+  --grid: #E3EBF1;
+  --chip: #E6EEF4;
+  --font: Arial, "Helvetica Neue", Helvetica, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111A23; --panel: #17232F; --fg: #E4ECF2; --muted: #9AA8B5; --line: #2A3A49;
+    --navy: #CFE0EE; --cat: #5DB0EE; --dog: #F08A54; --err: #FF7B6B; --good: #6CCB93;
+    --grid: #22313F; --chip: #22313F; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111A23; --panel: #17232F; --fg: #E4ECF2; --muted: #9AA8B5; --line: #2A3A49;
+  --navy: #CFE0EE; --cat: #5DB0EE; --dog: #F08A54; --err: #FF7B6B; --good: #6CCB93;
+  --grid: #22313F; --chip: #22313F; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 24px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 20px; }
+header h1 { font-size: 28px; margin: 0 0 6px; text-wrap: balance; color: var(--navy); }
+header p { margin: 0; max-width: 72ch; color: var(--muted); }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--dog); font-weight: bold; margin-bottom: 6px; }
+.bench, .lower { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 20px; }
+.lower { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+@media (max-width: 860px) { .bench, .lower { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.panel h2 { font-size: 15px; margin: 0 0 10px; color: var(--navy); }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+canvas { display: block; width: 100%; touch-action: manipulation; }
+#chart { aspect-ratio: 16 / 11; cursor: crosshair; }
+#loss { aspect-ratio: 16 / 6; }
+#neuron { aspect-ratio: 16 / 8; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); margin-top: 8px; align-items: center; }
+.sw { display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--c); margin-right: 6px; vertical-align: -2px; }
+.sw.ring { background: transparent; border: 2.5px solid var(--err); }
+.side { display: grid; gap: 16px; align-content: start; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.stat { background: var(--chip); border-radius: 8px; padding: 8px 10px; }
+.stat b { display: block; font-size: 19px; font-variant-numeric: tabular-nums; }
+.stat small { font-size: 11.5px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button { font-family: var(--font); font-size: 14px; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--fg); cursor: pointer; }
+button:hover { border-color: var(--cat); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--cat); outline-offset: 2px; }
+button.primary { background: var(--navy); color: var(--bg); border-color: var(--navy); font-weight: bold; min-width: 120px; }
+button.on { border-color: var(--dog); box-shadow: inset 0 0 0 1px var(--dog); }
+label { font-size: 13px; color: var(--muted); }
+input[type=range] { width: 100%; accent-color: var(--cat); }
+.val { font-weight: bold; color: var(--fg); font-variant-numeric: tabular-nums; }
+.note { font-size: 13px; min-height: 1.5em; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.steps li { padding: 8px 10px; border-radius: 8px; border: 1px solid transparent; font-size: 14px; display: grid; grid-template-columns: 24px 1fr; gap: 6px; }
+.steps li .n { width: 22px; height: 22px; border-radius: 50%; background: var(--chip); display: grid; place-items: center; font-size: 12px; font-weight: bold; }
+.steps li.active { border-color: var(--cat); background: var(--chip); }
+.steps li.active .n { background: var(--cat); color: var(--panel); }
+.steps li small { display: block; color: var(--muted); font-size: 12.5px; }
+.explain { margin-top: 10px; font-size: 14px; min-height: 3em; padding: 10px; border-radius: 8px; background: var(--chip); }
+.exp { display: grid; gap: 8px; }
+.exp button { text-align: left; display: grid; gap: 2px; }
+.exp button small { color: var(--muted); font-size: 12.5px; }
+.animals { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.animals button { font-size: 13px; padding: 7px 8px; text-align: left; }
+.animals button small { display: block; color: var(--muted); font-size: 11.5px; }
+.verdict { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--chip); font-size: 14px; }
+.bar { height: 14px; border-radius: 7px; background: var(--cat); overflow: hidden; margin-top: 6px; }
+.bar i { display: block; height: 100%; background: var(--dog); margin-left: auto; transition: width .15s; }
+.barlbl { display: flex; justify-content: space-between; font-size: 12px; color: var(--muted); margin-top: 3px; font-variant-numeric: tabular-nums; }
+.seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.seg button { border: 0; border-radius: 0; padding: 6px 12px; }
+.seg button.on { box-shadow: none; background: var(--chip); font-weight: bold; }
+.flow { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+@media (max-width: 700px) { .flow { grid-template-columns: minmax(0, 1fr); } }
+.flow div { background: var(--chip); border-radius: 8px; padding: 10px; font-size: 13px; }
+.flow b { display: block; font-size: 14px; margin-bottom: 2px; color: var(--navy); }
+.done { color: var(--good); font-weight: bold; }
+footer { font-size: 12.5px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Simulation · Wie erkennt eine KI etwas?</div>
+    <h1>Hund oder Katze? Ein Neuron lernt zu unterscheiden</h1>
+    <p>Jedes Tier ist durch zwei Merkmale beschrieben: <b>Gewicht</b> und <b>Länge der Schnauze</b>. Das Neuron weiss nicht, was ein Hund ist. Es sucht aus den Beispielen eine Grenze, die Katzen und Hunde möglichst gut trennt. Drücke <b>Start</b> und schau zu, wie sich die Grenze einpendelt.</p>
+  </header>
+
+  <section class="bench">
+    <div class="panel">
+      <h2>Merkmalskarte: jedes Symbol ist ein Tier aus den Trainingsdaten</h2>
+      <canvas id="chart" aria-label="Karte mit Katzen und Hunden nach Gewicht und Schnauzenlänge, eingefärbt nach der Entscheidung des Neurons"></canvas>
+      <div class="legend">
+        <span><span class="sw" style="--c: var(--cat)"></span>Katze (spitze Ohren)</span>
+        <span><span class="sw" style="--c: var(--dog)"></span>Hund (Schlappohren)</span>
+        <span><span class="sw ring"></span>falsch erkannt</span>
+        <span>Fläche = was das Neuron dort sagen würde</span>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <span class="hint" style="margin:0">Klick ins Bild fügt hinzu:</span>
+        <span class="seg"><button id="addCat" class="on">Katze</button><button id="addDog">Hund</button></span>
+        <span class="hint" style="margin:0">Klick auf ein Tier löscht es.</span>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="panel">
+        <h2>Das Neuron</h2>
+        <canvas id="neuron" aria-hidden="true"></canvas>
+        <div class="stats">
+          <div class="stat"><small>Durchgang</small><b id="sEpoch">0</b></div>
+          <div class="stat"><small>Fehler</small><b id="sLoss">0</b></div>
+          <div class="stat"><small>Richtig</small><b id="sAcc">0</b></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h2>Steuerung</h2>
+        <div class="row">
+          <button class="primary" id="btnRun">Start</button>
+          <button id="btnStep">Schritt für Schritt</button>
+          <button id="btnReset">Neu beginnen</button>
+        </div>
+        <div style="margin-top:14px">
+          <label for="lr">Lernrate: <span class="val" id="lrVal">0.05</span></label>
+          <input type="range" id="lr" min="-3.5" max="1.3" step="0.01" value="-1.3">
+          <div class="row" style="margin-top:4px">
+            <button data-lr="0.001">0.001</button>
+            <button data-lr="0.05">0.05</button>
+            <button data-lr="1">1</button>
+            <button data-lr="15">15</button>
+          </div>
+          <div class="note" id="lrNote"></div>
+        </div>
+        <div style="margin-top:8px">
+          <label for="speed">Tempo: <span class="val" id="speedVal">4</span> Durchgänge pro Bild</label>
+          <input type="range" id="speed" min="1" max="40" step="1" value="4">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lower">
+    <div class="panel">
+      <h2>Was passiert bei einem Durchgang?</h2>
+      <ol class="steps" id="steps">
+        <li data-p="0"><span class="n">1</span><span>Vorhersagen<small>Für jedes Tier: Wie sicher ist das Neuron, dass es ein Hund ist (0–100 %)?</small></span></li>
+        <li data-p="1"><span class="n">2</span><span>Fehler messen<small>Sichere falsche Antworten kosten viel, sichere richtige fast nichts.</small></span></li>
+        <li data-p="2"><span class="n">3</span><span>Zurückrechnen<small>Wie müssen die Gewichte sich ändern, damit der Fehler kleiner wird?</small></span></li>
+        <li data-p="3"><span class="n">4</span><span>Anpassen<small>Kleiner Schritt in diese Richtung: Die Grenze dreht und verschiebt sich.</small></span></li>
+      </ol>
+      <div class="explain" id="explain">Mit «Schritt für Schritt» siehst du jede Phase einzeln.</div>
+      <h2 style="margin-top:16px">Lernkurve</h2>
+      <canvas id="loss" aria-label="Verlauf des Fehlers"></canvas>
+      <p class="hint">Je tiefer die Linie, desto besser trennt das Neuron die Trainingstiere.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Teste ein neues Tier</h2>
+      <div class="animals" id="animals">
+        <button data-a="Schäferhund,32,11,Hund"><b>Schäferhund</b><small>32 kg · 11 cm</small></button>
+        <button data-a="Hauskatze,4.5,3,Katze"><b>Hauskatze</b><small>4.5 kg · 3 cm</small></button>
+        <button data-a="Maine Coon,8,3.5,Katze"><b>Maine Coon</b><small>8 kg · 3.5 cm</small></button>
+        <button data-a="Mops,8,2,Hund"><b>Mops</b><small>8 kg · 2 cm</small></button>
+        <button data-a="Chihuahua,2.5,3,Hund"><b>Chihuahua</b><small>2.5 kg · 3 cm</small></button>
+        <button data-a="Fuchs,7,9,weder noch"><b>Fuchs</b><small>7 kg · 9 cm</small></button>
+      </div>
+      <div style="margin-top:10px">
+        <label for="tKg">Gewicht: <span class="val" id="tKgV">6</span> kg</label>
+        <input type="range" id="tKg" min="1" max="45" step="0.5" value="6">
+        <label for="tCm">Schnauze: <span class="val" id="tCmV">4</span> cm</label>
+        <input type="range" id="tCm" min="0.5" max="14" step="0.5" value="4">
+      </div>
+      <div class="verdict" id="verdict"></div>
+
+      <h2 style="margin-top:16px">Experimente</h2>
+      <div class="exp">
+        <button data-exp="orig"><b>Alle Trainingsdaten</b><small>20 Katzen, 20 Hunde, auch kleine Hunde</small></button>
+        <button data-exp="big"><b>Nur grosse Hunde im Training</b><small>Was passiert danach mit dem Chihuahua?</small></button>
+        <button data-exp="wrong"><b>Falsch beschriftet</b><small>6 Tiere tragen das falsche Etikett</small></button>
+        <button data-exp="few"><b>Nur 4 Beispiele</b><small>2 Katzen, 2 Hunde</small></button>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel">
+    <h2>Und bei echten Fotos?</h2>
+    <p style="margin:0; max-width:80ch">Hier haben wir die Merkmale vorgegeben. Eine Bilderkennung bekommt nur die Pixel eines Fotos und findet die Merkmale selbst, mit Millionen von Neuronen in vielen Schichten. Das Prinzip bleibt gleich: vorhersagen, Fehler messen, zurückrechnen, anpassen.</p>
+    <div class="flow">
+      <div><b>Pixel</b>Ein Foto mit 224 × 224 Bildpunkten = 150 528 Zahlen</div>
+      <div><b>Schicht 1</b>erkennt Kanten und Helligkeitswechsel</div>
+      <div><b>Schicht 2–5</b>erkennt Formen: Bögen, Spitzen, Fellmuster</div>
+      <div><b>Tiefe Schichten</b>erkennen Teile: Ohren, Augen, Schnauze</div>
+      <div><b>Ausgabe</b>«92 % Hund» wie bei unserem Neuron</div>
+    </div>
+    <h2 style="margin-top:16px">Fragen zum Nachdenken</h2>
+    <ol class="hint" style="padding-left:18px; margin:0; display:grid; gap:4px">
+      <li>Warum erkennt das Neuron den Mops oft als Katze? Welches Merkmal fehlt?</li>
+      <li>Teste den Chihuahua einmal mit allen Daten und einmal nach «Nur grosse Hunde im Training». Wie sicher ist das Neuron jeweils? Was bedeutet das für KI, die mit einseitigen Daten trainiert wurde?</li>
+      <li>Die Maine Coon ist eine grosse Katze. Warum hat das Neuron mit ihr Mühe?</li>
+      <li>Der Fuchs ist weder Hund noch Katze. Was antwortet das Neuron? Warum kann es nicht «weiss nicht» sagen?</li>
+      <li>Welches dritte Merkmal würdest du hinzufügen, damit das Neuron besser wird?</li>
+    </ol>
+  </section>
+
+  <footer>EDUTECSOL Academy® · Simulation zum Notebook «Wie lernt eine KI?». Die Tierwerte sind vereinfachte Beispieldaten. Das Neuron nutzt logistische Regression (Sigmoid, Kreuzentropie, Adam-Optimierer), wie man sie in PyTorch mit nn.Linear und nn.BCEWithLogitsLoss baut.</footer>
+</div>
+
+<script>
+(function () {
+  // ---------- Daten ----------
+  let seed = 7;
+  const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+  const gauss = () => { let u = 0, v = 0; while (!u) u = rnd(); v = rnd(); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); };
+  const r1 = x => Math.round(x * 10) / 10;
+  function makeData() {
+    seed = 7; const d = [];
+    for (let i = 0; i < 20; i++) d.push([r1(Math.min(9, Math.max(2.5, 4.6 + gauss() * 1.3))), r1(Math.min(4.5, Math.max(1.8, 3 + gauss() * 0.55))), 0]);
+    const small = [[2.5, 3.4], [3.2, 3.8], [6, 2.2], [7.5, 2.4], [5.5, 4.6]]; // Chihuahua, Zwergspitz, Mops, Mops, Dackel
+    for (const s of small) d.push([s[0], s[1], 1]);
+    for (let i = 0; i < 15; i++) d.push([r1(Math.min(42, Math.max(10, 24 + gauss() * 8))), r1(Math.min(13, Math.max(5, 8.5 + gauss() * 1.8))), 1]);
+    return d;
+  }
+  const ORIG = makeData();
+  let data = ORIG.map(p => p.slice());
+  // Merkmale skalieren (wie Normalisieren in PyTorch)
+  const u = (kg, cm) => [(kg - 15) / 10, (cm - 6) / 3];
+
+  // ---------- Modell ----------
+  let W, m, v, t, epoch, hist, marks, running = false, phase = -1, lastGrad = [0, 0, 0], runStart = 0;
+  let lr = 0.05, speed = 4, addLabel = 0, test = { kg: 6, cm: 4, name: "" };
+  const sig = z => 1 / (1 + Math.exp(-z));
+  const prob = (kg, cm) => { const [a, c] = u(kg, cm); return sig(W[0] * a + W[1] * c + W[2]); };
+  function reset() {
+    W = [rnd() * 2 - 1, rnd() * 2 - 1, rnd() * 0.6 - 0.3]; m = [0, 0, 0]; v = [0, 0, 0]; t = 0; epoch = 0; hist = [loss()]; marks = []; phase = -1;
+    setPhase(-1, "Neues Neuron mit zufälligen Gewichten. Die Grenze liegt irgendwo, es rät.");
+    render();
+  }
+  function loss() {
+    if (!data.length) return 0; let s = 0;
+    for (const [kg, cm, y] of data) { const p = Math.min(1 - 1e-9, Math.max(1e-9, prob(kg, cm))); s -= y * Math.log(p) + (1 - y) * Math.log(1 - p); }
+    return s / data.length;
+  }
+  function grad() {
+    const n = data.length || 1, g = [0, 0, 0];
+    for (const [kg, cm, y] of data) { const [a, c] = u(kg, cm), e = prob(kg, cm) - y; g[0] += e * a / n; g[1] += e * c / n; g[2] += e / n; }
+    return g;
+  }
+  function adam(g) {
+    t++; for (let i = 0; i < 3; i++) {
+      m[i] = 0.9 * m[i] + 0.1 * g[i]; v[i] = 0.999 * v[i] + 0.001 * g[i] * g[i];
+      W[i] -= lr * (m[i] / (1 - Math.pow(0.9, t))) / (Math.sqrt(v[i] / (1 - Math.pow(0.999, t))) + 1e-8);
+    }
+  }
+  const correct = () => data.filter(([kg, cm, y]) => (prob(kg, cm) >= 0.5 ? 1 : 0) === y).length;
+  function trainStep() {
+    const g = grad(); lastGrad = g; adam(g); epoch++; hist.push(loss());
+    if (hist.length > 6000) { hist = hist.filter((_, i) => i % 2 === 0); marks = marks.map(k => Math.floor(k / 2)); }
+    if ((Math.hypot(...g) < 4e-4 && epoch - runStart > 50) || epoch - runStart >= 3000) {
+      stop();
+      setPhase(-1, "<span class='done'>Fertig gelernt.</span> " + correct() + " von " + data.length + " Trainingstieren werden richtig erkannt. Teste jetzt rechts ein neues Tier.");
+    }
+  }
+
+  // ---------- Ablauf ----------
+  const $ = id => document.getElementById(id);
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const pct = p => Math.round(p * 100) + " %";
+  function setPhase(p, text) {
+    phase = p;
+    document.querySelectorAll("#steps li").forEach(li => li.classList.toggle("active", +li.dataset.p === p));
+    if (text) $("explain").innerHTML = text;
+  }
+  function stepPhase() {
+    if (running) stop();
+    if (!data.length) { $("explain").textContent = "Keine Trainingstiere vorhanden. Wähle ein Experiment oder klicke ins Bild."; return; }
+    const next = (phase + 1) % 4;
+    if (next === 0) {
+      const [kg, cm, y] = data[data.length - 1];
+      setPhase(0, "Das Neuron rechnet für jedes Tier eine Zahl aus Gewicht × w₁ + Schnauze × w₂ + b und macht daraus eine Wahrscheinlichkeit. Beispiel: " + (y ? "Hund" : "Katze") + " mit " + kg + " kg und " + cm + " cm → <b>" + pct(prob(kg, cm)) + " Hund</b>.");
+    } else if (next === 1) {
+      const wrong = data.length - correct();
+      setPhase(1, "Rot umkreist: " + wrong + " Tier" + (wrong === 1 ? " ist" : "e sind") + " auf der falschen Seite der Grenze. Fehlerwert: <b>" + loss().toFixed(3) + "</b>. Wer sich sicher irrt, zählt besonders stark.");
+    } else if (next === 2) {
+      const g = grad(); lastGrad = g;
+      const d = (x, n) => n + (x > 0 ? " ▼" : " ▲");
+      setPhase(2, "Zurückrechnen (<code>backward()</code>): " + d(g[0], "w₁ (Gewicht)") + ", " + d(g[1], "w₂ (Schnauze)") + ", " + d(g[2], "b") + ". So kippt die Grenze in Richtung der falsch erkannten Tiere.");
+    } else {
+      const before = correct(); adam(grad()); epoch++; hist.push(loss());
+      setPhase(3, "Anpassen (<code>step()</code>): Die Grenze hat sich ein Stück bewegt. Richtig erkannt: " + before + " → <b>" + correct() + "</b> von " + data.length + ". Nochmals klicken für den nächsten Durchgang.");
+    }
+    render();
+  }
+  function loop() { if (!running) return; for (let i = 0; i < speed && running; i++) trainStep(); render(); requestAnimationFrame(loop); }
+  function start() {
+    if (!data.length) { $("explain").textContent = "Keine Trainingstiere vorhanden. Wähle ein Experiment oder klicke ins Bild."; return; }
+    running = true; runStart = epoch; $("btnRun").textContent = "Pause";
+    setPhase(-1, "Das Neuron wiederholt die vier Schritte. Beobachte, wie die Grenze zwischen blauer und oranger Fläche sich dreht, bis möglichst viele Tiere auf der richtigen Seite liegen.");
+    requestAnimationFrame(loop);
+  }
+  function stop() { running = false; $("btnRun").textContent = "Start"; }
+
+  // ---------- Zeichnen ----------
+  const KG0 = 0, KG1 = 45, CM0 = 0, CM1 = 14;
+  function setup(cv) {
+    const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    const Wd = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
+    if (cv.width !== Wd * d || cv.height !== H * d) { cv.width = Wd * d; cv.height = H * d; }
+    const c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, Wd, H);
+    return { c, W: Wd, H };
+  }
+  function rgb(hex) { const h = hex.replace("#", ""); return [0, 2, 4].map(i => parseInt(h.substr(i, 2), 16)); }
+  let geom = null;
+  function animal(c, x, y, isDog, col, ring) {
+    const bg = css("--panel");
+    c.fillStyle = col; c.strokeStyle = bg; c.lineWidth = 1.5;
+    if (isDog) {
+      c.beginPath(); c.ellipse(x - 6.5, y + 1, 3, 6, 0.35, 0, 7); c.fill(); c.stroke();
+      c.beginPath(); c.ellipse(x + 6.5, y + 1, 3, 6, -0.35, 0, 7); c.fill(); c.stroke();
+    } else {
+      c.beginPath(); c.moveTo(x - 6.5, y - 2); c.lineTo(x - 5, y - 11); c.lineTo(x - 1, y - 5); c.closePath(); c.fill(); c.stroke();
+      c.beginPath(); c.moveTo(x + 6.5, y - 2); c.lineTo(x + 5, y - 11); c.lineTo(x + 1, y - 5); c.closePath(); c.fill(); c.stroke();
+    }
+    c.beginPath(); c.arc(x, y, 6.5, 0, 7); c.fill(); c.stroke();
+    if (ring) { c.strokeStyle = css("--err"); c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, 11.5, 0, 7); c.stroke(); }
+  }
+  function drawChart() {
+    const { c, W: Wd, H } = setup($("chart"));
+    const L = 48, R = 10, T = 14, B = 36;
+    const sx = kg => L + (kg - KG0) / (KG1 - KG0) * (Wd - L - R);
+    const sy = cm => T + (1 - (cm - CM0) / (CM1 - CM0)) * (H - T - B);
+    const ix = px => KG0 + (px - L) / (Wd - L - R) * (KG1 - KG0);
+    const iy = py => CM0 + (1 - (py - T) / (H - T - B)) * (CM1 - CM0);
+    geom = { sx, sy, ix, iy, L, R, T, B, W: Wd, H };
+    // Entscheidungsfläche
+    const cc = rgb(css("--cat")), dc = rgb(css("--dog")), cell = 6;
+    for (let px = L; px < Wd - R; px += cell) for (let py = T; py < H - B; py += cell) {
+      const p = prob(ix(px + cell / 2), iy(py + cell / 2)), a = 0.08 + Math.abs(p - 0.5) * 0.36;
+      const col = p >= 0.5 ? dc : cc;
+      c.fillStyle = "rgba(" + col[0] + "," + col[1] + "," + col[2] + "," + a.toFixed(3) + ")";
+      c.fillRect(px, py, cell + 0.5, cell + 0.5);
+    }
+    // Raster + Beschriftung
+    c.font = "12px Arial"; c.strokeStyle = css("--grid"); c.fillStyle = css("--muted"); c.lineWidth = 1;
+    c.textAlign = "center"; c.textBaseline = "top";
+    for (let kg = 0; kg <= 45; kg += 5) { c.globalAlpha = .6; c.beginPath(); c.moveTo(sx(kg), T); c.lineTo(sx(kg), H - B); c.stroke(); c.globalAlpha = 1; c.fillText(kg + "", sx(kg), H - B + 5); }
+    c.fillText("Gewicht in kg", (L + Wd - R) / 2, H - 15);
+    c.textAlign = "right"; c.textBaseline = "middle";
+    for (let cm = 0; cm <= 14; cm += 2) { c.globalAlpha = .6; c.beginPath(); c.moveTo(L, sy(cm)); c.lineTo(Wd - R, sy(cm)); c.stroke(); c.globalAlpha = 1; c.fillText(cm + "", L - 6, sy(cm)); }
+    c.save(); c.translate(12, (T + H - B) / 2); c.rotate(-Math.PI / 2); c.textAlign = "center"; c.fillText("Schnauze in cm", 0, 0); c.restore();
+    // Grenze (50 %)
+    c.save(); c.beginPath(); c.rect(L, T, Wd - L - R, H - T - B); c.clip();
+    c.strokeStyle = css("--navy"); c.lineWidth = 2.5; c.setLineDash([8, 5]); c.beginPath();
+    if (Math.abs(W[1]) > 1e-6) {
+      const cmAt = kg => { const a = (kg - 15) / 10; return ((-(W[0] * a + W[2]) / W[1]) * 3) + 6; };
+      c.moveTo(sx(KG0), sy(cmAt(KG0))); c.lineTo(sx(KG1), sy(cmAt(KG1)));
+    } else if (Math.abs(W[0]) > 1e-6) { const kg = (-W[2] / W[0]) * 10 + 15; c.moveTo(sx(kg), T); c.lineTo(sx(kg), H - B); }
+    c.stroke(); c.setLineDash([]); c.restore();
+    // Tiere
+    const showWrong = phase !== 0;
+    for (const [kg, cm, y] of data) {
+      const p = prob(kg, cm), wrong = (p >= 0.5 ? 1 : 0) !== y;
+      animal(c, sx(kg), sy(cm), y === 1, css(y ? "--dog" : "--cat"), showWrong && wrong);
+      if (phase === 0) { c.font = "bold 10px Arial"; c.fillStyle = css("--fg"); c.textAlign = "center"; c.textBaseline = "bottom"; c.fillText(pct(p), sx(kg), sy(cm) - 12); }
+    }
+    // Testtier
+    const tx = sx(test.kg), ty = sy(test.cm);
+    c.strokeStyle = css("--fg"); c.lineWidth = 2.5; c.fillStyle = css("--panel");
+    c.beginPath(); c.arc(tx, ty, 10, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = css("--fg"); c.font = "bold 13px Arial"; c.textAlign = "center"; c.textBaseline = "middle"; c.fillText("?", tx, ty + 1);
+    if (test.name) { c.font = "bold 12px Arial"; c.textBaseline = "bottom"; c.fillText(test.name, tx, ty - 13); }
+  }
+  function drawNeuron() {
+    const { c, W: Wd, H } = setup($("neuron"));
+    const cx = Wd * 0.55, cy = H / 2, r = Math.min(H * 0.26, 34);
+    const ins = [["Gewicht", H * 0.25, 0], ["Schnauze", H * 0.75, 1]];
+    c.lineCap = "round"; c.font = "bold 13px Arial"; c.textBaseline = "middle";
+    for (const [name, y, i] of ins) {
+      const wv = W[i], th = 1.5 + Math.min(6, Math.abs(wv) * 1.5);
+      c.strokeStyle = css(wv >= 0 ? "--dog" : "--cat"); c.lineWidth = th;
+      c.beginPath(); c.moveTo(Wd * 0.2, y); c.lineTo(cx - r, cy); c.stroke();
+      c.fillStyle = css("--fg"); c.textAlign = "right"; c.fillText(name, Wd * 0.19, y);
+      c.fillStyle = css("--muted"); c.textAlign = "center"; c.font = "12px Arial";
+      const arrowTxt = phase === 2 ? (lastGrad[i] > 0 ? " ▼" : " ▲") : "";
+      c.fillText("w" + (i ? "₂" : "₁") + " = " + wv.toFixed(2) + arrowTxt, (Wd * 0.2 + cx - r) / 2, (y + cy) / 2 + (i ? 12 : -12));
+      c.font = "bold 13px Arial";
+    }
+    c.fillStyle = css("--chip"); c.strokeStyle = css("--navy"); c.lineWidth = 2.5;
+    c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); c.stroke();
+    // kleine S-Kurve im Neuron
+    c.strokeStyle = css("--navy"); c.lineWidth = 2; c.beginPath();
+    for (let i = 0; i <= 20; i++) { const xx = -1 + i / 10, px = cx + xx * r * 0.6, py = cy + r * 0.45 - sig(xx * 5) * r * 0.9; i ? c.lineTo(px, py) : c.moveTo(px, py); }
+    c.stroke();
+    c.fillStyle = css("--muted"); c.font = "12px Arial"; c.textAlign = "center";
+    c.fillText("b = " + W[2].toFixed(2) + (phase === 2 ? (lastGrad[2] > 0 ? " ▼" : " ▲") : ""), cx, cy + r + 12 > H - 6 ? H - 8 : cy + r + 12);
+    c.strokeStyle = css("--muted"); c.lineWidth = 2; c.beginPath(); c.moveTo(cx + r, cy); c.lineTo(Wd * 0.84, cy); c.stroke();
+    c.fillStyle = css("--fg"); c.font = "bold 13px Arial"; c.textAlign = "left";
+    c.fillText("% Hund", Wd * 0.85, cy);
+  }
+  function drawLoss() {
+    const { c, W: Wd, H } = setup($("loss"));
+    const L = 40, R = 10, T = 8, B = 22, hi = Math.max(1, ...hist.slice(0, 3));
+    const sy = y => T + (1 - Math.min(y, hi) / hi) * (H - T - B);
+    const n = Math.max(hist.length - 1, 1), sx = i => L + i / n * (Wd - L - R);
+    c.font = "11px Arial"; c.fillStyle = css("--muted"); c.strokeStyle = css("--grid"); c.lineWidth = 1;
+    c.textAlign = "right"; c.textBaseline = "middle";
+    for (let k = 0; k <= 4; k++) { const y = hi * k / 4; c.beginPath(); c.moveTo(L, sy(y)); c.lineTo(Wd - R, sy(y)); c.stroke(); c.fillText(y.toFixed(2), L - 4, sy(y)); }
+    c.textBaseline = "top"; c.textAlign = "left"; c.fillText("Durchgang 0", L, H - B + 5); c.textAlign = "right"; c.fillText("Durchgang " + epoch, Wd - R, H - B + 5);
+    c.strokeStyle = css("--muted"); c.setLineDash([3, 3]);
+    for (const k of marks) { c.beginPath(); c.moveTo(sx(k), T); c.lineTo(sx(k), H - B); c.stroke(); }
+    c.setLineDash([]);
+    if (hist.length > 1) {
+      c.strokeStyle = css("--err"); c.lineWidth = 2; c.beginPath();
+      const st = Math.max(1, Math.floor(hist.length / (Wd - L - R)));
+      for (let i = 0; i < hist.length; i += st) i ? c.lineTo(sx(i), sy(hist[i])) : c.moveTo(sx(i), sy(hist[i]));
+      c.stroke();
+    }
+  }
+  function verdict() {
+    const p = prob(test.kg, test.cm), isDog = p >= 0.5, sure = Math.abs(p - 0.5) * 2;
+    const word = sure > 0.8 ? "ziemlich sicher" : sure > 0.4 ? "eher" : "unsicher, tippt auf";
+    let txt = (test.name ? "<b>" + test.name + "</b> (" : "Tier mit (") + test.kg + " kg, " + test.cm + " cm): Das Neuron ist " + word + " <b>" + (isDog ? "Hund" : "Katze") + "</b>.";
+    if (test.truth) txt += test.truth === "weder noch" ? " In Wirklichkeit ist es <b>weder noch</b>." : (test.truth === (isDog ? "Hund" : "Katze") ? " <span class='done'>Richtig.</span>" : " <b style='color:var(--err)'>Falsch</b>, es ist ein" + (test.truth === "Katze" ? "e Katze" : " Hund") + ".");
+    $("verdict").innerHTML = txt + "<div class='bar'><i style='width:" + (p * 100).toFixed(1) + "%'></i></div><div class='barlbl'><span>Katze " + pct(1 - p) + "</span><span>Hund " + pct(p) + "</span></div>";
+  }
+  function render() {
+    drawChart(); drawNeuron(); drawLoss(); verdict();
+    $("sEpoch").textContent = epoch; $("sLoss").textContent = loss().toFixed(3);
+    $("sAcc").textContent = correct() + "/" + data.length;
+  }
+
+  // ---------- Bedienung ----------
+  function setLr(val) {
+    lr = val; $("lr").value = Math.log10(val);
+    $("lrVal").textContent = val < 0.01 ? val.toFixed(4) : val < 1 ? val.toFixed(3) : val.toFixed(1);
+    $("lrNote").textContent = val < 0.005 ? "Sehr klein: Die Grenze bewegt sich kaum." : val <= 0.3 ? "Passend: Die Grenze findet ruhig ihren Platz." : val <= 3 ? "Gross: schnell, aber die Grenze wackelt." : "Viel zu gross: Die Grenze springt wild hin und her.";
+    document.querySelectorAll("[data-lr]").forEach(bt => bt.classList.toggle("on", Math.abs(+bt.dataset.lr - val) < 1e-9));
+  }
+  $("lr").addEventListener("input", e => setLr(+Math.pow(10, +e.target.value).toPrecision(2)));
+  document.querySelectorAll("[data-lr]").forEach(bt => bt.addEventListener("click", () => setLr(+bt.dataset.lr)));
+  $("speed").addEventListener("input", e => { speed = +e.target.value; $("speedVal").textContent = speed; });
+
+  function setData(d, text) {
+    data = d; marks.push(hist.length - 1); hist.push(loss());
+    $("explain").innerHTML = text + " Das Neuron behält, was es bisher gelernt hat. Drücke «Start» zum Weiterlernen oder «Neu beginnen».";
+    document.querySelectorAll("[data-exp]").forEach(bt => bt.classList.remove("on"));
+    render();
+  }
+  const EXP = {
+    orig: () => setData(ORIG.map(p => p.slice()), "Alle 40 Trainingstiere geladen."),
+    big: () => setData(ORIG.filter(p => !(p[2] === 1 && p[0] < 9)), "Alle kleinen Hunde (Chihuahua, Mops, Dackel …) wurden aus dem Training entfernt."),
+    wrong: () => setData(ORIG.map((p, i) => [0, 3, 6, 22, 27, 33].includes(i) ? [p[0], p[1], 1 - p[2]] : p.slice()), "6 Tiere haben jetzt das falsche Etikett: Katzen heissen «Hund» und umgekehrt."),
+    few: () => setData([ORIG[0].slice(), ORIG[1].slice(), ORIG[26].slice(), ORIG[27].slice()], "Nur noch 2 Katzen und 2 grosse Hunde."),
+  };
+  document.querySelectorAll("[data-exp]").forEach(bt => bt.addEventListener("click", () => { EXP[bt.dataset.exp](); bt.classList.add("on"); }));
+
+  function setTest(kg, cm, name, truth) {
+    test = { kg, cm, name: name || "", truth: truth || "" };
+    $("tKg").value = kg; $("tCm").value = cm; $("tKgV").textContent = kg; $("tCmV").textContent = cm;
+    document.querySelectorAll("[data-a]").forEach(bt => bt.classList.toggle("on", name && bt.dataset.a.startsWith(name + ",")));
+    render();
+  }
+  document.querySelectorAll("[data-a]").forEach(bt => bt.addEventListener("click", () => { const [n, kg, cm, tr] = bt.dataset.a.split(","); setTest(+kg, +cm, n, tr); }));
+  $("tKg").addEventListener("input", () => setTest(+$("tKg").value, +$("tCm").value));
+  $("tCm").addEventListener("input", () => setTest(+$("tKg").value, +$("tCm").value));
+
+  $("addCat").addEventListener("click", () => { addLabel = 0; $("addCat").classList.add("on"); $("addDog").classList.remove("on"); });
+  $("addDog").addEventListener("click", () => { addLabel = 1; $("addDog").classList.add("on"); $("addCat").classList.remove("on"); });
+  $("chart").addEventListener("click", e => {
+    if (!geom) return;
+    const r = e.currentTarget.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    const hit = data.findIndex(([kg, cm]) => Math.hypot(geom.sx(kg) - px, geom.sy(cm) - py) < 11);
+    if (hit >= 0) { const [kg, cm, y] = data[hit]; setData(data.filter((_, i) => i !== hit), (y ? "Hund" : "Katze") + " mit " + kg + " kg / " + cm + " cm gelöscht."); return; }
+    const kg = r1(geom.ix(px)), cm = r1(geom.iy(py));
+    if (kg < KG0 || kg > KG1 || cm < CM0 || cm > CM1) return;
+    setData(data.concat([[kg, cm, addLabel]]), "Neue" + (addLabel ? "r Hund" : " Katze") + " mit " + kg + " kg / " + cm + " cm.");
+  });
+
+  $("btnRun").addEventListener("click", () => running ? stop() : start());
+  $("btnStep").addEventListener("click", stepPhase);
+  $("btnReset").addEventListener("click", () => { stop(); reset(); });
+  new ResizeObserver(() => render()).observe(document.querySelector(".wrap"));
+  try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render); } catch (e) {}
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  setLr(0.05);
+  seed = 12345;
+  reset();
+  setTest(32, 11, "Schäferhund", "Hund");
+})();
+</script>
+</body>
+</html>

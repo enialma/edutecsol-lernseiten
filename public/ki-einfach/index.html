@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>KI einfach erklärt – Lernwege</title>
+<meta name="description" content="Lehrmittel für die Sekundarstufe II: In sieben Stationen verstehen, wie KI und Modelle funktionieren. Mit Simulationen, Spielen und Selbstchecks, ohne Vorkenntnisse.">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="/fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/lw.css">
+<style>
+  /* Aufbau: Hero (navy, lebendes Netz) → Reiseroute (sticky) → 7 Stationen als Kapitel mit grosser Serifen-Nummer links → Abschluss mit Ausweis → Glossar */
+  :root{ --blue:#1F6FA8; --sky:#F1F6F9; --ok:#2F8F6F; --no:#B8321A; }
+  a:focus-visible,.btn:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
+  [id]{scroll-margin-top:8rem}
+  button{font:inherit}
+
+  /* Hero */
+  .hero{background:var(--navy);color:#fff;position:relative;overflow:hidden}
+  .hero canvas{position:absolute;inset:0;width:100%;height:100%;opacity:.55}
+  @media(max-width:700px){.hero canvas{opacity:.22}}
+  .hero .wrap{position:relative;padding-block:clamp(3rem,8vw,6rem) clamp(2.5rem,6vw,4.5rem)}
+  .hero .kicker{color:var(--ochre)}
+  .hero h1{color:#fff;font-size:clamp(2.6rem,6vw,4.6rem);line-height:1.02;max-width:14ch;margin:0 0 1.2rem;font-weight:500;letter-spacing:-.015em}
+  .hero h1 em{color:var(--ochre);font-style:italic;font-weight:400}
+  .hero .lead{color:#D6E1EC;max-width:52ch}
+  .hero .facts-row{display:flex;flex-wrap:wrap;gap:.6rem 1.6rem;margin:1.6rem 0 2rem;font-size:.95rem;color:#D6E1EC}
+  .hero .facts-row b{color:#fff;font-family:var(--serif);font-size:1.5rem;font-weight:500;margin-right:.35rem}
+  .hero .btn.terra{font-size:1rem;padding:.9rem 1.5rem}
+  .hero .btn.line{background:transparent;border-color:rgba(255,255,255,.45);color:#fff}
+  .hero .btn.line:hover{border-color:#fff;background:rgba(255,255,255,.08)}
+
+  /* Reiseroute */
+  .route{position:sticky;top:64px;z-index:30;background:rgba(255,255,255,.94);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .route .wrap{display:flex;align-items:center;gap:1rem;min-height:56px}
+  .route .lbl{font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);font-weight:600;white-space:nowrap}
+  .stops{flex:1;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));position:relative;align-items:center}
+  .stops::before{content:"";position:absolute;left:7%;right:7%;top:50%;border-top:2px dashed var(--line-strong)}
+  .stop{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;text-decoration:none;color:var(--ink-soft);font-size:.72rem}
+  .stop .dot{width:26px;height:26px;border-radius:50%;background:#fff;border:2px solid var(--line-strong);display:grid;place-items:center;font-family:var(--serif);font-size:.85rem;color:var(--ink);transition:background .3s,border-color .3s}
+  .stop.here .dot{border-color:var(--terra);color:var(--terra)}
+  .stop.done .dot{background:var(--ok);border-color:var(--ok);color:#fff}
+  .stop .nm{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  @media(max-width:760px){.stop .nm,.route .lbl{display:none}}
+  .route .count{font-size:.85rem;color:var(--ink-soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+  /* Stationen */
+  .station{padding-block:clamp(3rem,7vw,5.5rem);border-top:1px solid var(--line)}
+  .station:nth-of-type(even){background:var(--sky)}
+  .station .grid{display:grid;grid-template-columns:150px minmax(0,1fr);gap:clamp(1rem,4vw,3rem)}
+  @media(max-width:820px){.station .grid{grid-template-columns:minmax(0,1fr)}}
+  .num{font-family:var(--serif);font-size:clamp(4rem,10vw,7.5rem);line-height:.85;color:var(--terra);font-weight:400;position:relative}
+  .num small{display:block;font-family:var(--sans);font-size:.72rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ink-soft);margin-top:.8rem;font-weight:600;line-height:1.35}
+  .stamp{display:none;margin-top:1rem;width:92px;height:92px;border:3px solid var(--ok);border-radius:50%;color:var(--ok);font-family:var(--serif);font-size:.9rem;font-weight:600;text-transform:uppercase;letter-spacing:.08em;place-items:center;text-align:center;line-height:1.1;transform:rotate(-12deg)}
+  .station.done .stamp{display:grid;animation:stamp .45s ease-out}
+  @keyframes stamp{0%{transform:rotate(-12deg) scale(1.8);opacity:0}100%{transform:rotate(-12deg) scale(1);opacity:1}}
+  @media(max-width:820px){.num{display:flex;align-items:flex-end;gap:1rem}.num small{margin:0 0 .4rem}.stamp{margin:0 0 0 auto;width:74px;height:74px;font-size:.75rem}}
+  .hook{font-family:var(--serif);font-style:italic;font-size:clamp(1.6rem,3.2vw,2.4rem);line-height:1.15;margin:0 0 1rem;color:var(--ink);max-width:24ch;text-wrap:balance}
+  .body{display:grid;gap:1.6rem;min-width:0}
+  .body p{margin:0 0 .8rem;max-width:66ch}
+  .body p:last-child{margin-bottom:0}
+  .cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:1px solid var(--line-strong)}
+  .cols2>div{padding:1.1rem 1.4rem 0 0;min-width:0}
+  .cols2>div+div{padding-left:1.4rem;border-left:1px solid var(--line-strong)}
+  @media(max-width:700px){.cols2{grid-template-columns:minmax(0,1fr)}.cols2>div+div{padding-left:0;border-left:0;border-top:1px solid var(--line-strong);margin-top:1rem}}
+  .tag{display:inline-block;font-size:.72rem;letter-spacing:.12em;text-transform:uppercase;font-weight:600;color:var(--ink-soft);margin-bottom:.3rem}
+  .panel{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);padding:clamp(1rem,3vw,1.6rem);box-shadow:var(--shadow);min-width:0}
+  .panel .tag{color:var(--blue)}
+  .panel h3{font-family:var(--serif);font-weight:500;font-size:1.45rem;margin:0 0 .4rem}
+  .merk{border-left:4px solid var(--ochre);padding:.2rem 0 .2rem 1.2rem}
+  .merk .tag{color:var(--terra-deep)}
+  .merk p{font-family:var(--serif);font-size:clamp(1.2rem,2.2vw,1.5rem);line-height:1.3;margin:0;max-width:40ch}
+  .big-formula{font-family:var(--serif);font-size:clamp(1.4rem,3vw,2rem);text-align:center;padding:1rem;border-top:1px solid var(--line-strong);border-bottom:1px solid var(--line-strong);margin:1rem 0}
+  .big-formula .w{color:var(--blue);font-weight:600}.big-formula .b{color:var(--terra);font-weight:600}
+  .scale{display:grid;gap:.5rem}
+  .scale .r{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) 9rem;gap:1rem;align-items:center;font-size:.95rem}
+  .scale .bar{height:10px;border-radius:5px;background:var(--line)}
+  .scale .bar i{display:block;height:100%;border-radius:5px;background:var(--terra)}
+  .scale .v{font-variant-numeric:tabular-nums;color:var(--ink-soft);text-align:right}
+  @media(max-width:600px){.scale .r{grid-template-columns:minmax(0,1fr) 7rem}.scale .bar{grid-column:1/-1;order:3}}
+  .loop{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;border-top:1px solid var(--line-strong)}
+  .loop>div{padding:1rem 1rem 0 0;min-width:0}
+  .loop>div+div{padding-left:1rem;border-left:1px solid var(--line-strong)}
+  .loop b{display:block;font-family:var(--serif);font-weight:500;font-size:1.15rem}
+  .loop .n{font-family:var(--serif);color:var(--terra);font-size:1.6rem;line-height:1}
+  @media(max-width:700px){.loop{grid-template-columns:repeat(2,minmax(0,1fr))}.loop>div:nth-child(3){border-left:0;padding-left:0}}
+
+  /* Bedienelemente */
+  .choice{display:grid;gap:.5rem}
+  .choice button,.opt{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line-strong);border-radius:var(--r);padding:.75rem 1rem;color:var(--ink);cursor:pointer;min-height:44px}
+  .choice button:hover,.opt:hover{border-color:var(--navy)}
+  .is-right{border-color:var(--ok)!important;box-shadow:inset 0 0 0 1px var(--ok)}
+  .is-wrong{border-color:var(--no)!important;box-shadow:inset 0 0 0 1px var(--no)}
+  .fb{font-size:.92rem;margin-top:.2rem}
+  .fb.ok{color:var(--ok)}.fb.no{color:var(--no)}
+  .quiz{display:grid;gap:.5rem}
+  .quiz+.quiz{margin-top:1.2rem;padding-top:1.2rem;border-top:1px solid var(--line)}
+  .quiz .q{font-weight:600}
+  .sortlist{display:grid;gap:0;border-top:1px solid var(--line)}
+  .sortitem{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem 1rem;align-items:center;padding:.8rem 0;border-bottom:1px solid var(--line)}
+  .sortitem small{display:block;color:var(--ink-soft);font-size:.85rem}
+  .sortitem .fb{grid-column:1/-1}
+  .seg{display:inline-flex;gap:.4rem}
+  .seg button{background:#fff;border:1px solid var(--line-strong);border-radius:999px;padding:.45rem .95rem;cursor:pointer;min-height:40px}
+  canvas.plot{display:block;width:100%;aspect-ratio:16/9}
+  label{font-size:.9rem;color:var(--ink-soft)}
+  input[type=range]{width:100%;accent-color:var(--blue)}
+  .val{font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}
+  .sliders{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem;margin-top:.8rem}
+  @media(max-width:600px){.sliders{grid-template-columns:minmax(0,1fr)}}
+  .meter{display:flex;align-items:center;gap:.8rem;margin-top:.8rem;font-variant-numeric:tabular-nums}
+  .meter .track{flex:1;height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+  .meter .track i{display:block;height:100%;width:0;background:var(--no);transition:width .15s,background .15s}
+  .msg{font-weight:600;margin-top:.6rem;min-height:1.5em}
+  .sentence{font-family:var(--serif);font-size:clamp(1.3rem,2.6vw,1.8rem);padding:.8rem 0;border-bottom:1px solid var(--line-strong);min-height:3.4rem}
+  .sentence .new{color:var(--terra);font-style:italic}
+  .dist{display:grid;gap:.4rem;margin-top:.9rem}
+  .dist button{display:grid;grid-template-columns:8.5rem minmax(0,1fr) 3.2rem;gap:.8rem;align-items:center;background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:.45rem .8rem;text-align:left;cursor:pointer}
+  .dist button:hover{border-color:var(--navy)}
+  .dist .b{height:12px;border-radius:6px;background:var(--line);overflow:hidden}
+  .dist .b i{display:block;height:100%;background:var(--blue);transition:width .25s}
+  .dist .p{text-align:right;font-variant-numeric:tabular-nums;font-size:.9rem;color:var(--ink-soft)}
+  .row{display:flex;flex-wrap:wrap;gap:.6rem;align-items:center}
+  .lab{border:1px solid var(--line-strong);border-radius:var(--r-lg);background:#fff;overflow:hidden}
+  .lab summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:1rem;align-items:center;padding:1rem 1.2rem}
+  .lab summary::-webkit-details-marker{display:none}
+  .lab .ico{width:48px;height:48px;border-radius:50%;background:var(--navy);display:grid;place-items:center}
+  .lab .t{font-family:var(--serif);font-size:1.3rem;font-weight:500;display:block}
+  .lab .s{font-size:.9rem;color:var(--ink-soft)}
+  .lab .open{font-weight:600;color:var(--terra);white-space:nowrap}
+  .lab[open] .open::after{content:" ▲"} .lab:not([open]) .open::after{content:" ▼"}
+  .lab iframe{display:block;width:100%;height:1250px;border:0;border-top:1px solid var(--line)}
+  @media(max-width:860px){.lab iframe{height:1900px}}
+  .lab .newtab{display:block;padding:.6rem 1.2rem;font-size:.88rem;border-top:1px solid var(--line)}
+  .layers{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.6rem}
+  @media(max-width:700px){.layers{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  .layers div{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:.9rem;min-width:0}
+  .layers svg{display:block;width:100%;height:70px;margin-bottom:.5rem}
+  .layers b{display:block;font-family:var(--serif);font-weight:500;font-size:1.05rem}
+  .layers span{font-size:.88rem;color:var(--ink-soft)}
+  .facts4{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:1px solid var(--line-strong)}
+  .facts4>div{padding:1.1rem 1.2rem 1.1rem 0;border-bottom:1px solid var(--line-strong);min-width:0}
+  .facts4>div:nth-child(even){padding-left:1.2rem;border-left:1px solid var(--line-strong)}
+  @media(max-width:700px){.facts4{grid-template-columns:minmax(0,1fr)}.facts4>div:nth-child(even){padding-left:0;border-left:0}}
+  .facts4 b{display:block;font-family:var(--serif);font-weight:500;font-size:1.25rem;margin-bottom:.2rem}
+  .claims{display:grid;gap:0;border-top:1px solid var(--line)}
+  .claim{padding:.9rem 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem 1rem;align-items:center}
+  .claim q{font-family:var(--serif);font-size:1.1rem;quotes:"«" "»"}
+  .claim .fb{grid-column:1/-1}
+  .rules{counter-reset:r;display:grid;gap:0;border-top:1px solid var(--line-strong);margin:0;padding:0;list-style:none}
+  .rules li{counter-increment:r;display:grid;grid-template-columns:3rem minmax(0,1fr);padding:.8rem 0;border-bottom:1px solid var(--line)}
+  .rules li::before{content:counter(r);font-family:var(--serif);font-size:1.6rem;color:var(--terra);line-height:1}
+
+  /* Abschluss */
+  .final{background:var(--navy);color:#fff;padding-block:clamp(3rem,7vw,5.5rem)}
+  .final h2{color:#fff}
+  .final .lead{color:#D6E1EC}
+  .final .panel{color:var(--ink)}
+  .pass{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.5rem;align-items:start}
+  @media(max-width:820px){.pass{grid-template-columns:minmax(0,1fr)}}
+  .card-id{background:var(--paper);border:1px solid var(--line-strong);border-radius:var(--r-lg);padding:1.4rem;color:var(--ink)}
+  .card-id .tag{color:var(--terra)}
+  .card-id h3{font-family:var(--serif);font-weight:500;font-size:1.6rem;margin:.2rem 0 .6rem}
+  .card-id input{font:inherit;width:100%;padding:.6rem .8rem;border:1px solid var(--line-strong);border-radius:var(--r);margin:.3rem 0 1rem}
+  .stamps{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:.4rem}
+  .stamps span{aspect-ratio:1;border-radius:50%;border:2px dashed var(--line-strong);display:grid;place-items:center;font-family:var(--serif);color:var(--ink-faint)}
+  .stamps span.on{border:2px solid var(--ok);background:var(--ok);color:#fff}
+  .score{font-family:var(--serif);font-size:2rem;margin-top:.8rem}
+  .gloss{display:grid;grid-template-columns:minmax(0,14rem) minmax(0,1fr);gap:0;border-top:1px solid var(--line-strong);margin:0}
+  .gloss dt,.gloss dd{padding:.7rem 0;border-bottom:1px solid var(--line);margin:0}
+  .gloss dt{font-family:var(--serif);font-weight:600;padding-right:1rem}
+  @media(max-width:600px){.gloss{grid-template-columns:minmax(0,1fr)}.gloss dt{border-bottom:0;padding-bottom:0}}
+  @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<header class="lw-header">
+  <div class="wrap">
+    <a class="wordmark" href="/"><span class="name">Lernwege</span><span class="by">von EDUTECSOL</span></a>
+    <nav class="lw-nav" aria-label="Hauptnavigation">
+      <a href="/#was-entsteht">Seitentypen</a><a href="/lernseiten-beispiele.html">Beispiele</a><a href="/#coach">Lerncoach</a><a href="/zugang">Preise</a><a href="/#fragen">Fragen</a>
+      <a class="btn small ghost" href="/#werkzeuge">Kostenlos starten</a>
+      <a class="btn small terra" href="/app">Anmelden</a>
+    </nav>
+    <details class="menu">
+      <summary>Menü</summary>
+      <div class="panel">
+        <a href="/#was-entsteht">Seitentypen</a><a href="/lernseiten-beispiele.html">Beispiele</a><a href="/#coach">Lerncoach</a><a href="/zugang">Preise</a><a href="/#fragen">Fragen</a>
+        <a href="/#werkzeuge"><b>Kostenlos starten</b></a>
+        <a href="/app"><b>Anmelden</b></a>
+      </div>
+    </details>
+  </div>
+</header>
+
+<section class="hero">
+  <canvas id="net" aria-hidden="true"></canvas>
+  <div class="wrap">
+    <p class="kicker">Lehrmittel · Sekundarstufe II</p>
+    <h1>Wie lernt eine <em>Maschine?</em></h1>
+    <p class="lead">Du nutzt KI jeden Tag: beim Entsperren des Handys, bei Song-Empfehlungen, bei ChatGPT. In sieben Stationen findest du heraus, was dahintersteckt. Du probierst alles selbst aus und brauchst keine Vorkenntnisse.</p>
+    <div class="facts-row">
+      <span><b>7</b>Stationen</span><span><b>2</b>Simulationen</span><span><b>ca. 90</b>Minuten</span><span><b>0</b>Vorkenntnisse</span>
+    </div>
+    <div class="row">
+      <a class="btn terra" href="#station-1">Reise starten</a>
+      <a class="btn line" href="#abschluss">Direkt zum Abschlusstest</a>
+    </div>
+  </div>
+</section>
+
+<nav class="route" aria-label="Reiseroute">
+  <div class="wrap">
+    <span class="lbl">Deine Route</span>
+    <div class="stops" id="stops"></div>
+    <span class="count" id="count">0/7</span>
+  </div>
+</nav>
+
+<!-- STATION 1 -->
+<section class="station" id="station-1" data-station="1">
+  <div class="wrap grid">
+    <div class="num">01<small>Was ist KI?</small><div class="stamp">Station<br>geschafft</div></div>
+    <div class="body">
+      <p class="hook">Woher weiss dein Spamfilter, was Spam ist?</p>
+      <p>Niemand hat ihm eine Liste aller Spam-Mails gegeben. Er hat es <b>gelernt</b>. Genau das unterscheidet KI von einem normalen Computerprogramm.</p>
+      <div class="cols2">
+        <div><span class="tag">Normales Programm</span><p>Ein Mensch schreibt die Regel auf: «Enthält die Mail das Wort <i>Gewinnspiel</i>, dann ab in den Spam.» Der Spammer schreibt <i>G3winnspiel</i>, und die Regel versagt.</p></div>
+        <div><span class="tag">Künstliche Intelligenz</span><p>Die KI bekommt 100 000 Mails, bei denen klar ist: Spam oder nicht. Daraus findet sie selbst heraus, woran man Spam erkennt, auch bei neuen Tricks.</p></div>
+      </div>
+      <div class="panel">
+        <span class="tag">Ausprobieren</span>
+        <h3>KI oder nicht?</h3>
+        <p>Lernt das System aus Beispielen, oder folgt es festen Regeln?</p>
+        <div class="sortlist" id="sort"></div>
+      </div>
+      <div class="merk"><span class="tag">Merksatz</span><p>KI lernt Regeln aus Beispielen, statt dass ein Mensch sie aufschreibt.</p></div>
+      <div class="panel check">
+        <span class="tag">Check</span>
+        <div class="quiz" data-a="1" data-ok="Genau. Die Regeln entstehen beim Lernen aus Beispielen." data-no="Nicht ganz. Wer schreibt bei KI die Regeln?">
+          <div class="q">Was ist der wichtigste Unterschied zwischen KI und einem normalen Programm?</div>
+          <div class="choice"><button>KI ist immer schneller.</button><button>KI findet die Regeln selbst aus Beispielen.</button><button>KI braucht keinen Strom.</button></div><div class="fb"></div>
+        </div>
+        <div class="quiz" data-a="0" data-ok="Richtig. Ohne Beispiele lernt eine KI nichts." data-no="Leider falsch. Was braucht eine KI zum Lernen?">
+          <div class="q">Was braucht eine KI unbedingt, um etwas zu lernen?</div>
+          <div class="choice"><button>Viele Beispiele (Daten)</button><button>Eine Internetverbindung</button><button>Einen Menschen, der jede Regel aufschreibt</button></div><div class="fb"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATION 2 -->
+<section class="station" id="station-2" data-station="2">
+  <div class="wrap grid">
+    <div class="num">02<small>Was ist ein Modell?</small><div class="stamp">Station<br>geschafft</div></div>
+    <div class="body">
+      <p class="hook">Was steckt eigentlich in einer KI drin?</p>
+      <p>Keine Datenbank mit Antworten und kein kleiner Mensch. Sondern ein <b>Modell</b>: eine Rechenvorschrift mit Zahlen darin. Diese Zahlen heissen <b>Parameter</b> oder <b>Gewichte</b>. Sie sind das, was die KI gelernt hat.</p>
+      <div class="panel">
+        <span class="tag">Beispiel</span>
+        <h3>Das Taxi-Modell</h3>
+        <p>Eine Taxifahrt kostet eine Grundgebühr plus einen Preis pro Kilometer:</p>
+        <div class="big-formula">Preis = Kilometer × <span class="w">w</span> + <span class="b">b</span></div>
+        <p>Zwei Zahlen genügen: <b style="color:var(--blue)">w</b> ist der Preis pro Kilometer, <b style="color:var(--terra)">b</b> die Grundgebühr. Wer sie kennt, kann jeden Fahrpreis vorhersagen.</p>
+      </div>
+      <div>
+        <span class="tag">Wie gross sind Modelle?</span>
+        <div class="scale" style="margin-top:.6rem">
+          <div class="r"><span>Taxi-Modell</span><span class="bar"><i style="width:1.5%"></i></span><span class="v">2</span></div>
+          <div class="r"><span>Handschrift lesen</span><span class="bar"><i style="width:22%"></i></span><span class="v">ca. 100 000</span></div>
+          <div class="r"><span>Gesichtserkennung im Handy</span><span class="bar"><i style="width:45%"></i></span><span class="v">Millionen</span></div>
+          <div class="r"><span>Sprachmodell wie ChatGPT</span><span class="bar"><i style="width:100%"></i></span><span class="v">Hunderte Milliarden</span></div>
+        </div>
+        <p class="small-note" style="margin-top:.5rem">Die Balken sind nicht massstabsgetreu, sonst wäre das Taxi-Modell unsichtbar.</p>
+      </div>
+      <div class="merk"><span class="tag">Merksatz</span><p>Ein Modell ist eine Rechenvorschrift. Was es «weiss», steckt in seinen gelernten Zahlen.</p></div>
+      <div class="panel check">
+        <span class="tag">Check</span>
+        <div class="quiz" data-a="2" data-ok="Richtig. Das Wissen steckt in den Zahlen." data-no="Nicht ganz. Wo steckt das Gelernte?">
+          <div class="q">Wo steckt das «Wissen» eines KI-Modells?</div>
+          <div class="choice"><button>In einer Datenbank mit allen Antworten</button><button>In einem Menschen im Hintergrund</button><button>In vielen gelernten Zahlen (Parametern)</button></div><div class="fb"></div>
+        </div>
+        <div class="quiz" data-a="1" data-ok="Genau: 10 × 3.20 + 6.40 = 38.40." data-no="Rechne: Kilometer × w + b.">
+          <div class="q">Das Taxi-Modell hat gelernt: w = 3.20, b = 6.40. Was kostet eine Fahrt von 10 km?</div>
+          <div class="choice"><button>CHF 32.00</button><button>CHF 38.40</button><button>CHF 96.40</button></div><div class="fb"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATION 3 -->
+<section class="station" id="station-3" data-station="3">
+  <div class="wrap grid">
+    <div class="num">03<small>Wie lernt ein Modell?</small><div class="stamp">Station<br>geschafft</div></div>
+    <div class="body">
+      <p class="hook">Kannst du so gut lernen wie eine Maschine?</p>
+      <p>Hier sind fünf alte Taxi-Quittungen. Finde die zwei Zahlen des Modells, sodass die Linie durch alle Punkte geht. Du bist jetzt die KI.</p>
+      <div class="panel">
+        <span class="tag">Ausprobieren</span>
+        <h3>Du bist das Modell</h3>
+        <canvas class="plot" id="game" aria-label="Diagramm mit Taxi-Quittungen und deiner Vorhersagelinie"></canvas>
+        <div class="sliders">
+          <div><label for="gw">Preis pro km (w): <span class="val" id="gwV"></span> CHF</label><input type="range" id="gw" min="0" max="6" step="0.05" value="1"></div>
+          <div><label for="gb">Grundgebühr (b): <span class="val" id="gbV"></span> CHF</label><input type="range" id="gb" min="0" max="15" step="0.1" value="2"></div>
+        </div>
+        <div class="meter"><span>Fehler</span><div class="track"><i id="gErr"></i></div><span class="val" id="gErrV"></span></div>
+        <p class="msg" id="gMsg"></p>
+      </div>
+      <p>Du hast geschaut, verglichen und nachgebessert. Die KI macht genau das, nur mit Mathematik und tausendmal pro Sekunde:</p>
+      <div class="loop">
+        <div><span class="n">1</span><b>Vorhersagen</b>mit den aktuellen Zahlen rechnen</div>
+        <div><span class="n">2</span><b>Fehler messen</b>Wie weit liegt sie daneben?</div>
+        <div><span class="n">3</span><b>Richtung finden</b>w und b grösser oder kleiner?</div>
+        <div><span class="n">4</span><b>Anpassen</b>ein kleines Stück. Dann von vorne.</div>
+      </div>
+      <p>Wie gross jeder Schritt ist, bestimmt die <b>Lernrate</b>. Zu klein: Das Lernen dauert ewig. Zu gross: Das Modell springt übers Ziel hinaus.</p>
+      <details class="lab" data-src="/ki-einfach/neuron-labor.html">
+        <summary><span class="ico"><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><circle cx="13" cy="13" r="7" fill="none" stroke="#F1A51A" stroke-width="2.5"/><path d="M1 13h5M20 13h5" stroke="#fff" stroke-width="2.5"/></svg></span><span><span class="t">Simulation: Neuron-Labor</span><span class="s">Schau zu, wie ein künstliches Neuron selbst lernt, Celsius in Fahrenheit umzurechnen. Probiere zu kleine und zu grosse Lernraten aus.</span></span><span class="open">Öffnen</span></summary>
+        <iframe title="Simulation Neuron-Labor" loading="lazy"></iframe>
+        <a class="newtab" href="/ki-einfach/neuron-labor.html" target="_blank" rel="noopener">In neuem Fenster öffnen</a>
+      </details>
+      <div class="merk"><span class="tag">Merksatz</span><p>Training heisst: vorhersagen, Fehler messen, Zahlen anpassen. Immer wieder, bis der Fehler klein ist.</p></div>
+      <div class="panel check">
+        <span class="tag">Check</span>
+        <div class="quiz" data-a="2" data-ok="Genau. Das Modell wird Schritt für Schritt besser." data-no="Nicht ganz. Was passiert nach dem Fehlermessen?">
+          <div class="q">Was passiert beim Training eines Modells?</div>
+          <div class="choice"><button>Ein Mensch tippt die richtigen Zahlen ein.</button><button>Das Modell lernt alle Beispiele auswendig.</button><button>Die Zahlen werden immer wieder ein wenig angepasst, damit der Fehler kleiner wird.</button></div><div class="fb"></div>
+        </div>
+        <div class="quiz" data-a="0" data-ok="Richtig. Zu grosse Sprünge schiessen übers Ziel hinaus." data-no="Probier es in der Simulation mit Lernrate 25 aus.">
+          <div class="q">Was passiert, wenn die Lernrate viel zu gross ist?</div>
+          <div class="choice"><button>Das Modell springt hin und her und findet das Ziel nicht.</button><button>Das Modell lernt perfekt in einem Schritt.</button><button>Nichts, die Lernrate spielt keine Rolle.</button></div><div class="fb"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATION 4 -->
+<section class="station" id="station-4" data-station="4">
+  <div class="wrap grid">
+    <div class="num">04<small>Wie erkennt KI etwas?</small><div class="stamp">Station<br>geschafft</div></div>
+    <div class="body">
+      <p class="hook">Hund oder Katze? Und warum der Mops alles durcheinanderbringt.</p>
+      <p>Viele KIs sagen keine Zahl voraus, sondern <b>ordnen etwas zu</b>: Spam oder nicht, Hund oder Katze, gesund oder krank. Das heisst <b>Klassifizieren</b>.</p>
+      <div class="cols2">
+        <div><span class="tag">Merkmale</span><p>Die KI beschreibt jedes Tier mit Zahlen, zum Beispiel Gewicht und Länge der Schnauze. Eine Katze: 4 kg, kurze Schnauze. Ein Schäferhund: 30 kg, lange Schnauze.</p></div>
+        <div><span class="tag">Grenze und Wahrscheinlichkeit</span><p>Beim Training lernt die KI eine Grenze zwischen den Gruppen. Ihre Antwort ist nie nur «Hund», sondern zum Beispiel <b>«87 % Hund»</b>.</p></div>
+      </div>
+      <p>Ein <b>Mops</b> ist ein Hund, hat aber eine kurze Schnauze wie eine Katze. Die KI liegt bei ihm oft falsch. Und wurde sie nur mit grossen Hunden trainiert, ist sie sich beim Chihuahua sogar <b>sicher</b>, dass er eine Katze ist.</p>
+      <details class="lab" data-src="/ki-einfach/hund-oder-katze.html">
+        <summary><span class="ico"><svg width="28" height="26" viewBox="0 0 28 26" aria-hidden="true"><path d="M5 9 7 1l5 6M23 9 21 1l-5 6" fill="#F1A51A"/><circle cx="14" cy="15" r="9" fill="#F1A51A"/></svg></span><span><span class="t">Simulation: Hund oder Katze?</span><span class="s">Trainiere selbst ein Neuron und teste dann Mops, Chihuahua, Maine Coon und Fuchs.</span></span><span class="open">Öffnen</span></summary>
+        <iframe title="Simulation Hund oder Katze" loading="lazy"></iframe>
+        <a class="newtab" href="/ki-einfach/hund-oder-katze.html" target="_blank" rel="noopener">In neuem Fenster öffnen</a>
+      </details>
+      <div class="merk"><span class="tag">Merksatz</span><p>KI erkennt Dinge an Merkmalen und gibt eine Wahrscheinlichkeit an. Was im Training fehlt, erkennt sie schlecht.</p></div>
+      <div class="panel check">
+        <span class="tag">Check</span>
+        <div class="quiz" data-a="1" data-ok="Richtig. Die KI sagt, wie sicher sie ist." data-no="Nicht ganz. Wie sieht die Antwort aus?">
+          <div class="q">Was gibt eine Erkennungs-KI als Antwort?</div>
+          <div class="choice"><button>Immer eine sichere Antwort: «Hund» oder «Katze»</button><button>Eine Wahrscheinlichkeit, z. B. «87 % Hund»</button><button>Eine Liste aller Tiere</button></div><div class="fb"></div>
+        </div>
+        <div class="quiz" data-a="2" data-ok="Genau. Was sie nie gesehen hat, erkennt sie schlecht." data-no="Überleg: Welche Hunde kamen im Training vor?">
+          <div class="q">Eine KI wurde nur mit grossen Hunden trainiert. Was passiert beim Chihuahua?</div>
+          <div class="choice"><button>Sie erkennt ihn problemlos.</button><button>Sie sagt «weiss nicht».</button><button>Sie hält ihn wahrscheinlich für eine Katze.</button></div><div class="fb"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATION 5 -->
+<section class="station" id="station-5" data-station="5">
+  <div class="wrap grid">
+    <div class="num">05<small>Neuronale Netze</small><div class="stamp">Station<br>geschafft</div></div>
+    <div class="body">
+      <p class="hook">Ein Neuron allein ist ziemlich dumm. Viele zusammen nicht.</p>
+      <p>Ein einzelnes künstliches Neuron kann nur einfache Dinge lernen, etwa eine gerade Linie. Verbindet man Tausende davon in <b>Schichten</b>, entsteht ein <b>neuronales Netz</b>. Ganz oben im Kopf dieser Seite siehst du eines arbeiten.</p>
+      <div>
+        <span class="tag">Was die Schichten bei einem Foto lernen</span>
+        <div class="layers" style="margin-top:.6rem">
+          <div><svg viewBox="0 0 100 70" aria-hidden="true"><g fill="#1E3246">
+            <rect x="10" y="8" width="10" height="10"/><rect x="22" y="8" width="10" height="10" opacity=".4"/><rect x="34" y="8" width="10" height="10" opacity=".7"/><rect x="46" y="8" width="10" height="10" opacity=".2"/><rect x="58" y="8" width="10" height="10" opacity=".9"/><rect x="70" y="8" width="10" height="10" opacity=".5"/>
+            <rect x="10" y="20" width="10" height="10" opacity=".6"/><rect x="22" y="20" width="10" height="10" opacity=".9"/><rect x="34" y="20" width="10" height="10" opacity=".3"/><rect x="46" y="20" width="10" height="10"/><rect x="58" y="20" width="10" height="10" opacity=".4"/><rect x="70" y="20" width="10" height="10" opacity=".8"/>
+            <rect x="10" y="32" width="10" height="10" opacity=".3"/><rect x="22" y="32" width="10" height="10" opacity=".7"/><rect x="34" y="32" width="10" height="10"/><rect x="46" y="32" width="10" height="10" opacity=".5"/><rect x="58" y="32" width="10" height="10" opacity=".2"/><rect x="70" y="32" width="10" height="10" opacity=".6"/>
+            <rect x="10" y="44" width="10" height="10" opacity=".8"/><rect x="22" y="44" width="10" height="10" opacity=".2"/><rect x="34" y="44" width="10" height="10" opacity=".6"/><rect x="46" y="44" width="10" height="10" opacity=".9"/><rect x="58" y="44" width="10" height="10" opacity=".3"/><rect x="70" y="44" width="10" height="10"/></g></svg><b>Pixel</b><span>Für die KI ist ein Foto eine Tabelle mit Zahlen.</span></div>
+          <div><svg viewBox="0 0 100 70" aria-hidden="true"><g stroke="#1F6FA8" stroke-width="4" fill="none"><path d="M12 55 30 15"/><path d="M40 12h40"/><path d="M45 35h30"/><path d="M60 45 80 62"/></g></svg><b>Frühe Schichten</b><span>erkennen Kanten und Linien.</span></div>
+          <div><svg viewBox="0 0 100 70" aria-hidden="true"><g stroke="#B84816" stroke-width="4" fill="none"><circle cx="28" cy="38" r="16"/><path d="M58 55 70 15 82 55"/></g></svg><b>Mittlere Schichten</b><span>setzen Formen zusammen: Kreise, Spitzen.</span></div>
+          <div><svg viewBox="0 0 100 70" aria-hidden="true"><path d="M30 26 34 8 44 20M70 26 66 8 56 20" fill="#B84816"/><circle cx="50" cy="40" r="22" fill="#B84816"/><circle cx="42" cy="36" r="3" fill="#fff"/><circle cx="58" cy="36" r="3" fill="#fff"/></svg><b>Späte Schichten</b><span>erkennen Ohren, Augen und schliesslich «Katze».</span></div>
+        </div>
+      </div>
+      <p>Niemand sagt dem Netz, dass es nach Ohren suchen soll. Es findet beim Training selbst heraus, welche Merkmale nützlich sind. Netze mit sehr vielen Schichten heissen <b>Deep Learning</b>, also «tiefes Lernen».</p>
+      <div class="merk"><span class="tag">Merksatz</span><p>Ein neuronales Netz besteht aus vielen Neuronen in Schichten. Je mehr Schichten, desto komplexere Muster.</p></div>
+      <div class="panel check">
+        <span class="tag">Check</span>
+        <div class="quiz" data-a="0" data-ok="Richtig. Das Netz findet die Merkmale selbst." data-no="Nicht ganz. Wer bestimmt, worauf das Netz achtet?">
+          <div class="q">Wer bestimmt, auf welche Merkmale (z. B. Ohren) ein neuronales Netz achtet?</div>
+          <div class="choice"><button>Das Netz findet es beim Training selbst heraus.</button><button>Programmierer legen jedes Merkmal fest.</button><button>Die Nutzerinnen und Nutzer.</button></div><div class="fb"></div>
+        </div>
+        <div class="quiz" data-a="1" data-ok="Genau. «Deep» steht für die vielen Schichten." data-no="Schau dir den letzten Abschnitt nochmals an.">
+          <div class="q">Was bedeutet «Deep» in Deep Learning?</div>
+          <div class="choice"><button>Die KI denkt besonders tief nach.</button><button>Das Netz hat sehr viele Schichten.</button><button>Die Daten liegen tief im Internet.</button></div><div class="fb"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATION 6 -->
+<section class="station" id="station-6" data-station="6">
+  <div class="wrap grid">
+    <div class="num">06<small>Wie ChatGPT schreibt</small><div class="stamp">Station<br>geschafft</div></div>
+    <div class="body">
+      <p class="hook">ChatGPT weiss nicht, wie sein Satz endet.</p>
+      <p>Ein Sprachmodell wie ChatGPT, Claude oder Gemini macht im Kern nur eines: Es sagt das <b>nächste Wort</b> voraus. Dann das nächste. Und das nächste. Probier es aus.</p>
+      <div class="panel">
+        <span class="tag">Ausprobieren</span>
+        <h3>Welches Wort kommt als Nächstes?</h3>
+        <div class="sentence" id="sent"></div>
+        <div class="dist" id="dist"></div>
+        <div style="margin-top:1rem">
+          <label for="temp">Temperatur, also wie viel Zufall: <span class="val" id="tempV"></span></label>
+          <input type="range" id="temp" min="0.1" max="2" step="0.1" value="1">
+          <p class="small-note" id="tempNote" style="margin:.3rem 0 .8rem"></p>
+        </div>
+        <div class="row"><button class="btn" id="draw">Modell wählt ein Wort</button><button class="btn ghost" id="restart">Neuer Satz</button></div>
+      </div>
+      <div>
+        <span class="tag">Wie ein Sprachmodell entsteht</span>
+        <div class="loop" style="margin-top:.6rem">
+          <div><span class="n">1</span><b>Lesen</b>riesige Mengen Text: Bücher, Webseiten, Wikipedia</div>
+          <div><span class="n">2</span><b>Raten üben</b>ein Wort abdecken und erraten, milliardenfach</div>
+          <div><span class="n">3</span><b>Feinschliff</b>Menschen bewerten Antworten, das Modell wird hilfreicher</div>
+          <div><span class="n">4</span><b>Antworten</b>Wort für Wort die wahrscheinlichste Fortsetzung</div>
+        </div>
+      </div>
+      <p>Genau genommen rechnet das Modell nicht mit Wörtern, sondern mit <b>Tokens</b>, also Wortstücken. Ein langes Wort wie «Berufsschule» besteht aus mehreren Tokens.</p>
+      <div class="merk"><span class="tag">Merksatz</span><p>Ein Sprachmodell sagt immer das nächste Wort voraus. Es klingt klug, weil es aus unvorstellbar vielen Texten gelernt hat, was typischerweise folgt.</p></div>
+      <div class="panel check">
+        <span class="tag">Check</span>
+        <div class="quiz" data-a="2" data-ok="Richtig. Wort für Wort, immer das nächste." data-no="Nicht ganz. Was passiert bei jedem Schritt?">
+          <div class="q">Was macht ein Sprachmodell wie ChatGPT im Kern?</div>
+          <div class="choice"><button>Es sucht die Antwort im Internet und kopiert sie.</button><button>Es versteht die Frage wie ein Mensch.</button><button>Es sagt immer das wahrscheinlichste nächste Wort voraus.</button></div><div class="fb"></div>
+        </div>
+        <div class="quiz" data-a="0" data-ok="Genau. Etwas Zufall macht Texte abwechslungsreich." data-no="Probier oben den Temperatur-Regler aus.">
+          <div class="q">Warum antwortet ChatGPT auf dieselbe Frage manchmal anders?</div>
+          <div class="choice"><button>Weil beim Wählen des nächsten Wortes etwas Zufall mitspielt.</button><button>Weil es jedes Mal neu trainiert wird.</button><button>Weil ein anderer Mensch antwortet.</button></div><div class="fb"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- STATION 7 -->
+<section class="station" id="station-7" data-station="7">
+  <div class="wrap grid">
+    <div class="num">07<small>Grenzen und Verantwortung</small><div class="stamp">Station<br>geschafft</div></div>
+    <div class="body">
+      <p class="hook">Kann man einer KI trauen?</p>
+      <p>Ein Sprachmodell erzeugt <i>wahrscheinliche</i> Wörter, nicht <i>wahre</i>. Darum klingt alles gleich überzeugend, auch das, was erfunden ist.</p>
+      <div class="panel">
+        <span class="tag">Ausprobieren</span>
+        <h3>Wahr oder erfunden?</h3>
+        <p>Diese vier Sätze könnten alle von einer KI stammen. Welche stimmen?</p>
+        <div class="claims" id="claims"></div>
+      </div>
+      <div class="facts4">
+        <div><b>Sie erfindet Dinge</b>Überzeugend klingende, aber falsche Fakten, Zitate oder Quellen heissen <b>Halluzinationen</b>.</div>
+        <div><b>Sie übernimmt Vorurteile</b>Sind die Trainingsdaten einseitig, ist es die KI auch, wie beim Chihuahua. Das heisst <b>Bias</b>.</div>
+        <div><b>Sie versteht nicht</b>Die KI rechnet mit Zahlen. Sie hat keine Erfahrungen, keine Gefühle und keine Meinung.</div>
+        <div><b>Sie speichert Eingaben</b>Was du eintippst, kann gespeichert werden. Keine Namen, Adressen, Noten oder Fotos eingeben.</div>
+      </div>
+      <div>
+        <span class="tag">Fünf Regeln für den Umgang mit KI</span>
+        <ol class="rules" style="margin-top:.6rem">
+          <li><span><b>Fakten prüfen</b> mit einer zweiten, verlässlichen Quelle.</span></li>
+          <li><span><b>Daten schützen:</b> nichts Persönliches eingeben, weder von dir noch von anderen.</span></li>
+          <li><span><b>Selbst denken:</b> KI als Hilfe nutzen, nicht als Ersatz für dein Denken.</span></li>
+          <li><span><b>Ehrlich sein:</b> angeben, wo du KI verwendet hast, so wie es deine Schule verlangt.</span></li>
+          <li><span><b>Kritisch bleiben:</b> Wem nützt die Antwort? Wer oder was fehlt darin?</span></li>
+        </ol>
+      </div>
+      <div class="merk"><span class="tag">Merksatz</span><p>KI klingt sicher, kann sich aber irren. Die Verantwortung für das Ergebnis trägst du.</p></div>
+      <div class="panel check">
+        <span class="tag">Check</span>
+        <div class="quiz" data-a="1" data-ok="Richtig. Wahrscheinlich ist nicht dasselbe wie wahr." data-no="Überleg: Was berechnet ein Sprachmodell bei jedem Wort?">
+          <div class="q">Warum kann ChatGPT falsche Fakten erfinden?</div>
+          <div class="choice"><button>Weil es absichtlich lügt.</button><button>Weil es wahrscheinliche Wörter erzeugt, nicht geprüfte Fakten.</button><button>Weil das Internet zu langsam ist.</button></div><div class="fb"></div>
+        </div>
+        <div class="quiz" data-a="2" data-ok="Genau. Persönliche Daten gehören nicht in ein KI-Tool." data-no="Denk an den Datenschutz.">
+          <div class="q">Was solltest du nicht in ein KI-Tool eingeben?</div>
+          <div class="choice"><button>Eine Frage zu einem Mathe-Thema</button><button>Einen eigenen Text zum Verbessern</button><button>Die Noten und Namen deiner Mitlernenden</button></div><div class="fb"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ABSCHLUSS -->
+<section class="final" id="abschluss">
+  <div class="wrap">
+    <p class="kicker" style="color:var(--ochre)">Abschluss</p>
+    <h2>Dein KI-Ausweis</h2>
+    <p class="lead">Zehn Fragen zu allen Stationen. Beantworte alle und werte dann aus. Dein Ausweis zeigt, welche Stationen du geschafft hast.</p>
+    <div class="pass">
+      <div class="panel" id="final"></div>
+      <div style="display:grid;gap:1rem;align-content:start">
+        <div class="card-id">
+          <span class="tag">KI-Ausweis · Lernwege</span>
+          <h3 id="idName">Dein Name</h3>
+          <label for="nameIn">Name (wird nur auf diesem Gerät gespeichert)</label>
+          <input id="nameIn" type="text" maxlength="40" autocomplete="off">
+          <span class="tag">Stationen</span>
+          <div class="stamps" id="stamps"></div>
+          <div class="score" id="finalScore">Test: noch offen</div>
+        </div>
+        <div class="row"><button class="btn terra" id="finalCheck">Auswerten</button><button class="btn line" id="finalReset" style="background:transparent;color:#fff;border-color:rgba(255,255,255,.45)">Nochmals</button></div>
+        <p class="small-note" id="finalHint" style="color:#D6E1EC"></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GLOSSAR -->
+<section class="station" id="glossar" style="background:#fff">
+  <div class="wrap grid">
+    <div class="num" style="color:var(--navy)">A<small>Glossar</small></div>
+    <div class="body">
+      <p class="hook">Die wichtigsten Begriffe auf einen Blick</p>
+      <dl class="gloss">
+        <dt>Künstliche Intelligenz</dt><dd>Computersysteme, die Aufgaben lösen, für die man sonst menschliche Intelligenz braucht: erkennen, übersetzen, schreiben.</dd>
+        <dt>Maschinelles Lernen</dt><dd>Die Maschine lernt Regeln aus Beispielen, statt dass ein Mensch sie programmiert.</dd>
+        <dt>Daten</dt><dd>Die Beispiele, aus denen eine KI lernt: Texte, Bilder, Zahlen.</dd>
+        <dt>Modell</dt><dd>Das Ergebnis des Trainings: eine Rechenvorschrift mit gelernten Zahlen.</dd>
+        <dt>Parameter, Gewichte</dt><dd>Die Zahlen im Modell, die beim Training angepasst werden.</dd>
+        <dt>Training</dt><dd>Vorhersagen, Fehler messen, Zahlen anpassen, immer wieder.</dd>
+        <dt>Lernrate</dt><dd>Wie gross die Anpassung bei jedem Trainingsschritt ist.</dd>
+        <dt>Klassifizieren</dt><dd>Etwas einer Gruppe zuordnen, z. B. Hund oder Katze.</dd>
+        <dt>Merkmal</dt><dd>Eine Eigenschaft, an der die KI etwas unterscheidet, z. B. das Gewicht.</dd>
+        <dt>Neuron</dt><dd>Kleinste Recheneinheit: nimmt Zahlen auf, gewichtet sie, gibt ein Ergebnis weiter.</dd>
+        <dt>Neuronales Netz</dt><dd>Viele Neuronen, in Schichten verbunden.</dd>
+        <dt>Deep Learning</dt><dd>Lernen mit neuronalen Netzen, die sehr viele Schichten haben.</dd>
+        <dt>Sprachmodell (LLM)</dt><dd>Ein Modell, das Text erzeugt, indem es immer das nächste Wort vorhersagt, z. B. ChatGPT, Claude, Gemini.</dd>
+        <dt>Token</dt><dd>Ein Wortstück, mit dem ein Sprachmodell rechnet.</dd>
+        <dt>Temperatur</dt><dd>Wie viel Zufall beim Wählen des nächsten Wortes mitspielt.</dd>
+        <dt>Halluzination</dt><dd>Eine erfundene, aber überzeugend klingende Aussage einer KI.</dd>
+        <dt>Bias</dt><dd>Verzerrung: Die KI übernimmt Einseitigkeiten aus ihren Trainingsdaten.</dd>
+      </dl>
+      <details class="lab" style="margin-top:1rem">
+        <summary><span class="ico"><svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h16v16H4z" fill="none" stroke="#F1A51A" stroke-width="2.5"/><path d="M8 9h8M8 13h8M8 17h5" stroke="#fff" stroke-width="2"/></svg></span><span><span class="t">Für Lehrpersonen</span><span class="s">Ablauf, Dauer, Lernziele und Hinweise zu den Simulationen</span></span><span class="open">Öffnen</span></summary>
+        <div style="padding:1rem 1.2rem 1.2rem;display:grid;gap:.6rem">
+          <p><b>Zielgruppe:</b> Sekundarstufe II (Berufsfachschule, BM, Gymnasium), ohne Vorkenntnisse in Informatik oder Mathematik über die Geradengleichung hinaus.</p>
+          <p><b>Dauer:</b> ca. 90 Minuten für alle Stationen; die Simulationen in Station 3 und 4 je 15–20 Minuten zusätzlich. Gut aufteilbar auf zwei Lektionen (Stationen 1–4 und 5–7).</p>
+          <p><b>Lernziele:</b> Die Lernenden erklären den Unterschied zwischen Regeln und Lernen aus Daten, beschreiben ein Modell als Rechenvorschrift mit Parametern, erläutern den Trainingskreislauf, begründen Fehler von KI mit fehlenden oder einseitigen Daten, beschreiben, wie Sprachmodelle Text erzeugen, und leiten Regeln für den verantwortungsvollen Umgang ab.</p>
+          <p><b>Fortschritt:</b> Stationen gelten als geschafft, wenn beide Check-Fragen richtig beantwortet sind. Fortschritt und Name bleiben nur im Browser der Lernenden gespeichert; es werden keine Daten übertragen.</p>
+          <p><b>Vertiefung:</b> Zum Neuron-Labor gibt es ein Python-Notebook mit echtem PyTorch-Code (Google Colab), auf Anfrage bei EDUTECSOL.</p>
+        </div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<footer class="lw-footer">
+  <div class="wrap">
+    <div class="cols">
+      <div>
+        <a class="wordmark" href="/"><span class="name">Lernwege</span><span class="by">von EDUTECSOL</span></a>
+        <p style="margin:.9rem 0 0;max-width:36ch">Differenzierte, interaktive Lernseiten für Schweizer Schulen. Gehostet in Frankfurt, KI auf Wunsch in der Schweiz.</p>
+      </div>
+      <div>
+        <h4>Lernwege</h4>
+        <a href="/lernseiten-beispiele.html">Beispiele</a>
+        <a href="/prompt-generator-v2.html">Prompt-Generator</a>
+        <a href="/bild-generator.html">Bildprompt-Generator</a>
+        <a href="/zugang">Zugang &amp; Preise</a>
+      </div>
+      <div>
+        <h4>Konto</h4>
+        <a href="/login">Anmelden</a>
+        <a href="/app">Mein Bereich</a>
+        <a href="/zugang">Zugang lösen</a>
+      </div>
+      <div>
+        <h4>EDUTECSOL GmbH</h4>
+        <a href="https://www.edutecsol.ch" rel="noopener">edutecsol.ch</a>
+        <a href="mailto:info@edutecsol.ch">info@edutecsol.ch</a>
+        <a href="/datenschutz">Datenschutz</a>
+        <a href="/agb">AGB</a>
+        <a href="/updates">Updates</a>
+      </div>
+    </div>
+    <div class="bottom">
+      <span>© EDUTECSOL GmbH, Unterägeri</span>
+      <span>Digitale Schulentwicklung · <a href="/datenschutz">Datenschutz</a> · <a href="/agb">AGB</a> · <a href="/updates">Updates</a></span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const NAMES = ["Was ist KI?", "Modell", "Lernen", "Erkennen", "Netze", "ChatGPT", "Grenzen"];
+  const KEY = "lw-ki-einfach";
+  let st = { done: [], name: "" };
+  try { st = Object.assign(st, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  // ---------- Hero: lebendes Netz ----------
+  (function hero() {
+    const cv = $("net"), c = cv.getContext("2d"); let W, H, nodes = [], edges = [], pulses = [];
+    function build() {
+      const r = cv.getBoundingClientRect(), d = devicePixelRatio || 1; W = r.width; H = r.height;
+      cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0);
+      const cols = W < 700 ? [5, 6, 6, 3] : [6, 8, 8, 8, 4], x0 = W < 700 ? W * 0.08 : W * 0.5, x1 = W * 0.96;
+      nodes = []; edges = [];
+      cols.forEach((n, l) => { for (let i = 0; i < n; i++) nodes.push({ l, x: x0 + (x1 - x0) * l / (cols.length - 1), y: H * (0.12 + 0.76 * (i + 0.5) / n), a: 0 }); });
+      for (const a of nodes) for (const b of nodes) if (b.l === a.l + 1 && Math.random() < 0.55) edges.push([a, b]);
+    }
+    function frame() {
+      c.clearRect(0, 0, W, H);
+      c.lineWidth = 1; c.strokeStyle = "rgba(214,225,236,.18)";
+      for (const [a, b] of edges) { c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, b.y); c.stroke(); }
+      if (!reduce && Math.random() < 0.25) { const e = edges[(Math.random() * edges.length) | 0]; if (e && (e[0].l === 0 || Math.random() < 0.3)) pulses.push({ e, t: 0 }); }
+      pulses = pulses.filter(p => p.e);
+      for (const p of pulses) {
+        p.t += 0.025; const [a, b] = p.e, x = a.x + (b.x - a.x) * p.t, y = a.y + (b.y - a.y) * p.t;
+        c.fillStyle = "rgba(241,165,26,.9)"; c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.fill();
+        if (p.t >= 1) { b.a = 1; const nx = edges.filter(e => e[0] === b); if (nx.length && Math.random() < 0.8) pulses.push({ e: nx[(Math.random() * nx.length) | 0], t: 0 }); p.dead = true; }
+      }
+      pulses = pulses.filter(p => !p.dead).slice(-60);
+      for (const n of nodes) {
+        n.a *= 0.94;
+        c.fillStyle = "rgba(30,50,70,1)"; c.strokeStyle = n.a > 0.05 ? "rgba(241,165,26," + (0.4 + n.a * 0.6) + ")" : "rgba(214,225,236,.45)";
+        c.lineWidth = 2; c.beginPath(); c.arc(n.x, n.y, 6 + n.a * 3, 0, 7); c.fill(); c.stroke();
+      }
+      if (!reduce) requestAnimationFrame(frame);
+    }
+    build(); frame();
+    let t; addEventListener("resize", () => { clearTimeout(t); t = setTimeout(() => { build(); if (reduce) frame(); }, 200); });
+  })();
+
+  // ---------- Route + Fortschritt ----------
+  $("stops").innerHTML = NAMES.map((n, i) => `<a class="stop" href="#station-${i + 1}" data-i="${i + 1}"><span class="dot">${i + 1}</span><span class="nm">${n}</span></a>`).join("");
+  function progress() {
+    document.querySelectorAll(".stop").forEach(s => s.classList.toggle("done", st.done.includes(+s.dataset.i)));
+    document.querySelectorAll(".station[data-station]").forEach(s => s.classList.toggle("done", st.done.includes(+s.dataset.station)));
+    $("count").textContent = st.done.length + "/7";
+    $("stamps").innerHTML = NAMES.map((n, i) => `<span class="${st.done.includes(i + 1) ? "on" : ""}" title="${n}">${i + 1}</span>`).join("");
+  }
+  const io = new IntersectionObserver(es => es.forEach(e => {
+    if (e.isIntersecting) document.querySelectorAll(".stop").forEach(s => s.classList.toggle("here", s.dataset.i === e.target.dataset.station));
+  }), { rootMargin: "-45% 0px -50% 0px" });
+  document.querySelectorAll(".station[data-station]").forEach(s => io.observe(s));
+
+  // ---------- Checks ----------
+  document.querySelectorAll(".station[data-station]").forEach(sec => {
+    sec.querySelectorAll(".check .quiz").forEach(q => {
+      const btns = [...q.querySelectorAll(".choice button")], fb = q.querySelector(".fb"), a = +q.dataset.a;
+      btns.forEach((b, i) => b.addEventListener("click", () => {
+        btns.forEach(x => x.classList.remove("is-right", "is-wrong"));
+        const ok = i === a; b.classList.add(ok ? "is-right" : "is-wrong");
+        fb.className = "fb " + (ok ? "ok" : "no"); fb.textContent = ok ? q.dataset.ok : q.dataset.no;
+        q.dataset.solved = ok ? "1" : "";
+        const n = +sec.dataset.station;
+        if ([...sec.querySelectorAll(".check .quiz")].every(x => x.dataset.solved === "1") && !st.done.includes(n)) { st.done.push(n); save(); progress(); }
+      }));
+    });
+  });
+
+  // ---------- Station 1: KI oder nicht ----------
+  const SORT = [
+    ["Spotify schlägt dir neue Songs vor", "basierend auf dem, was du und ähnliche Leute hören", true, "Das System lernt aus dem Hörverhalten von Millionen Menschen."],
+    ["Ein Taschenrechner rechnet 17 × 23", "", false, "Er folgt festen Rechenregeln, die jemand programmiert hat."],
+    ["Dein Handy entsperrt sich mit deinem Gesicht", "", true, "Das Modell hat an vielen Gesichtern gelernt, Gesichter zu unterscheiden."],
+    ["Die Heizung schaltet um 6 Uhr ein", "Zeitschaltuhr", false, "Eine feste Regel: «um 6 Uhr einschalten»."],
+    ["DeepL übersetzt einen Text ins Englische", "", true, "Das Modell hat aus Millionen übersetzter Texte gelernt."],
+    ["Ein Formular meldet «Bitte E-Mail eingeben»", "wenn das Feld leer ist", false, "Eine einfache Wenn-dann-Regel."],
+  ];
+  $("sort").innerHTML = SORT.map((s, i) => `<div class="sortitem" data-i="${i}"><div>${s[0]}${s[1] ? `<small>${s[1]}</small>` : ""}</div><div class="seg"><button data-v="1">KI</button><button data-v="0">keine KI</button></div><div class="fb"></div></div>`).join("");
+  $("sort").querySelectorAll(".sortitem").forEach(it => {
+    const s = SORT[+it.dataset.i], fb = it.querySelector(".fb"), bs = it.querySelectorAll("button");
+    bs.forEach(b => b.addEventListener("click", () => {
+      bs.forEach(x => x.classList.remove("is-right", "is-wrong"));
+      const ok = (b.dataset.v === "1") === s[2]; b.classList.add(ok ? "is-right" : "is-wrong");
+      fb.className = "fb " + (ok ? "ok" : "no"); fb.textContent = (ok ? "Richtig. " : "Nicht ganz. ") + (s[2] ? "KI: " : "Keine KI: ") + s[3];
+    }));
+  });
+
+  // ---------- Station 3: Du bist das Modell ----------
+  const PTS = [[1, 9.6], [3, 16.0], [5, 22.4], [8, 32.0], [12, 44.8]];
+  let won = false;
+  function drawGame() {
+    const cv = $("game"), r = cv.getBoundingClientRect(); if (!r.width) return;
+    const d = devicePixelRatio || 1, W = Math.round(r.width), H = Math.round(r.height);
+    cv.width = W * d; cv.height = H * d; const c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0);
+    const w = +$("gw").value, b = +$("gb").value, L = 58, R = 24, T = 10, B = 34, X1 = 14, Y1 = 60;
+    const sx = x => L + x / X1 * (W - L - R), sy = y => T + (1 - y / Y1) * (H - T - B);
+    c.font = "12px Arial"; c.strokeStyle = "#E1E4E8"; c.fillStyle = "#5B6572"; c.lineWidth = 1;
+    c.textAlign = "center"; c.textBaseline = "top";
+    for (let x = 0; x <= X1; x += 2) { c.beginPath(); c.moveTo(sx(x), T); c.lineTo(sx(x), H - B); c.stroke(); c.fillText(x + " km", sx(x), H - B + 6); }
+    c.textAlign = "right"; c.textBaseline = "middle";
+    for (let y = 0; y <= Y1; y += 10) { c.beginPath(); c.moveTo(L, sy(y)); c.lineTo(W - R, sy(y)); c.stroke(); c.fillText("CHF " + y, L - 6, sy(y)); }
+    c.save(); c.beginPath(); c.rect(L, T, W - L - R, H - T - B); c.clip();
+    c.strokeStyle = "#B8321A"; c.setLineDash([4, 3]); c.lineWidth = 1.6;
+    for (const [x, y] of PTS) { c.beginPath(); c.moveTo(sx(x), sy(y)); c.lineTo(sx(x), sy(w * x + b)); c.stroke(); }
+    c.setLineDash([]); c.strokeStyle = "#1F6FA8"; c.lineWidth = 3;
+    c.beginPath(); c.moveTo(sx(0), sy(b)); c.lineTo(sx(X1), sy(w * X1 + b)); c.stroke(); c.restore();
+    c.fillStyle = "#B84816"; c.strokeStyle = "#fff"; c.lineWidth = 2;
+    for (const [x, y] of PTS) { c.beginPath(); c.arc(sx(x), sy(y), 7, 0, 7); c.fill(); c.stroke(); }
+    const e = PTS.reduce((s, [x, y]) => s + (w * x + b - y) ** 2, 0) / PTS.length;
+    $("gwV").textContent = w.toFixed(2); $("gbV").textContent = b.toFixed(2);
+    $("gErr").style.width = Math.min(100, Math.sqrt(e) / 15 * 100) + "%"; $("gErr").style.background = e < 1 ? "#2F8F6F" : "#B8321A";
+    $("gErrV").textContent = e.toFixed(1);
+    if (e < 0.3) won = true;
+    $("gMsg").textContent = e < 0.3 ? "Geschafft! Du hast das Modell trainiert. Richtig sind w = 3.20 und b = 6.40." : e < 5 ? "Fast. Noch etwas feiner einstellen." : "Die roten Linien zeigen, wie weit du bei jeder Quittung danebenliegst.";
+    $("gMsg").style.color = e < 0.3 ? "#2F8F6F" : "";
+  }
+  ["gw", "gb"].forEach(id => $(id).addEventListener("input", drawGame));
+  new ResizeObserver(drawGame).observe($("game"));
+
+  // ---------- Simulationen erst beim Öffnen laden ----------
+  document.querySelectorAll("details.lab[data-src]").forEach(d => d.addEventListener("toggle", () => {
+    const f = d.querySelector("iframe"); if (d.open && !f.src) f.src = d.dataset.src;
+  }));
+
+  // ---------- Station 6: nächstes Wort ----------
+  const START = "Nach der Schule gehe ich";
+  const TREE = {
+    _root: { nach: 45, ins: 20, zum: 15, noch: 12, schnell: 6, "rückwärts": 2 },
+    nach: { "Hause.": 90, "draussen.": 6, "Zürich.": 4 },
+    ins: { "Training.": 50, "Kino.": 30, "Bett.": 15, "Wasser.": 5 },
+    zum: { "Bahnhof.": 40, "Training.": 25, "Coiffeur.": 20, "Zahnarzt.": 15 },
+    noch: { "einkaufen.": 45, kurz: 25, ins: 20, schnell: 10 },
+    kurz: { "einkaufen.": 50, "raus.": 30, ins: 20 },
+    schnell: { nach: 50, "heim.": 30, "einkaufen.": 20 },
+    "rückwärts": { nach: 60, "heim.": 40 },
+  };
+  let words = [], cur = "_root";
+  const temp = () => +$("temp").value;
+  const probs = dist => { const T = temp(), e = Object.entries(dist).map(([k, v]) => [k, Math.pow(v / 100, 1 / T)]), s = e.reduce((a, [, v]) => a + v, 0); return e.map(([k, v]) => [k, v / s]); };
+  function renderWords() {
+    $("sent").innerHTML = START + " " + words.map((w, i) => i === words.length - 1 ? `<span class="new">${w}</span>` : w).join(" ");
+    const fin = !TREE[cur]; $("draw").disabled = fin;
+    if (fin) { $("dist").innerHTML = `<p class="small-note" style="margin:0">Satz fertig. Klicke auf «Neuer Satz» und versuche es mit einer anderen Temperatur.</p>`; return; }
+    $("dist").innerHTML = probs(TREE[cur]).map(([k, v]) => `<button data-w="${k}"><span>${k.replace(".", "")}</span><span class="b"><i style="width:${(v * 100).toFixed(1)}%"></i></span><span class="p">${(v * 100).toFixed(0)} %</span></button>`).join("");
+    $("dist").querySelectorAll("button").forEach(b => b.addEventListener("click", () => pick(b.dataset.w)));
+  }
+  function pick(w) { words.push(w); cur = w.endsWith(".") ? "_end" : w; renderWords(); }
+  $("draw").addEventListener("click", () => { if (!TREE[cur]) return; let r = Math.random(); const p = probs(TREE[cur]); for (const [k, v] of p) { r -= v; if (r <= 0) return pick(k); } pick(p[p.length - 1][0]); });
+  $("restart").addEventListener("click", () => { words = []; cur = "_root"; renderWords(); });
+  $("temp").addEventListener("input", () => {
+    const T = temp(); $("tempV").textContent = T.toFixed(1);
+    $("tempNote").textContent = T < 0.5 ? "Tief: fast immer das wahrscheinlichste Wort. Sicher, aber langweilig." : T <= 1.2 ? "Mittel: meistens das Naheliegende, manchmal eine Überraschung." : "Hoch: auch seltene Wörter kommen dran. Kreativ, aber manchmal unsinnig.";
+    renderWords();
+  });
+
+  // ---------- Station 7: wahr oder erfunden ----------
+  const CLAIMS = [
+    ["Albert Einstein erhielt den Nobelpreis für Physik des Jahres 1921.", true, "Das stimmt. Ausgezeichnet wurde er für die Erklärung des photoelektrischen Effekts."],
+    ["Eine Studie der Universität Zürich von 2019 zeigt: 83 % der Lernenden lernen mit Musik besser.", false, "Erfunden. Diese Studie haben wir uns ausgedacht. Typisch für Halluzinationen: genaue Zahl, bekannte Institution, keine prüfbare Quelle."],
+    ["Der Gotthard-Basistunnel ist mit rund 57 km der längste Eisenbahntunnel der Welt.", true, "Das stimmt. Er wurde 2016 eröffnet."],
+    ["Das Buch «Maschinen, die träumen» von Lea Brunner (2016) gilt als Standardwerk über KI.", false, "Erfunden. Buch und Autorin haben wir uns ausgedacht. KIs erfinden oft Bücher und Quellen, die echt klingen."],
+  ];
+  $("claims").innerHTML = CLAIMS.map((c, i) => `<div class="claim" data-i="${i}"><q>${c[0]}</q><div class="seg"><button data-v="1">wahr</button><button data-v="0">erfunden</button></div><div class="fb"></div></div>`).join("");
+  $("claims").querySelectorAll(".claim").forEach(it => {
+    const s = CLAIMS[+it.dataset.i], fb = it.querySelector(".fb"), bs = it.querySelectorAll("button");
+    bs.forEach(b => b.addEventListener("click", () => {
+      bs.forEach(x => x.classList.remove("is-right", "is-wrong"));
+      const ok = (b.dataset.v === "1") === s[1]; b.classList.add(ok ? "is-right" : "is-wrong");
+      fb.className = "fb " + (ok ? "ok" : "no"); fb.textContent = (ok ? "Richtig. " : "Leider falsch. ") + s[2];
+    }));
+  });
+
+  // ---------- Abschlusstest ----------
+  const FINAL = [
+    ["Woraus lernt eine KI?", ["Aus Beispielen (Daten)", "Aus Regeln, die ein Mensch Zeile für Zeile schreibt", "Aus ihren Gefühlen"], 0],
+    ["Was ist ein Modell?", ["Ein Roboter", "Eine Rechenvorschrift mit gelernten Zahlen", "Eine Suchmaschine"], 1],
+    ["Was wird beim Training verändert?", ["Die Trainingsdaten", "Die Fragen der Nutzer", "Die Zahlen (Parameter) im Modell"], 2],
+    ["Was misst der «Fehler» beim Training?", ["Wie weit die Vorhersagen von den richtigen Werten entfernt sind", "Wie viele Programmierfehler es gibt", "Wie lange das Training dauert"], 0],
+    ["Eine Bild-KI sagt «70 % Katze». Was bedeutet das?", ["Das Tier ist zu 70 % eine Katze.", "Die KI hält eine Katze für wahrscheinlich, ist aber nicht ganz sicher.", "70 % der Pixel sind Katze."], 1],
+    ["Warum hält eine KI einen Mops vielleicht für eine Katze?", ["Weil Möpse selten sind", "Weil seine kurze Schnauze typisch für Katzen ist", "Weil die KI Möpse nicht mag"], 1],
+    ["Was ist ein neuronales Netz?", ["Viele künstliche Neuronen, in Schichten verbunden", "Ein Netzwerk von Computern im Internet", "Ein Teil des menschlichen Gehirns"], 0],
+    ["Was macht ein Sprachmodell wie ChatGPT bei jedem Schritt?", ["Es schlägt im Lexikon nach.", "Es sagt das wahrscheinlichste nächste Wort (Token) voraus.", "Es fragt einen Menschen."], 1],
+    ["Was ist eine «Halluzination» bei KI?", ["Ein Bildfehler auf dem Bildschirm", "Eine erfundene, aber überzeugend klingende Aussage", "Wenn die KI träumt"], 1],
+    ["Welcher Umgang mit KI ist verantwortungsvoll?", ["Antworten ungeprüft übernehmen", "Persönliche Daten anderer eingeben", "Fakten mit einer zweiten Quelle prüfen"], 2],
+  ];
+  const ans = {};
+  function renderFinal() {
+    $("final").innerHTML = FINAL.map((f, i) => `<div class="quiz" data-i="${i}"><div class="q">${i + 1}. ${f[0]}</div><div class="choice">${f[1].map((o, j) => `<button data-j="${j}">${o}</button>`).join("")}</div><div class="fb"></div></div>`).join("");
+    $("final").querySelectorAll(".quiz").forEach(q => q.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
+      if (q.dataset.locked) return;
+      q.querySelectorAll("button").forEach(x => x.style.borderColor = ""); b.style.borderColor = "var(--navy)"; b.style.boxShadow = "inset 0 0 0 1px var(--navy)";
+      q.querySelectorAll("button").forEach(x => { if (x !== b) x.style.boxShadow = ""; });
+      ans[q.dataset.i] = +b.dataset.j; $("finalHint").textContent = Object.keys(ans).length + " von 10 beantwortet";
+    })));
+    $("finalScore").textContent = "Test: noch offen"; $("finalHint").textContent = "";
+  }
+  $("finalCheck").addEventListener("click", () => {
+    const missing = FINAL.length - Object.keys(ans).length;
+    if (missing > 0) { $("finalHint").textContent = "Es fehlen noch " + missing + " Antworten."; return; }
+    let pts = 0;
+    $("final").querySelectorAll(".quiz").forEach(q => {
+      const i = +q.dataset.i, a = FINAL[i][2], bs = q.querySelectorAll("button"); q.dataset.locked = "1";
+      bs.forEach(x => { x.style.borderColor = ""; x.style.boxShadow = ""; });
+      bs[a].classList.add("is-right"); if (ans[i] !== a) bs[ans[i]].classList.add("is-wrong"); else pts++;
+      const fb = q.querySelector(".fb"); fb.className = "fb " + (ans[i] === a ? "ok" : "no"); fb.textContent = ans[i] === a ? "Richtig." : "Richtig wäre: " + FINAL[i][1][a];
+    });
+    $("finalScore").textContent = "Test: " + pts + " von 10";
+    $("finalHint").textContent = pts >= 9 ? "Ausgezeichnet! Du weisst, wie KI funktioniert." : pts >= 7 ? "Gut gemacht!" : pts >= 5 ? "Solide. Schau dir die falschen Fragen nochmals an." : "Lies die Stationen nochmals durch und versuche es erneut.";
+  });
+  $("finalReset").addEventListener("click", () => { for (const k in ans) delete ans[k]; renderFinal(); });
+  $("nameIn").value = st.name || "";
+  const showName = () => { $("idName").textContent = st.name || "Dein Name"; };
+  $("nameIn").addEventListener("input", e => { st.name = e.target.value.trim(); save(); showName(); });
+
+  showName(); renderFinal(); progress();
+  $("temp").dispatchEvent(new Event("input"));
+  drawGame();
+})();
+</script>
+</body>
+</html>

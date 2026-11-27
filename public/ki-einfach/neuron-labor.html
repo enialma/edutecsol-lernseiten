@@ -1,0 +1,467 @@
+<!doctype html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<title>Neuron-Labor</title>
+<style>
+/* Layout: Kopf mit Auftrag, darunter Labor-Werkbank (Diagramm links, Neuron + Steuerung rechts), unten Lernkurve und Experimente */
+:root {
+  --bg: #F1F6F9;
+  --panel: #FFFFFF;
+  --fg: #1E3246;
+  --muted: #5A6470;
+  --line: #D3DEE6;
+  --navy: #1E3246;
+  --model: #1F6FA8;
+  --data: #B84816;
+  --err: #C0392B;
+  --good: #2E7D4F;
+  --grid: #E3EBF1;
+  --chip: #E6EEF4;
+  --font: Arial, "Helvetica Neue", Helvetica, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #111A23; --panel: #17232F; --fg: #E4ECF2; --muted: #9AA8B5; --line: #2A3A49;
+    --navy: #CFE0EE; --model: #5DB0EE; --data: #F08A54; --err: #FF7B6B; --good: #6CCB93;
+    --grid: #22313F; --chip: #22313F; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #111A23; --panel: #17232F; --fg: #E4ECF2; --muted: #9AA8B5; --line: #2A3A49;
+  --navy: #CFE0EE; --model: #5DB0EE; --data: #F08A54; --err: #FF7B6B; --good: #6CCB93;
+  --grid: #22313F; --chip: #22313F; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body { background: var(--bg); color: var(--fg); font-family: var(--font); font-size: 15px; line-height: 1.5; }
+.wrap { max-width: 1180px; margin: 0 auto; padding-block: 24px 40px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  display: grid; gap: 20px; }
+header h1 { font-size: 28px; margin: 0 0 6px; text-wrap: balance; color: var(--navy); }
+header p { margin: 0; max-width: 70ch; color: var(--muted); }
+.eyebrow { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: var(--data); font-weight: bold; margin-bottom: 6px; }
+.bench { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .bench { grid-template-columns: minmax(0, 1fr); } }
+.panel { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; min-width: 0; }
+.panel h2 { font-size: 15px; margin: 0 0 10px; color: var(--navy); }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0 0; }
+canvas { display: block; width: 100%; touch-action: manipulation; }
+#chart { aspect-ratio: 16 / 10; cursor: crosshair; }
+#loss { aspect-ratio: 16 / 6; }
+.legend { display: flex; flex-wrap: wrap; gap: 14px; font-size: 13px; color: var(--muted); margin-top: 8px; }
+.legend span::before { content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 6px; vertical-align: -2px; border-radius: 2px; background: var(--c); }
+.legend .dot::before { border-radius: 50%; }
+.side { display: grid; gap: 16px; align-content: start; }
+.formula { font-size: 22px; text-align: center; padding: 10px 6px; font-variant-numeric: tabular-nums; }
+.formula .w { color: var(--model); font-weight: bold; }
+.formula .b { color: var(--data); font-weight: bold; }
+.target { text-align: center; font-size: 13px; color: var(--muted); }
+#neuron { aspect-ratio: 16 / 7; }
+.stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.stat { background: var(--chip); border-radius: 8px; padding: 8px 10px; }
+.stat b { display: block; font-size: 20px; font-variant-numeric: tabular-nums; }
+.stat small { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
+.row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+button { font-family: var(--font); font-size: 14px; padding: 9px 14px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--fg); cursor: pointer; }
+button:hover { border-color: var(--model); }
+button:focus-visible, input:focus-visible { outline: 3px solid var(--model); outline-offset: 2px; }
+button.primary { background: var(--navy); color: var(--bg); border-color: var(--navy); font-weight: bold; min-width: 120px; }
+button.on { border-color: var(--data); box-shadow: inset 0 0 0 1px var(--data); }
+label { font-size: 13px; color: var(--muted); }
+input[type=range] { width: 100%; accent-color: var(--model); }
+.lr-val { font-weight: bold; color: var(--fg); font-variant-numeric: tabular-nums; }
+.lr-note { font-size: 13px; min-height: 1.5em; }
+.steps { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.steps li { padding: 8px 10px; border-radius: 8px; border: 1px solid transparent; font-size: 14px; display: grid; grid-template-columns: 24px 1fr; gap: 6px; }
+.steps li .n { width: 22px; height: 22px; border-radius: 50%; background: var(--chip); display: grid; place-items: center; font-size: 12px; font-weight: bold; }
+.steps li.active { border-color: var(--model); background: var(--chip); }
+.steps li.active .n { background: var(--model); color: var(--panel); }
+.steps li small { display: block; color: var(--muted); font-size: 12.5px; }
+.explain { margin-top: 10px; font-size: 14px; min-height: 3em; padding: 10px; border-radius: 8px; background: var(--chip); }
+.lower { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 20px; }
+@media (max-width: 860px) { .lower { grid-template-columns: minmax(0, 1fr); } }
+.exp { display: grid; gap: 8px; }
+.exp button { text-align: left; display: grid; gap: 2px; }
+.exp button small { color: var(--muted); font-size: 12.5px; }
+.test { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 4px; }
+.test input { width: 90px; font: inherit; padding: 7px 8px; border-radius: 8px; border: 1px solid var(--line); background: var(--panel); color: var(--fg); }
+.test output { font-variant-numeric: tabular-nums; }
+.done { color: var(--good); font-weight: bold; }
+footer { font-size: 12.5px; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow">Simulation · Wie lernt eine KI?</div>
+    <h1>Neuron-Labor: Ein Neuron lernt Celsius in Fahrenheit</h1>
+    <p>Das Neuron kennt die Formel nicht. Es sieht nur die roten Messpunkte und verschiebt seine Gerade so lange, bis der Fehler möglichst klein ist. Drücke <b>Start</b> oder geh mit <b>Schritt für Schritt</b> genau durch, was beim Lernen passiert.</p>
+  </header>
+
+  <section class="bench">
+    <div class="panel">
+      <h2>Messpunkte und Vorhersage des Neurons</h2>
+      <canvas id="chart" aria-label="Diagramm mit Messpunkten und der Geraden des Neurons"></canvas>
+      <div class="legend">
+        <span class="dot" style="--c: var(--data)">Messpunkte (Trainingsdaten)</span>
+        <span style="--c: var(--model)">Gerade des Neurons</span>
+        <span style="--c: var(--err)">Fehler je Punkt</span>
+      </div>
+      <p class="hint">Klicke ins Diagramm, um einen Messpunkt hinzuzufügen. Klicke auf einen Punkt, um ihn zu löschen.</p>
+    </div>
+
+    <div class="side">
+      <div class="panel">
+        <h2>Das Neuron</h2>
+        <canvas id="neuron" aria-hidden="true"></canvas>
+        <div class="formula" id="formula">°F = °C × <span class="w">0.000</span> + <span class="b">0.000</span></div>
+        <div class="target">Richtige Formel: °F = °C × 1.8 + 32</div>
+        <div class="stats">
+          <div class="stat"><small>Durchgang</small><b id="sEpoch">0</b></div>
+          <div class="stat"><small>Fehler (MSE)</small><b id="sLoss">0</b></div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h2>Steuerung</h2>
+        <div class="row">
+          <button class="primary" id="btnRun">Start</button>
+          <button id="btnStep">Schritt für Schritt</button>
+          <button id="btnReset">Neu beginnen</button>
+        </div>
+        <div style="margin-top:14px">
+          <label for="lr">Lernrate (Schrittgrösse): <span class="lr-val" id="lrVal">0.1</span></label>
+          <input type="range" id="lr" min="-4" max="1.5" step="0.01" value="-1">
+          <div class="row" style="margin-top:4px">
+            <button data-lr="0.001">0.001</button>
+            <button data-lr="0.1">0.1</button>
+            <button data-lr="2">2</button>
+            <button data-lr="25">25</button>
+          </div>
+          <div class="lr-note" id="lrNote"></div>
+        </div>
+        <div style="margin-top:10px">
+          <label for="speed">Tempo: <span class="lr-val" id="speedVal">10</span> Durchgänge pro Bild</label>
+          <input type="range" id="speed" min="1" max="60" step="1" value="10">
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="lower">
+    <div class="panel">
+      <h2>Was passiert bei einem Durchgang?</h2>
+      <ol class="steps" id="steps">
+        <li data-p="0"><span class="n">1</span><span>Vorhersagen<small>Das Neuron rechnet für jeden Messpunkt: °C × w + b</small></span></li>
+        <li data-p="1"><span class="n">2</span><span>Fehler messen<small>Wie weit liegt jede Vorhersage daneben? Daraus der Durchschnitt (MSE).</small></span></li>
+        <li data-p="2"><span class="n">3</span><span>Zurückrechnen<small>In welche Richtung müssen w und b sich ändern, damit der Fehler kleiner wird?</small></span></li>
+        <li data-p="3"><span class="n">4</span><span>Anpassen<small>w und b machen einen kleinen Schritt in diese Richtung (Grösse = Lernrate).</small></span></li>
+      </ol>
+      <div class="explain" id="explain">Mit «Schritt für Schritt» siehst du jede dieser vier Phasen einzeln.</div>
+
+      <h2 style="margin-top:16px">Lernkurve</h2>
+      <canvas id="loss" aria-label="Verlauf des Fehlers über die Durchgänge"></canvas>
+      <p class="hint">Logarithmische Achse: Jede Linie nach unten bedeutet einen zehnmal kleineren Fehler.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Experimente</h2>
+      <div class="exp">
+        <button data-exp="orig"><b>Originaldaten</b><small>7 exakte Messungen von −10 °C bis 100 °C</small></button>
+        <button data-exp="wrong"><b>Ein falscher Messwert</b><small>15 °C wurde als 90 °F abgelesen statt 59 °F</small></button>
+        <button data-exp="noise"><b>Echte Messungen mit Streuung</b><small>Jeder Wert ist ein paar Grad ungenau</small></button>
+        <button data-exp="two"><b>Nur zwei Punkte</b><small>Reichen 0 °C und 100 °C?</small></button>
+        <button data-exp="narrow"><b>Nur kalte Tage</b><small>Daten nur zwischen 0 °C und 10 °C</small></button>
+      </div>
+
+      <h2 style="margin-top:16px">Teste das Neuron</h2>
+      <div class="test">
+        <label for="tC">Temperatur</label>
+        <input id="tC" type="number" value="37" step="1"> <span>°C</span>
+        <output id="tOut"></output>
+      </div>
+
+      <h2 style="margin-top:16px">Fragen zum Nachdenken</h2>
+      <ol class="hint" style="padding-left:18px; margin:0; display:grid; gap:4px">
+        <li>Was passiert bei einer sehr kleinen und bei einer sehr grossen Lernrate?</li>
+        <li>Wie stark verzieht ein einziger falscher Messwert die Gerade?</li>
+        <li>Warum findet das Neuron bei Streuung nie genau 1.8 und 32?</li>
+        <li>Mit «Nur kalte Tage»: Wie gut ist die Vorhersage für 100 °C?</li>
+        <li>Hat das Neuron verstanden, was Temperatur ist?</li>
+      </ol>
+    </div>
+  </section>
+
+  <footer>EDUTECSOL Academy® · Simulation zum Notebook «Wie lernt eine KI?». Das Neuron lernt hier mit demselben Verfahren (Adam-Optimierer, mittlerer quadratischer Fehler) wie in PyTorch.</footer>
+</div>
+
+<script>
+(function () {
+  const ORIG = [[-10,14],[0,32],[8,46.4],[15,59],[22,71.6],[38,100.4],[100,212]];
+  let data = ORIG.map(p => p.slice());
+  let w, b, m, v, t, epoch, hist, marks, running = false, phase = -1, lastGrad = [0, 0], done = false;
+  let lr = 0.1, speed = 10;
+  const X0 = -25, X1 = 115, Y0 = -40, Y1 = 250;
+
+  const $ = id => document.getElementById(id);
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const fmt = (x, d = 3) => (Math.abs(x) < 1e-12 ? 0 : x).toFixed(d);
+
+  function reset() {
+    w = Math.random() * 2 - 1; b = Math.random() * 2 - 1;
+    m = [0, 0]; v = [0, 0]; t = 0; epoch = 0; hist = []; marks = []; phase = -1; done = false;
+    lastGrad = [0, 0];
+    hist.push(loss());
+    setPhase(-1, "Neues, zufälliges Neuron: w = " + fmt(w) + ", b = " + fmt(b) + ". Es weiss noch nichts.");
+    render();
+  }
+  function loss() {
+    if (!data.length) return 0;
+    let s = 0; for (const [x, y] of data) { const e = w * x + b - y; s += e * e; }
+    return s / data.length;
+  }
+  function grad() {
+    const n = data.length || 1; let gw = 0, gb = 0;
+    for (const [x, y] of data) { const e = w * x + b - y; gw += 2 * e * x / n; gb += 2 * e / n; }
+    return [gw, gb];
+  }
+  function adam(g) {
+    const b1 = 0.9, b2 = 0.999, eps = 1e-8; t++;
+    const p = [w, b];
+    for (let i = 0; i < 2; i++) {
+      m[i] = b1 * m[i] + (1 - b1) * g[i];
+      v[i] = b2 * v[i] + (1 - b2) * g[i] * g[i];
+      const mh = m[i] / (1 - Math.pow(b1, t)), vh = v[i] / (1 - Math.pow(b2, t));
+      p[i] -= lr * mh / (Math.sqrt(vh) + eps);
+    }
+    w = p[0]; b = p[1];
+  }
+  function trainStep() {
+    if (!data.length) return;
+    const g = grad(); lastGrad = g; adam(g); epoch++;
+    const L = loss(); hist.push(L);
+    if (hist.length > 6000) { hist = hist.filter((_, i) => i % 2 === 0); marks = marks.map(k => Math.floor(k / 2)); }
+    if (!isFinite(w) || !isFinite(b) || Math.abs(w) > 1e6) { stop(); setPhase(-1, "Das Neuron ist «explodiert»: Die Lernrate war viel zu gross. Drücke «Neu beginnen»."); w = 0; b = 0; }
+    if (Math.hypot(g[0], g[1]) < 2e-4 && epoch > 50 && !done) {
+      done = true; stop();
+      setPhase(-1, "<span class='done'>Gelernt!</span> Nach " + epoch + " Durchgängen ändert sich fast nichts mehr. Das Neuron hat w = " + fmt(w) + " und b = " + fmt(b) + " gefunden.");
+    }
+  }
+
+  // Schritt für Schritt
+  function setPhase(p, text) {
+    phase = p;
+    document.querySelectorAll("#steps li").forEach(li => li.classList.toggle("active", +li.dataset.p === p));
+    if (text) $("explain").innerHTML = text;
+  }
+  function stepPhase() {
+    if (running) stop();
+    if (!data.length) { $("explain").textContent = "Es gibt keine Messpunkte. Klicke ins Diagramm oder wähle ein Experiment."; return; }
+    const next = (phase + 1) % 4;
+    if (next === 0) {
+      const [x, y] = data[data.length - 1];
+      setPhase(0, "Das Neuron rechnet für alle Punkte. Beispiel: " + x + " °C × " + fmt(w) + " + " + fmt(b) + " = <b>" + fmt(w * x + b, 1) + " °F</b> (gemessen: " + y + " °F). Die hellblauen Kreise zeigen die Vorhersagen.");
+    } else if (next === 1) {
+      setPhase(1, "Die roten Linien sind die Abstände zu den Messpunkten. Quadriert und gemittelt ergibt das den Fehler: <b>" + fmt(loss(), 2) + "</b>. Ziel: Diese Zahl so klein wie möglich machen.");
+    } else if (next === 2) {
+      const g = grad(); lastGrad = g;
+      const dir = (val, name) => name + (val > 0 ? " sollte <b>kleiner</b> werden" : " sollte <b>grösser</b> werden");
+      setPhase(2, "Durch Ableiten (in PyTorch: <code>backward()</code>) findet das Neuron heraus: " + dir(g[0], "w") + ", " + dir(g[1], "b") + ". Die Pfeile im Neuron zeigen die Richtung.");
+    } else {
+      const ow = w, ob = b; adam(grad()); epoch++; hist.push(loss());
+      setPhase(3, "Anpassen (in PyTorch: <code>step()</code>): w " + fmt(ow) + " → <b>" + fmt(w) + "</b>, b " + fmt(ob) + " → <b>" + fmt(b) + "</b>. Neuer Fehler: <b>" + fmt(loss(), 2) + "</b>. Nochmals klicken für den nächsten Durchgang.");
+    }
+    render();
+  }
+
+  // Animation
+  function loop() {
+    if (!running) return;
+    for (let i = 0; i < speed && running; i++) trainStep();
+    render();
+    requestAnimationFrame(loop);
+  }
+  function start() {
+    if (!data.length) { $("explain").textContent = "Es gibt keine Messpunkte. Klicke ins Diagramm oder wähle ein Experiment."; return; }
+    running = true; done = false; $("btnRun").textContent = "Pause";
+    setPhase(-1, "Das Neuron wiederholt die vier Schritte immer wieder. Beobachte, wie sich die Gerade an die Punkte anlegt und die Lernkurve sinkt.");
+    requestAnimationFrame(loop);
+  }
+  function stop() { running = false; $("btnRun").textContent = "Start"; }
+
+  // Zeichnen
+  function setup(cv) {
+    const r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1;
+    const W = Math.max(10, Math.round(r.width)), H = Math.max(10, Math.round(r.height));
+    if (cv.width !== W * d || cv.height !== H * d) { cv.width = W * d; cv.height = H * d; }
+    const c = cv.getContext("2d"); c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
+    return { c, W, H };
+  }
+  let geom = null;
+  function drawChart() {
+    const { c, W, H } = setup($("chart"));
+    const L = 46, R = 12, T = 12, B = 34;
+    const sx = x => L + (x - X0) / (X1 - X0) * (W - L - R);
+    const sy = y => T + (1 - (y - Y0) / (Y1 - Y0)) * (H - T - B);
+    geom = { sx, sy, L, R, T, B, W, H };
+    c.font = "12px Arial"; c.lineWidth = 1;
+    // Raster
+    c.strokeStyle = css("--grid"); c.fillStyle = css("--muted");
+    c.textAlign = "center"; c.textBaseline = "top";
+    for (let x = -20; x <= 110; x += 20) { c.beginPath(); c.moveTo(sx(x), T); c.lineTo(sx(x), H - B); c.stroke(); c.fillText(x + " °C", sx(x), H - B + 6); }
+    c.textAlign = "right"; c.textBaseline = "middle";
+    for (let y = -40; y <= 250; y += 40) { c.beginPath(); c.moveTo(L, sy(y)); c.lineTo(W - R, sy(y)); c.stroke(); c.fillText(y + " °F", L - 4, sy(y)); }
+    // Achsen bei 0
+    c.strokeStyle = css("--muted"); c.globalAlpha = .5;
+    c.beginPath(); c.moveTo(sx(0), T); c.lineTo(sx(0), H - B); c.moveTo(L, sy(0)); c.lineTo(W - R, sy(0)); c.stroke();
+    c.globalAlpha = 1;
+    // Fehlerlinien
+    const showErr = phase === 1 || phase === 2 || (phase === -1 && !running) || running;
+    c.save(); c.beginPath(); c.rect(L, T, W - L - R, H - T - B); c.clip();
+    if (showErr) {
+      c.strokeStyle = css("--err"); c.lineWidth = phase === 1 ? 2.5 : 1.5; c.setLineDash(phase === 1 ? [] : [4, 3]);
+      for (const [x, y] of data) { c.beginPath(); c.moveTo(sx(x), sy(y)); c.lineTo(sx(x), sy(w * x + b)); c.stroke(); }
+      c.setLineDash([]);
+    }
+    // Gerade
+    c.strokeStyle = css("--model"); c.lineWidth = 3;
+    c.beginPath(); c.moveTo(sx(X0), sy(w * X0 + b)); c.lineTo(sx(X1), sy(w * X1 + b)); c.stroke();
+    // Vorhersagen
+    if (phase === 0 || phase === 1) {
+      c.fillStyle = css("--panel"); c.strokeStyle = css("--model"); c.lineWidth = 2.5;
+      for (const [x] of data) { c.beginPath(); c.arc(sx(x), sy(w * x + b), 6, 0, 7); c.fill(); c.stroke(); }
+    }
+    c.restore();
+    // Punkte
+    c.fillStyle = css("--data"); c.strokeStyle = css("--panel"); c.lineWidth = 2;
+    for (const [x, y] of data) { c.beginPath(); c.arc(sx(x), sy(y), 6.5, 0, 7); c.fill(); c.stroke(); }
+  }
+  function drawNeuron() {
+    const { c, W, H } = setup($("neuron"));
+    const cy = H / 2, r = Math.min(H * 0.32, 40), cx = W / 2;
+    c.font = "bold 14px Arial"; c.textBaseline = "middle"; c.textAlign = "center";
+    // Eingang
+    c.strokeStyle = css("--muted"); c.lineWidth = 2;
+    c.beginPath(); c.moveTo(W * 0.14, cy); c.lineTo(cx - r, cy); c.stroke();
+    c.beginPath(); c.moveTo(cx + r, cy); c.lineTo(W * 0.86, cy); c.stroke();
+    arrow(c, W * 0.86, cy);
+    c.fillStyle = css("--fg"); c.fillText("°C", W * 0.07, cy);
+    c.fillText("°F", W * 0.94, cy);
+    // Gewicht auf Eingangskante
+    c.fillStyle = css("--model"); c.font = "bold 13px Arial";
+    c.fillText("× w", (W * 0.14 + cx - r) / 2, cy - 14);
+    // Kreis
+    c.fillStyle = css("--chip"); c.strokeStyle = css("--navy"); c.lineWidth = 2.5;
+    c.beginPath(); c.arc(cx, cy, r, 0, 7); c.fill(); c.stroke();
+    c.fillStyle = css("--data"); c.font = "bold 13px Arial"; c.fillText("+ b", cx, cy);
+    // Richtungspfeile in Phase 2
+    if (phase === 2) {
+      const up = g => g < 0;
+      c.font = "bold 13px Arial";
+      c.fillStyle = css("--model"); c.fillText(up(lastGrad[0]) ? "w ▲" : "w ▼", (W * 0.14 + cx - r) / 2, cy + 16);
+      c.fillStyle = css("--data"); c.fillText(up(lastGrad[1]) ? "b ▲" : "b ▼", cx, cy + r + 12 > H - 6 ? H - 8 : cy + r + 12);
+    }
+  }
+  function arrow(c, x, y) { c.beginPath(); c.moveTo(x, y); c.lineTo(x - 8, y - 5); c.lineTo(x - 8, y + 5); c.closePath(); c.fillStyle = css("--muted"); c.fill(); }
+  function drawLoss() {
+    const { c, W, H } = setup($("loss"));
+    const L = 50, R = 10, T = 8, B = 24;
+    c.font = "11px Arial"; c.fillStyle = css("--muted"); c.strokeStyle = css("--grid"); c.lineWidth = 1;
+    const vals = hist.map(x => Math.log10(Math.max(x, 1e-6)));
+    const lo = -6, hi = 5;
+    const sy = y => T + (1 - (y - lo) / (hi - lo)) * (H - T - B);
+    const n = Math.max(hist.length - 1, 1);
+    const sx = i => L + i / n * (W - L - R);
+    c.textAlign = "right"; c.textBaseline = "middle";
+    for (let e = lo; e <= hi; e += 2) {
+      c.beginPath(); c.moveTo(L, sy(e)); c.lineTo(W - R, sy(e)); c.stroke();
+      c.fillText(e >= 0 ? String(Math.pow(10, e)) : "1e" + e, L - 4, sy(e));
+    }
+    c.textAlign = "left"; c.textBaseline = "top"; c.fillText("Durchgang 0", L, H - B + 6);
+    c.textAlign = "right"; c.fillText("Durchgang " + epoch, W - R, H - B + 6);
+    c.strokeStyle = css("--muted"); c.setLineDash([3, 3]);
+    for (const k of marks) { c.beginPath(); c.moveTo(sx(k), T); c.lineTo(sx(k), H - B); c.stroke(); }
+    c.setLineDash([]);
+    if (vals.length > 1) {
+      c.strokeStyle = css("--err"); c.lineWidth = 2; c.beginPath();
+      const stepN = Math.max(1, Math.floor(vals.length / (W - L - R)));
+      for (let i = 0; i < vals.length; i += stepN) { const y = sy(Math.min(Math.max(vals[i], lo), hi)); i ? c.lineTo(sx(i), y) : c.moveTo(sx(i), y); }
+      c.stroke();
+    }
+  }
+  function render() {
+    drawChart(); drawNeuron(); drawLoss();
+    $("formula").innerHTML = "°F = °C × <span class='w'>" + fmt(w) + "</span> + <span class='b'>" + fmt(b) + "</span>";
+    $("sEpoch").textContent = epoch;
+    const L = loss(); $("sLoss").textContent = L >= 100 ? L.toFixed(0) : L >= 1 ? L.toFixed(2) : L.toFixed(4);
+    testOut();
+  }
+  function testOut() {
+    const C = parseFloat($("tC").value);
+    if (isNaN(C)) { $("tOut").textContent = ""; return; }
+    $("tOut").innerHTML = "→ Neuron: <b>" + fmt(w * C + b, 1) + " °F</b> · richtig: " + fmt(C * 1.8 + 32, 1) + " °F";
+  }
+
+  // Lernrate
+  function setLr(val) {
+    lr = val; $("lr").value = Math.log10(val);
+    $("lrVal").textContent = val < 0.01 ? val.toFixed(4) : val < 1 ? val.toFixed(3) : val.toFixed(1);
+    let note = "";
+    if (val < 0.005) note = "Sehr klein: Das Neuron lernt, aber extrem langsam.";
+    else if (val <= 0.5) note = "Passend: Das Neuron lernt zügig und genau.";
+    else if (val <= 5) note = "Gross: schnell am Anfang, danach zappelt die Gerade.";
+    else note = "Viel zu gross: Die Schritte schiessen weit übers Ziel hinaus.";
+    $("lrNote").textContent = note;
+    document.querySelectorAll("[data-lr]").forEach(bt => bt.classList.toggle("on", Math.abs(+bt.dataset.lr - val) < 1e-9));
+  }
+  $("lr").addEventListener("input", e => { const v = Math.pow(10, +e.target.value); setLr(+v.toPrecision(2)); });
+  document.querySelectorAll("[data-lr]").forEach(bt => bt.addEventListener("click", () => setLr(+bt.dataset.lr)));
+  $("speed").addEventListener("input", e => { speed = +e.target.value; $("speedVal").textContent = speed; });
+
+  // Daten-Experimente
+  function setData(d, text) {
+    data = d; marks.push(hist.length - 1); hist.push(loss()); done = false;
+    $("explain").innerHTML = text + " Das Neuron behält, was es bisher gelernt hat. Drücke «Start», damit es weiterlernt, oder «Neu beginnen».";
+    document.querySelectorAll("[data-exp]").forEach(bt => bt.classList.remove("on"));
+    render();
+  }
+  const EXP = {
+    orig: () => setData(ORIG.map(p => p.slice()), "Originaldaten geladen."),
+    wrong: () => setData(ORIG.map(p => p[0] === 15 ? [15, 90] : p.slice()), "Ein Messwert ist jetzt falsch (15 °C → 90 °F)."),
+    noise: () => setData([-12,-5,0,4,9,13,18,21,26,30,35,41,55,70,85,100].map(x => [x, +(x * 1.8 + 32 + (Math.random() * 2 - 1) * 6).toFixed(1)]), "16 echte Messungen, jede ein paar Grad ungenau."),
+    two: () => setData([[0, 32], [100, 212]], "Nur noch zwei Messpunkte."),
+    narrow: () => setData([[0, 32], [2, 35.6], [4, 39.2], [6, 42.8], [8, 46.4], [10, 50]], "Nur Messungen zwischen 0 °C und 10 °C. Teste danach 100 °C."),
+  };
+  document.querySelectorAll("[data-exp]").forEach(bt => bt.addEventListener("click", () => { EXP[bt.dataset.exp](); bt.classList.add("on"); }));
+
+  // Klick ins Diagramm
+  $("chart").addEventListener("click", e => {
+    if (!geom) return;
+    const r = e.currentTarget.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
+    const hit = data.findIndex(([x, y]) => Math.hypot(geom.sx(x) - px, geom.sy(y) - py) < 11);
+    if (hit >= 0) { const [x, y] = data[hit]; setData(data.filter((_, i) => i !== hit), "Messpunkt " + x + " °C / " + y + " °F gelöscht."); return; }
+    const x = X0 + (px - geom.L) / (geom.W - geom.L - geom.R) * (X1 - X0);
+    const y = Y0 + (1 - (py - geom.T) / (geom.H - geom.T - geom.B)) * (Y1 - Y0);
+    if (x < X0 || x > X1 || y < Y0 || y > Y1) return;
+    const nx = Math.round(x), ny = Math.round(y * 10) / 10;
+    setData(data.concat([[nx, ny]]), "Neuer Messpunkt " + nx + " °C / " + ny + " °F.");
+  });
+
+  $("btnRun").addEventListener("click", () => running ? stop() : start());
+  $("btnStep").addEventListener("click", stepPhase);
+  $("btnReset").addEventListener("click", () => { stop(); reset(); });
+  $("tC").addEventListener("input", testOut);
+  new ResizeObserver(() => render()).observe(document.querySelector(".wrap"));
+  try { matchMedia("(prefers-color-scheme: dark)").addEventListener("change", render); } catch (e) {}
+  new MutationObserver(render).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+
+  setLr(0.1);
+  reset();
+})();
+</script>
+</body>
+</html>
