@@ -72,6 +72,24 @@
   .free-note{font-size:.88rem;color:var(--ink-soft);margin:.9rem 0 0;max-width:46ch}
   .free-note b{color:var(--terra)}
 
+  /* Band Lehrmittel «KI einfach erklärt» (27.11.2026) */
+  .kiband{border-bottom:1px solid var(--line)}
+  .kiband .wrap{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(1.5rem,4vw,3.5rem);align-items:center;padding-top:clamp(2rem,4vw,3rem);padding-bottom:clamp(2rem,4vw,3rem)}
+  .kiband .wrap > *{min-width:0}
+  .kiband .kicker{display:flex;gap:.6rem;align-items:center}
+  .kiband .neu{background:var(--ochre);color:var(--navy);border-radius:999px;padding:.15rem .6rem;font-size:.7rem;letter-spacing:.1em}
+  .kiband h2{margin:0 0 .5rem}
+  .kiband h2 em{color:var(--terra);font-style:italic;font-weight:400}
+  .kiband p.txt{margin:0 0 1.2rem;color:var(--ink-soft);max-width:56ch}
+  .kiband .route{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));align-items:start;padding-top:.4rem}
+  .kiband .route::before{content:"";position:absolute;left:7%;right:7%;top:calc(.4rem + 19px);border-top:2px dashed var(--line-strong)}
+  .kiband .route a{position:relative;display:flex;flex-direction:column;align-items:center;gap:.45rem;text-decoration:none;color:var(--ink-soft);font-size:.74rem;text-align:center;line-height:1.2}
+  .kiband .route .d{width:38px;height:38px;border-radius:50%;background:#fff;border:2px solid var(--line-strong);display:grid;place-items:center;font-family:var(--serif);font-size:1.05rem;color:var(--ink);transition:border-color .15s,color .15s}
+  .kiband .route a:hover .d{border-color:var(--terra);color:var(--terra)}
+  .kiband .route a:last-child .d{background:var(--navy);border-color:var(--navy);color:#fff}
+  @media (max-width:900px){.kiband .wrap{grid-template-columns:1fr}}
+  @media (max-width:520px){.kiband .route span.n{display:none}}
+
   /* Hero navy mit lebendem Netz (27.11.2026, wie /ki-einfach) */
   .hero{background:var(--navy);color:#fff;position:relative;overflow:hidden}
   .hero > canvas.net{position:absolute;inset:0;width:100%;height:100%;opacity:.5;pointer-events:none}
@@ -241,14 +259,14 @@
   <div class="wrap">
     <a class="wordmark" href="/"><span class="name">Lernwege</span><span class="by">von EDUTECSOL</span></a>
     <nav class="lw-nav" aria-label="Hauptnavigation">
-      <a href="#was-entsteht">Seitentypen</a><a href="#beispiele">Beispiele</a><a href="/ki-einfach">KI erklärt</a><a href="#coach">Lerncoach</a><a href="/zugang">Preise</a><a href="#fragen">Fragen</a>
+      <a href="#was-entsteht">Seitentypen</a><a href="#beispiele">Beispiele</a><a href="#coach">Lerncoach</a><a href="/zugang">Preise</a><a href="#fragen">Fragen</a>
       <a class="btn small ghost" href="#werkzeuge">Kostenlos starten</a>
       <a class="btn small terra" href="/app">Anmelden</a>
     </nav>
     <details class="menu">
       <summary>Menü</summary>
       <div class="panel">
-        <a href="#was-entsteht">Seitentypen</a><a href="#beispiele">Beispiele</a><a href="/ki-einfach">KI erklärt</a><a href="#coach">Lerncoach</a><a href="/zugang">Preise</a><a href="#fragen">Fragen</a>
+        <a href="#was-entsteht">Seitentypen</a><a href="#beispiele">Beispiele</a><a href="#coach">Lerncoach</a><a href="/zugang">Preise</a><a href="#fragen">Fragen</a>
         <a href="#werkzeuge"><b>Kostenlos starten</b></a>
         <a href="/app"><b>Anmelden</b></a>
       </div>
@@ -306,6 +324,26 @@
     <span><b>Schulmodus «KI nur Schweiz»</b> · für die ganze Schule</span>
     <span><b>Daten in Europa</b> · Frankfurt</span>
     <a class="link arrow" href="/datenschutz">Datenschutz</a>
+  </div>
+</section>
+
+<section class="kiband" aria-label="Neues Lehrmittel">
+  <div class="wrap">
+    <div>
+      <p class="kicker"><span class="neu">Neu</span>Lehrmittel · Sekundarstufe II</p>
+      <h2>KI einfach <em>erklärt</em></h2>
+      <p class="txt">In sieben Stationen verstehen Lernende, wie KI und Sprachmodelle funktionieren: vom Spamfilter über «Hund oder Katze?» bis zur Frage, warum ChatGPT Dinge erfindet. Mit zwei Simulationen, Spielen und Selbstchecks. Kostenlos, ohne Konto.</p>
+      <a class="btn arrow" href="/ki-einfach">Lehrmittel öffnen</a>
+    </div>
+    <div class="route" aria-label="Die sieben Stationen">
+      <a href="/ki-einfach#station-1"><span class="d">1</span><span class="n">Was ist KI?</span></a>
+      <a href="/ki-einfach#station-2"><span class="d">2</span><span class="n">Modell</span></a>
+      <a href="/ki-einfach#station-3"><span class="d">3</span><span class="n">Lernen</span></a>
+      <a href="/ki-einfach#station-4"><span class="d">4</span><span class="n">Erkennen</span></a>
+      <a href="/ki-einfach#station-5"><span class="d">5</span><span class="n">Netze</span></a>
+      <a href="/ki-einfach#station-6"><span class="d">6</span><span class="n">ChatGPT</span></a>
+      <a href="/ki-einfach#station-7"><span class="d">7</span><span class="n">Grenzen</span></a>
+    </div>
   </div>
 </section>
 
@@ -515,6 +553,7 @@
         <a href="lernseiten-beispiele.html">Beispiele</a>
         <a href="prompt-generator-v2.html">Prompt-Generator</a>
         <a href="bild-generator.html">Bildprompt-Generator</a>
+        <a href="/ki-einfach">KI einfach erklärt</a>
         <a href="/zugang">Zugang &amp; Preise</a>
       </div>
       <div>
