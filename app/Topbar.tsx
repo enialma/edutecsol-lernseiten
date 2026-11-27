@@ -11,6 +11,7 @@ export default async function Topbar({ active }: { active?: "zugang" }) {
     <>
       <a href="/#was-entsteht">Seitentypen</a>
       <a href="/lernseiten-beispiele.html">Beispiele</a>
+      <a href="/ki-einfach">KI erklärt</a>
       <a href="/#coach">Lerncoach</a>
       <Link href="/zugang" className={active === "zugang" ? "is-active" : undefined} aria-current={active === "zugang" ? "page" : undefined}>Preise</Link>
       <a href="/#fragen">Fragen</a>
