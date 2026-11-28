@@ -2,7 +2,7 @@ import { DEFAULT_MODELS, PROVIDER_LABELS, providersFor } from "@/lib/ai";
 import { isSwissOnly } from "@/lib/users";
 import { auth } from "@/auth";
 import { PRESETS } from "@/lib/prompt";
-import { quotaFor } from "@/lib/quota";
+import { hasSchoolLicense, quotaFor } from "@/lib/quota";
 import { listImages } from "@/lib/images";
 import AppShell from "../../AppShell";
 import Form from "./Form";
@@ -18,7 +18,10 @@ export default async function ErzeugenPage({ searchParams }: { searchParams: Pro
   const bilder = (await listImages(Number(session!.user.id), "mine")).map((b) => ({ id: b.id, title: b.title + (b.instruction ? " (Variante)" : "") }));
   const quota = await quotaFor(Number(session!.user.id), session!.user.role === "admin");
   const swissOnly = await isSwissOnly(Number(session!.user.id));
-  const providers = providersFor(swissOnly).map((p) => ({
+  // Schullizenz: Infomaniak (Schweiz) zuerst, damit es die Vorauswahl ist
+  const schule = session!.user.role !== "admin" && (await hasSchoolLicense(Number(session!.user.id)));
+  const reihe = providersFor(swissOnly).sort((a, b) => (schule ? Number(b === "infomaniak") - Number(a === "infomaniak") : 0));
+  const providers = reihe.map((p) => ({
     id: p,
     label: PROVIDER_LABELS[p],
     model: DEFAULT_MODELS[p],

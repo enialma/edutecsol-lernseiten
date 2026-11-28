@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LIMIT_BILDER, LIMITS, usageByUser } from "@/lib/quota";
+import { LIMIT_BILDER, LIMITS, LIMITS_SCHULE, usageByUser } from "@/lib/quota";
 import { LICENSE_PLANS, listInstitutions, listUsers } from "@/lib/users";
 import AppShell from "../../AppShell";
 import {
@@ -251,6 +251,8 @@ export default async function BenutzerPage({ searchParams }: { searchParams: Pro
                 einen Zugang bis zum Lizenzende, bis alle Plätze belegt sind. Beim ersten solchen Login merkt sich Lernwege den
                 Microsoft-Tenant der Schule; Anmeldungen aus einem anderen Tenant werden danach abgewiesen. Eine Verlängerung
                 verlängert alle befristeten Konten der Schule mit. Pakete: Klein bis 30, Mittel bis 80, Gross bis 150 Lehrpersonen.
+                Kontingent mit Schullizenz pro Person und Monat: {LIMITS_SCHULE.infomaniak} Infomaniak (Vorauswahl), {LIMITS_SCHULE.claude} Claude,
+                {" "}{LIMITS_SCHULE.openai} ChatGPT.
               </p>
             </form>
           </div>

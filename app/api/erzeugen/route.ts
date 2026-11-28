@@ -48,7 +48,7 @@ async function kontingentFehlt(userId: number, isAdmin: boolean, provider: Provi
   const other = provider === "claude" && allowed.includes("infomaniak") ? " Mit Infomaniak kannst du weiter erzeugen." : "";
   const rest = restKontingent(quota) ?? 0;
   const wie = rest > 0 ? `reicht nicht mehr für eine neue Lernseite (übrig: ${kontZahl(rest)}, genug zum Nachbessern)` : "ist aufgebraucht";
-  return new Response(`Dein Monatskontingent von ${LIMITS[provider]} Lernseiten mit ${PROVIDER_LABELS[provider]} ${wie}. Am Monatsersten wird es zurückgesetzt.${other}`, { status: 429 });
+  return new Response(`Dein Monatskontingent von ${quota.limit ?? LIMITS[provider]} Lernseiten mit ${PROVIDER_LABELS[provider]} ${wie}. Am Monatsersten wird es zurückgesetzt.${other}`, { status: 429 });
 }
 
 /** Auftrag eintragen, Arbeit in after() anstossen, sofort antworten. */

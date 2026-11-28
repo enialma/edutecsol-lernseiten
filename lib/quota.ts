@@ -15,6 +15,26 @@ export const LIMITS: Record<Provider, number> = {
   infomaniak: num(process.env.QUOTA_INFOMANIAK, 30),
   openai: num(process.env.QUOTA_OPENAI, 10),
 };
+/**
+ * Schullizenz (Modell A, Entscheid 28.11.2026): Infomaniak (Schweiz) ist Standard, die teureren Anbieter
+ * Claude und ChatGPT sind auf wenige Seiten pro Person und Monat begrenzt.
+ */
+export const LIMITS_SCHULE: Record<Provider, number> = {
+  claude: num(process.env.QUOTA_SCHULE_CLAUDE, 3),
+  infomaniak: num(process.env.QUOTA_SCHULE_INFOMANIAK, 30),
+  openai: num(process.env.QUOTA_SCHULE_OPENAI, 3),
+};
+
+/** Gehört das Konto zu einer Institution mit gültiger Schullizenz? */
+export async function hasSchoolLicense(userId: number): Promise<boolean> {
+  const rows = await q(
+    `SELECT 1 FROM users u JOIN institutions i ON i.id = u.institution_id
+     WHERE u.id = $1 AND i.license_until >= CURRENT_DATE`,
+    [userId]
+  );
+  return rows.length > 0;
+}
+
 /** Inklusive Bilder pro Kalendermonat (Erzeugen und Nachbessern zählen je einmal). */
 export const LIMIT_BILDER = num(process.env.QUOTA_BILDER, 20);
 
@@ -52,10 +72,11 @@ export async function quotaFor(userId: number, isAdmin: boolean): Promise<Quota>
     [userId]
   );
   const used = (p: Provider) => Number(rows.find((r) => r.provider === p)?.z ?? 0) / 10;
+  const L = !isAdmin && (await hasSchoolLicense(userId)) ? LIMITS_SCHULE : LIMITS;
   return {
-    claude: { used: used("claude"), limit: isAdmin ? null : LIMITS.claude },
-    infomaniak: { used: used("infomaniak"), limit: isAdmin ? null : LIMITS.infomaniak },
-    openai: { used: used("openai"), limit: isAdmin ? null : LIMITS.openai },
+    claude: { used: used("claude"), limit: isAdmin ? null : L.claude },
+    infomaniak: { used: used("infomaniak"), limit: isAdmin ? null : L.infomaniak },
+    openai: { used: used("openai"), limit: isAdmin ? null : L.openai },
   };
 }
 

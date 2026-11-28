@@ -2,7 +2,7 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { prepareSignup } from "@/lib/billing";
-import { LIMITS } from "@/lib/quota";
+import { LIMITS, LIMITS_SCHULE } from "@/lib/quota";
 import { CHF, createCheckout, payrexxReady, PLANS, type Plan } from "@/lib/payrexx";
 import { COACH_LIMIT_MONTH, COACH_NAME, IS_GENERIC } from "@/lib/coach";
 import Topbar from "../Topbar";
@@ -115,6 +115,7 @@ export default async function ZugangPage({ searchParams }: { searchParams: Promi
               </ul>
               <ul>
                 <li>Zugang für alle Lehrpersonen mit der Schul-Adresse, ohne einzelne Abos</li>
+                <li>Pro Lehrperson und Monat {LIMITS_SCHULE.infomaniak} Lernseiten mit KI aus der Schweiz (Infomaniak), dazu {LIMITS_SCHULE.claude} mit Claude</li>
                 <li>60 Minuten Online-Einführung fürs Kollegium inbegriffen</li>
                 <li>Lernseiten nur innerhalb der eigenen Schule teilen</li>
                 <li>Anmeldung mit dem Microsoft-365-Schulkonto, auf Wunsch KI nur aus der Schweiz</li>
