@@ -106,6 +106,8 @@
   .hero .demo{border-color:rgba(255,255,255,.2);box-shadow:0 24px 60px -20px rgba(0,0,0,.55)}
   .hero .demo-cap{color:#C9D2DC}
   .hero .demo-cap a{color:var(--ochre)}
+  .hero .demo-academy{margin:.9rem .2rem 0;font-size:.9rem;color:#C9D2DC}
+  .hero .demo-academy a{color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--ochre)}
   /* Datenschutz-Band */
   .trust{background:var(--cream);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:1.3rem 0}
   .trust .wrap{display:flex;align-items:center;gap:1.5rem}
@@ -292,23 +294,24 @@
       <div class="demo">
         <div class="bar">
           <div class="tabs" role="tablist" aria-label="Beispiel wählen">
-            <button type="button" class="on" role="tab" aria-selected="true" data-src="https://ki.edutecsol.ch/ki-einfach" data-img="img/poster/ki-einfach.jpg" data-title="Lehrmittel: KI einfach erklärt" data-hint="Reise starten oder eine Station wählen">KI einfach erklärt</button>
+            <button type="button" class="on" role="tab" aria-selected="true" data-src="ki-geschichte.html" data-img="img/poster/ki-geschichte.jpg" data-title="Lernseite: Geschichte der KI">Lernseite</button>
             <button type="button" role="tab" aria-selected="false" data-src="beispiel-pruefung.html" data-img="img/poster/beispiel-pruefung.jpg" data-title="Prüfungsvorbereitung: Lineare Ungleichungen">Prüfungsvorbereitung</button>
             <button type="button" role="tab" aria-selected="false" data-src="beispiel-lernhilfe.html" data-img="img/poster/beispiel-lernhilfe.jpg" data-title="Lernhilfe: Lineare Optimierung">Lernhilfe</button>
             <button type="button" role="tab" aria-selected="false" data-src="beispiel-lernspiel.html" data-img="img/poster/beispiel-lernspiel.jpg" data-title="Lernspiel: Lineare Optimierung">Lernspiel</button>
           </div>
-          <a class="link open" id="demo-open" href="https://ki.edutecsol.ch/ki-einfach" target="_blank" rel="noopener">In neuem Fenster öffnen ↗</a>
+          <a class="link open" id="demo-open" href="ki-geschichte.html" target="_blank" rel="noopener">In neuem Fenster öffnen ↗</a>
         </div>
         <div class="stage" id="demo-stage">
-          <img class="poster" id="demo-poster" src="img/poster/ki-einfach.jpg" alt="Lehrmittel: KI einfach erklärt" width="880" height="960" fetchpriority="high">
+          <img class="poster" id="demo-poster" src="img/poster/ki-geschichte.jpg" alt="Lernseite: Geschichte der KI" width="880" height="960" fetchpriority="high">
           <div class="veil"></div>
-          <iframe id="demo-frame" title="Beispiel, direkt bedienbar" data-src="https://ki.edutecsol.ch/ki-einfach"></iframe>
+          <iframe id="demo-frame" title="Beispiel einer Lernseite, bedienbar" data-src="ki-geschichte.html"></iframe>
           <button type="button" class="play" id="demo-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Ausprobieren</button>
-          <div class="hint" id="demo-hint">Reise starten oder eine Station wählen</div>
-          <a class="btn terra mobile-open" id="demo-mobile" href="https://ki.edutecsol.ch/ki-einfach" target="_blank" rel="noopener">Beispiel öffnen ↗</a>
+          <div class="hint" id="demo-hint">Wähle Zugang A, B oder C</div>
+          <a class="btn terra mobile-open" id="demo-mobile" href="ki-geschichte.html" target="_blank" rel="noopener">Beispiel öffnen ↗</a>
         </div>
       </div>
-      <div class="demo-cap"><span>Zum Einstieg das Lehrmittel «KI einfach erklärt» der EDUTECSOL Academy®. Dazu drei echte Seiten aus Lernwege aus dem Mathematik-Stoff der Berufsmaturität, alle direkt bedienbar. Weitere Fächer unter <a class="link" href="#beispiele">Beispiele</a>.</span><span>Reiter wechseln, ausprobieren.</span></div>
+      <div class="demo-cap"><span>Vier echte Seiten aus Lernwege, direkt bedienbar: eine Lernseite zur Geschichte der KI und drei Seiten aus dem Mathematik-Stoff der Berufsmaturität. Weitere Fächer unter <a class="link" href="#beispiele">Beispiele</a>.</span><span>Reiter wechseln, Aufgaben lösen.</span></div>
+      <p class="demo-academy">Neu von der EDUTECSOL Academy®: <a href="https://ki.edutecsol.ch/ki-einfach" target="_blank" rel="noopener">Lehrmittel «KI einfach erklärt» für die Sekundarstufe II →</a></p>
     </div>
   </div>
 </section>
