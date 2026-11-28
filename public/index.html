@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Lernwege – Lernseiten und Bilder für den Unterricht – EDUTECSOL</title>
-<meta name="description" content="Aus Unterrichtsmaterial entstehen interaktive Lernseiten, Prüfungsvorbereitungen, Lernspiele und Lernhilfen mit Selbstkontrolle, auf Wunsch mit KI-Coach für die Lernenden. Für Lehrpersonen in der Schweiz.">
+<meta name="description" content="Aus Unterrichtsmaterial entstehen interaktive Lernseiten, Prüfungsvorbereitungen, Lernspiele und Lernhilfen mit Selbstkontrolle, auf Wunsch mit KI-Coach für die Lernenden. Für Lehrpersonen.">
 <link rel="canonical" href="https://lernwege.edutecsol.ch/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Lernwege von EDUTECSOL">
 <meta property="og:locale" content="de_CH">
 <meta property="og:url" content="https://lernwege.edutecsol.ch/">
 <meta property="og:title" content="Lernwege – interaktive Lernseiten aus deinem Unterrichtsmaterial">
-<meta property="og:description" content="Lernseiten, Arbeitsblätter, Prüfungsvorbereitungen, Lernspiele und Lernhilfen mit Selbstkontrolle, auf Wunsch mit KI-Coach. Für Lehrpersonen in der Schweiz.">
+<meta property="og:description" content="Lernseiten, Arbeitsblätter, Prüfungsvorbereitungen, Lernspiele und Lernhilfen mit Selbstkontrolle, auf Wunsch mit KI-Coach. Für Lehrpersonen.">
 <meta property="og:image" content="https://lernwege.edutecsol.ch/img/og-lernwege.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -91,7 +91,6 @@
 
   /* Hero navy mit lebendem Netz (27.11.2026, wie /ki-einfach) */
   .hero{background:var(--navy);color:#fff;position:relative;overflow:hidden}
-  .hero > canvas.net{position:absolute;inset:0;width:100%;height:100%;opacity:.5;pointer-events:none}
   .hero .wrap{position:relative}
   .hero .kicker{color:var(--ochre)}
   .hero .display{color:#fff}
@@ -107,7 +106,6 @@
   .hero .demo{border-color:rgba(255,255,255,.2);box-shadow:0 24px 60px -20px rgba(0,0,0,.55)}
   .hero .demo-cap{color:#C9D2DC}
   .hero .demo-cap a{color:var(--ochre)}
-  @media (max-width:900px){.hero > canvas.net{opacity:.22}}
   /* Datenschutz-Band */
   .trust{background:var(--cream);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:1.3rem 0}
   .trust .wrap{display:flex;align-items:center;gap:1.5rem}
@@ -274,11 +272,10 @@
 </header>
 
 <section class="hero" id="top">
-  <canvas class="net" id="heroNet" aria-hidden="true"></canvas>
   <div class="wrap">
     <div>
-      <p class="kicker">Für Lehrpersonen in der Schweiz</p>
-      <h1 class="display">Mit KI gebaut. Für den <em>Unterricht</em> gemacht.</h1>
+      <p class="kicker">Für Lehrpersonen</p>
+      <h1 class="display">Lernseiten, die eine <em>Lernaufgabe</em> tragen.</h1>
       <p class="lead">Lade Skript, Folien oder PDF hoch. In wenigen Minuten entsteht eine interaktive Lernseite mit mehreren Zugängen zur gleichen Aufgabe, Selbstkontrolle für die Lernenden und Lösungen für dich. Dazu Prüfungsvorbereitung, Lernspiel und Lernhilfe. Ohne Programmieren, ohne Konto für Lernende, auf Wunsch mit KI aus der Schweiz.</p>
       <div class="cta">
         <a class="btn terra arrow" href="#werkzeuge">Kostenlos ausprobieren</a>
@@ -613,43 +610,6 @@
   });
   var menu=document.querySelector('.menu');
   if(menu){[].slice.call(menu.querySelectorAll('a')).forEach(function(a){a.addEventListener('click',function(){menu.removeAttribute('open');});});}
-})();
-</script>
-
-<script>
-/* Hero: lebendes neuronales Netz im Hintergrund (wie /ki-einfach) */
-(function () {
-  var cv = document.getElementById("heroNet"); if (!cv || !cv.getContext) return;
-  var c = cv.getContext("2d"), W, H, nodes = [], edges = [], pulses = [];
-  var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  function build() {
-    var r = cv.getBoundingClientRect(), d = window.devicePixelRatio || 1; W = r.width; H = r.height;
-    cv.width = W * d; cv.height = H * d; c.setTransform(d, 0, 0, d, 0, 0);
-    var cols = W < 700 ? [5, 6, 6, 3] : [6, 8, 8, 8, 8, 8, 5], x0 = W * 0.03, x1 = W * 0.97;
-    nodes = []; edges = [];
-    cols.forEach(function (n, l) { for (var i = 0; i < n; i++) nodes.push({ l: l, x: x0 + (x1 - x0) * l / (cols.length - 1), y: H * (0.08 + 0.84 * (i + 0.5) / n), a: 0 }); });
-    nodes.forEach(function (a) { nodes.forEach(function (b) { if (b.l === a.l + 1 && Math.random() < 0.5) edges.push([a, b]); }); });
-  }
-  function frame() {
-    c.clearRect(0, 0, W, H);
-    c.lineWidth = 1; c.strokeStyle = "rgba(214,225,236,.16)";
-    edges.forEach(function (e) { c.beginPath(); c.moveTo(e[0].x, e[0].y); c.lineTo(e[1].x, e[1].y); c.stroke(); });
-    if (!reduce && Math.random() < 0.25) { var e = edges[(Math.random() * edges.length) | 0]; if (e && (e[0].l === 0 || Math.random() < 0.3)) pulses.push({ e: e, t: 0 }); }
-    pulses.forEach(function (p) {
-      p.t += 0.022; var a = p.e[0], b = p.e[1], x = a.x + (b.x - a.x) * p.t, y = a.y + (b.y - a.y) * p.t;
-      c.fillStyle = "rgba(241,165,26,.9)"; c.beginPath(); c.arc(x, y, 2.4, 0, 7); c.fill();
-      if (p.t >= 1) { b.a = 1; var nx = edges.filter(function (q) { return q[0] === b; }); if (nx.length && Math.random() < 0.8) pulses.push({ e: nx[(Math.random() * nx.length) | 0], t: 0 }); p.dead = true; }
-    });
-    pulses = pulses.filter(function (p) { return !p.dead; }).slice(-70);
-    nodes.forEach(function (n) {
-      n.a *= 0.94; c.fillStyle = "#1E3246";
-      c.strokeStyle = n.a > 0.05 ? "rgba(241,165,26," + (0.4 + n.a * 0.6) + ")" : "rgba(214,225,236,.4)";
-      c.lineWidth = 2; c.beginPath(); c.arc(n.x, n.y, 6 + n.a * 3, 0, 7); c.fill(); c.stroke();
-    });
-    if (!reduce) requestAnimationFrame(frame);
-  }
-  build(); frame();
-  var t; window.addEventListener("resize", function () { clearTimeout(t); t = setTimeout(function () { build(); if (reduce) frame(); }, 200); });
 })();
 </script>
 </body>
