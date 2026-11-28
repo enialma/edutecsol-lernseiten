@@ -231,6 +231,16 @@ export async function setLicense(id: number, v: { plan: string; seats: number | 
   }
 }
 
+/** Gültige Schullizenz des Kontos (Name der Schule, Ablaufdatum) oder null. */
+export async function schoolLicenseOf(userId: number): Promise<{ name: string; until: string } | null> {
+  const rows = await q(
+    `SELECT i.name, to_char(i.license_until, 'DD.MM.YYYY') AS until FROM users u JOIN institutions i ON i.id = u.institution_id
+     WHERE u.id = $1 AND i.license_until >= CURRENT_DATE`,
+    [userId]
+  );
+  return rows[0] ? { name: String(rows[0].name), until: String(rows[0].until) } : null;
+}
+
 /** Gemerkten Microsoft-Tenant zurücksetzen (z. B. wenn die Schule den Tenant wechselt). */
 export async function resetTenant(id: number) {
   await q(`UPDATE institutions SET tenant_id = NULL WHERE id = $1`, [id]);

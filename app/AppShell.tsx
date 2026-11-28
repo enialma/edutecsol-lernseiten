@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { auth, signOut } from "@/auth";
 import { PROVIDER_LABELS, providersFor } from "@/lib/ai";
-import { isSwissOnly } from "@/lib/users";
+import { isSwissOnly, schoolLicenseOf } from "@/lib/users";
 import { billingOf } from "@/lib/billing";
 import { IS_PREVIEW_DB } from "@/lib/db";
 import { imageQuotaFor, quotaFor } from "@/lib/quota";
@@ -50,14 +50,14 @@ export default async function AppShell({ active, children }: { active?: ShellKey
   const u = session!.user;
   const userId = Number(u.id);
   const isAdmin = u.role === "admin";
-  const [quota, bilder, billing] = await Promise.all([quotaFor(userId, isAdmin), imageQuotaFor(userId, isAdmin), billingOf(userId)]);
+  const [quota, bilder, billing, schule] = await Promise.all([quotaFor(userId, isAdmin), imageQuotaFor(userId, isAdmin), billingOf(userId), schoolLicenseOf(userId)]);
   const providers = providersFor(await isSwissOnly(userId));
   const name = u.name || u.email || "";
   const monat = new Date().toLocaleDateString("de-CH", { month: "long", timeZone: "Europe/Zurich" });
   // Nächster Monatserster (Schweizer Zeit), an dem das Kontingent zurückgesetzt wird, z. B. «1.12.2026»
   const [jahr, mon] = new Date().toLocaleDateString("en-CA", { year: "numeric", month: "numeric", timeZone: "Europe/Zurich" }).split("-").map(Number);
   const reset = mon === 12 ? `1.1.${jahr + 1}` : `1.${mon + 1}.${jahr}`;
-  const konto = billing.subscriptionId ? "Abo aktiv" : billing.validUntil ? `Zugang bis ${billing.validUntil}` : isAdmin ? "Admin" : "";
+  const konto = billing.subscriptionId ? "Abo aktiv" : schule ? `Schullizenz ${schule.name}` : billing.validUntil ? `Zugang bis ${billing.validUntil}` : isAdmin ? "Admin" : "";
 
   const nav: { k: ShellKey; href: string; label: string }[] = [
     { k: "start", href: "/app", label: "Übersicht" },

@@ -4,6 +4,7 @@ import { auth } from "@/auth";
 import { billingOf, clearSubscription } from "@/lib/billing";
 import { listGruppen } from "@/lib/gruppen";
 import { listPages } from "@/lib/pages";
+import { schoolLicenseOf } from "@/lib/users";
 import { cancelSubscription } from "@/lib/payrexx";
 import AppShell from "../AppShell";
 import { laufenderAuftrag, nachbesserungenZu, offeneErzeugungen } from "@/lib/auftraege";
@@ -26,7 +27,7 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   const { abo } = await searchParams;
   const session = await auth();
   const userId = Number(session!.user.id);
-  const [billing, pages, gruppen] = await Promise.all([billingOf(userId), listPages(userId, "mine"), listGruppen(userId)]);
+  const [billing, pages, gruppen, schule] = await Promise.all([billingOf(userId), listPages(userId, "mine"), listGruppen(userId), schoolLicenseOf(userId)]);
   const zuletzt = pages.slice(0, 5);
   // Aufträge im Hintergrund: laufende oder fehlgeschlagene Erzeugungen zuoberst, Nachbessern bei der jeweiligen Seite
   const [offene, nb, meinLauf] = await Promise.all([offeneErzeugungen(userId), nachbesserungenZu(zuletzt.map((p) => p.id), userId), laufenderAuftrag(userId)]);
@@ -165,6 +166,10 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
               <button className="btn small ghost">Jetzt kündigen</button>
             </form>
           </details>
+        </section>
+      ) : schule ? (
+        <section className="box pad abo" aria-label="Dein Zugang">
+          <span>Dein Zugang läuft über die Schullizenz von <b>{schule.name}</b> bis {schule.until}. Die Schule verlängert ihn, du musst nichts tun.</span>
         </section>
       ) : billing.validUntil ? (
         <section className="box pad abo row-between" aria-label="Dein Zugang">
