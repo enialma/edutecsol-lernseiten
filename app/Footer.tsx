@@ -15,7 +15,6 @@ export default function Footer() {
             <a href="/lernseiten-beispiele.html">Beispiele</a>
             <a href="/prompt-generator-v2.html">Prompt-Generator</a>
             <a href="/bild-generator.html">Bildprompt-Generator</a>
-            <a href="/ki-einfach">KI einfach erklärt</a>
             <Link href="/zugang">Zugang &amp; Preise</Link>
           </div>
           <div>
