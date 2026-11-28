@@ -87,7 +87,7 @@ input[type=file]{padding:.45rem;background:#fff}
 .file-x:focus-visible{outline:2px solid var(--terra);outline-offset:1px}
 @media (hover:none){.file-x{opacity:1}}
 footer{background:var(--navy);color:#C3CCD6;padding:1.6rem 0;font-size:.85rem}
-footer a{color:var(--ochre);text-decoration:none}
+footer a{color:var(--ochre-hell);text-decoration:none}
 
 /* Etappe 3: App-Seiten */
 main h2{font-size:clamp(1.4rem,2.2vw,1.8rem);margin:2rem 0 .7rem}
@@ -98,10 +98,10 @@ main .card h2{font-size:1.35rem;margin:0 0 .6rem}
 .dash{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:1rem;margin:1.6rem 0 2.4rem}
 .action{display:flex;flex-direction:column;text-decoration:none;color:#fff;background:var(--navy);border-radius:var(--r-lg);padding:1.5rem 1.6rem;min-height:200px;transition:background .15s,transform .15s}
 .action:hover{background:var(--navy-soft);transform:translateY(-2px)}
-.action .k{font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ochre);font-weight:600;margin:0 0 .5rem}
+.action .k{font-size:.74rem;letter-spacing:.14em;text-transform:uppercase;color:var(--ochre-hell);font-weight:600;margin:0 0 .5rem}
 .action h2{font-family:var(--serif);font-weight:500;font-size:1.7rem;line-height:1.1;margin:0 0 .5rem;color:#fff}
 .action p{color:#C3CCD6;margin:0 0 1rem;flex:1;font-size:.95rem}
-.action .go{color:var(--ochre);font-weight:600}
+.action .go{color:var(--ochre-hell);font-weight:600}
 .action.terra{background:var(--terra)}
 .action.terra:hover{background:var(--terra-deep)}
 .action.terra p{color:#FFE4D6}
@@ -121,7 +121,7 @@ main .card h2{font-size:1.35rem;margin:0 0 .6rem}
 .side-brand{padding:0 .75rem;display:flex;flex-direction:column;gap:.15rem}
 .side-brand .name{font-family:var(--serif);font-weight:600;font-size:1.5rem;letter-spacing:-.01em;line-height:1.1;color:var(--paper);text-decoration:none;align-self:flex-start}
 .side-brand .by{font-size:.75rem;color:var(--on-navy-soft)}
-.side-test{align-self:flex-start;margin-top:.4rem;font-size:.72rem;font-weight:600;padding:.15rem .5rem;border-radius:4px;background:var(--ochre);color:var(--navy)}
+.side-test{align-self:flex-start;margin-top:.4rem;font-size:.72rem;font-weight:600;padding:.15rem .5rem;border-radius:4px;background:var(--ochre-hell);color:var(--navy)}
 .side-nav{display:flex;flex-direction:column;gap:.25rem}
 .side-nav a{display:flex;align-items:center;gap:.75rem;padding:.6rem .75rem;border-radius:var(--r);text-decoration:none;color:var(--on-navy);font-size:.95rem;min-height:44px}
 .side-nav a:hover{background:color-mix(in srgb,var(--card) 8%,transparent);color:var(--card)}
@@ -146,7 +146,7 @@ main .card h2{font-size:1.35rem;margin:0 0 .6rem}
 .side-foot a:hover{color:var(--card);text-decoration:underline}
 main.work{flex:1 1 0;min-width:0;padding:2.5rem clamp(1.25rem,4vw,3.5rem) 4rem}
 .work-in{max-width:1100px}
-/* Fokusrahmen in Ochre, Klickflächen mindestens 44 px */
+/* Fokusrahmen in Orange (CI #DB6400), Klickflächen mindestens 44 px */
 .shell a:focus-visible,.shell button:focus-visible,.shell summary:focus-visible{outline:3px solid var(--ochre);outline-offset:2px}
 .shell input:focus,.shell select:focus,.shell textarea:focus{outline:3px solid var(--ochre);outline-offset:1px;border-color:var(--navy)}
 .shell .btn,.shell .seg button{min-height:44px}

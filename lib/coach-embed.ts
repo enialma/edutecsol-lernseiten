@@ -12,7 +12,7 @@ export function withCoach(html: string, token: string, name: string): string {
   const ariaLabel = generic ? "Lerncoach" : `Lerncoach ${safeName}`;
   const block = `${COACH_MARKER}
 <style id="lw-coach-css">
-#lw-coach-bar,#lw-coach-panel{--c-navy:#1E3246;--c-terra:#B84816;--c-ochre:#F1A51A;--c-paper:#F7F8FA;--c-card:#fff;--c-line:#E1E4E8;--c-soft:#5B6572;font-family:"Arial Nova Light","Arial Nova",Arial,system-ui,sans-serif}
+#lw-coach-bar,#lw-coach-panel{--c-navy:#1E3246;--c-terra:#B84816;--c-ochre:#DB6400;--c-paper:#F7F8FA;--c-card:#fff;--c-line:#E1E4E8;--c-soft:#5B6572;font-family:"Arial Nova Light","Arial Nova",Arial,system-ui,sans-serif}
 #lw-coach-bar{position:fixed;right:18px;bottom:18px;z-index:9998}
 #lw-coach-btn{font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;background:var(--c-card);color:var(--c-navy);border:1px solid var(--c-navy);border-radius:10px;padding:13px 18px;min-height:50px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:10px;box-shadow:0 10px 24px -10px rgba(30,50,70,.45)}
 #lw-coach-btn:hover{background:var(--c-paper)}

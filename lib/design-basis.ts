@@ -1,7 +1,7 @@
 // Designbasis für erzeugte Lernseiten (Etappe 4 der Design-Modernisierung, Oktober 2026).
 // Das Modell kennt das CSS aus dem Prompt, gibt aber nur den Platzhalter <style id="lw-basis"> aus; der Server setzt das CSS ein.
 // Offline-tauglich: keine Webfonts, keine externen Dateien. Schriften: Serife für Titel (Georgia-Stapel), Sans für Text.
-// Farben wie die Plattform lernwege.edutecsol.ch: Navy, Terra, Ocker; Flaechen hellgrau (kein Creme/Orange mehr, 02.11.2026).
+// Farben wie die Plattform lernwege.edutecsol.ch: Navy, Terra, Orange #DB6400 (seit 28.11.2026 statt Ocker); Flaechen hellgrau.
 // Das CSS liegt seit 21.11.2026 im Ordner designs/ (ein Design pro Datei); hier bleiben Grundgerüste und Prompt-Text.
 // Nach Änderungen am Standarddesign: node scripts/sync-design-basis.mjs (überträgt die Basis in den statischen Prompt-Generator).
 
