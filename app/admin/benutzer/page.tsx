@@ -250,7 +250,7 @@ export default async function BenutzerPage({ searchParams }: { searchParams: Pro
                 <b>Schullizenz:</b> Wer sich mit Microsoft 365 und einer Adresse der Schul-Domains anmeldet, bekommt automatisch
                 einen Zugang bis zum Lizenzende, bis alle Plätze belegt sind. Beim ersten solchen Login merkt sich Lernwege den
                 Microsoft-Tenant der Schule; Anmeldungen aus einem anderen Tenant werden danach abgewiesen. Eine Verlängerung
-                verlängert alle befristeten Konten der Schule mit. Pakete: Klein bis 30, Mittel bis 80, Gross bis 150 Lehrpersonen.
+                verlängert alle befristeten Konten der Schule mit. Pakete: Start bis 15, Klein bis 30, Mittel bis 80, Gross bis 150 Lehrpersonen.
                 Kontingent mit Schullizenz pro Person und Monat: {LIMITS_SCHULE.infomaniak} Infomaniak (Vorauswahl), {LIMITS_SCHULE.claude} Claude,
                 {" "}{LIMITS_SCHULE.openai} ChatGPT.
               </p>

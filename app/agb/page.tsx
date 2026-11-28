@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { LIMIT_BILDER, LIMITS, LIMITS_SCHULE } from "@/lib/quota";
-import { CHF } from "@/lib/payrexx";
+import { CHF_REGULAER } from "@/lib/payrexx";
 import { COACH_LIMIT_MONTH } from "@/lib/coach";
 import Topbar from "../Topbar";
 import Footer from "../Footer";
@@ -55,7 +55,8 @@ export default function AgbPage() {
 
           <h2>4. Preise und Zahlung</h2>
           <ul>
-            <li>Monatsabo: CHF 8 pro Monat. Jahresabo: CHF 60 pro Jahr. Mit Lerncoach: {CHF("month_coach")} pro Monat bzw. {CHF("year_coach")} pro Jahr. Beide Preise verstehen sich inklusive Schweizer Mehrwertsteuer. Es handelt sich um Einführungspreise, die für Bestellungen bis 31. Januar 2027 gelten.</li>
+            <li>Einführungspreise für Bestellungen bis 31. Januar 2027: Monatsabo CHF 8, Jahresabo CHF 60, mit Lerncoach CHF 12 pro Monat bzw. CHF 90 pro Jahr. Für Bestellungen ab 1. Februar 2027: Monatsabo {CHF_REGULAER("month")}, Jahresabo {CHF_REGULAER("year")}, mit Lerncoach {CHF_REGULAER("month_coach")} pro Monat bzw. {CHF_REGULAER("year_coach")} pro Jahr. Alle Preise inklusive Schweizer Mehrwertsteuer. Ein laufendes Abo verlängert sich zum Preis, der bei der Bestellung galt.</li>
+            <li>Schullizenz auf Rechnung (exkl. MWST, pro Jahr): Start bis 15 Lehrpersonen CHF 750, Klein bis 30 CHF 1 200, Mittel bis 80 CHF 2 400, Gross bis 150 CHF 3 600.</li>
             <li>Die Zahlung erfolgt im Voraus für die jeweilige Laufzeit über den Schweizer Zahlungsdienstleister Payrexx (TWINT, PostFinance, Kreditkarte). EDUTECSOL erhält und speichert keine Kartendaten.</li>
             <li>Preisänderungen werden mindestens 30 Tage im Voraus per E-Mail angekündigt und gelten frühestens ab der nächsten Laufzeit. Sie können vorher kündigen.</li>
           </ul>

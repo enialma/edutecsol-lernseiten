@@ -159,7 +159,7 @@ export type Institution = {
 };
 
 /** Pakete der Schullizenz (Stand 28.11.2026): Name → Anzahl Lehrpersonen. */
-export const LICENSE_PLANS: Record<string, number> = { Klein: 30, Mittel: 80, Gross: 150 };
+export const LICENSE_PLANS: Record<string, number> = { Start: 15, Klein: 30, Mittel: 80, Gross: 150 };
 
 export async function listInstitutions(): Promise<Institution[]> {
   return (await q(

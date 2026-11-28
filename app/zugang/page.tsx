@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { prepareSignup } from "@/lib/billing";
 import { LIMITS, LIMITS_SCHULE } from "@/lib/quota";
-import { CHF, createCheckout, payrexxReady, PLANS, type Plan } from "@/lib/payrexx";
+import { CHF, CHF_REGULAER, createCheckout, isIntro, payrexxReady, PLANS, type Plan } from "@/lib/payrexx";
 import { COACH_LIMIT_MONTH, COACH_NAME, IS_GENERIC } from "@/lib/coach";
 import Topbar from "../Topbar";
 import Footer from "../Footer";
@@ -62,8 +62,10 @@ export default async function ZugangPage({ searchParams }: { searchParams: Promi
           <div className="grid two">
             <div className="card">
               <p className="kicker">Einzelperson</p>
-              <h2 style={{ marginTop: 0 }}>CHF 8 pro Monat oder CHF 60 pro Jahr</h2>
-              <p className="small-note" style={{ marginTop: "-.4rem" }}>Einführungspreise, gültig für Bestellungen bis 31. Januar 2027. Preise inklusive Mehrwertsteuer.</p>
+              <h2 style={{ marginTop: 0 }}>{CHF("month")} pro Monat oder {CHF("year")} pro Jahr</h2>
+              <p className="small-note" style={{ marginTop: "-.4rem" }}>{isIntro()
+                ? `Einführungspreise, gültig für Bestellungen bis 31. Januar 2027, danach ${CHF_REGULAER("month")} pro Monat oder ${CHF_REGULAER("year")} pro Jahr. Dein Preis bleibt, solange das Abo läuft. Preise inklusive Mehrwertsteuer.`
+                : "Preise inklusive Mehrwertsteuer."}</p>
               <ul>
                 <li><b>Das Abo gilt für eine Lehrperson.</b> Lernende brauchen kein Konto und zahlen nichts, sie öffnen die Seiten über den Freigabelink oder den Klassenlink</li>
                 <li>Pro Monat {LIMITS.claude} Lernseiten mit Claude, {LIMITS.openai} mit ChatGPT und {LIMITS.infomaniak} mit Infomaniak (Schweiz)</li>
@@ -76,8 +78,8 @@ export default async function ZugangPage({ searchParams }: { searchParams: Promi
                 <form action={buy}>
                   <label>Laufzeit</label>
                   <select name="plan" defaultValue="year">
-                    <option value="year">Jahresabo – CHF 60 pro Jahr</option>
-                    <option value="month">Monatsabo – CHF 8 pro Monat</option>
+                    <option value="year">Jahresabo – {CHF("year")} pro Jahr</option>
+                    <option value="month">Monatsabo – {CHF("month")} pro Monat</option>
                     <option value="year_coach">Jahresabo mit Lerncoach – {CHF("year_coach")} pro Jahr</option>
                     <option value="month_coach">Monatsabo mit Lerncoach – {CHF("month_coach")} pro Monat</option>
                   </select>
@@ -109,6 +111,7 @@ export default async function ZugangPage({ searchParams }: { searchParams: Promi
               <p className="kicker">Schule oder Team</p>
               <h2 style={{ marginTop: 0 }}>Schullizenz auf Rechnung</h2>
               <ul>
+                <li><b>Start</b> bis 15 Lehrpersonen, z. B. eine Fachschaft: CHF 750 pro Jahr</li>
                 <li><b>Klein</b> bis 30 Lehrpersonen: CHF 1&#8239;200 pro Jahr</li>
                 <li><b>Mittel</b> bis 80 Lehrpersonen: CHF 2&#8239;400 pro Jahr</li>
                 <li><b>Gross</b> bis 150 Lehrpersonen: CHF 3&#8239;600 pro Jahr</li>

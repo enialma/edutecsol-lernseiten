@@ -9,12 +9,30 @@ export const hasCoach = (p: Plan) => p === "month_coach" || p === "year_coach";
 
 // Preise in Rappen, inklusive MWST; Coach-Varianten über Umgebungsvariablen anpassbar
 const rp = (v: string | undefined, fallback: number) => (v && /^\d+$/.test(v) ? Number(v) : fallback);
-export const AMOUNT: Record<Plan, number> = {
+// Einführungspreise für Bestellungen bis 31.1.2027, ab 1.2.2027 reguläre Preise (Entscheid 28.11.2026).
+// Laufende Abos behalten den Betrag, mit dem sie bei Payrexx angelegt wurden.
+export const INTRO_BIS = "2027-01-31";
+const PREISE_EINFUEHRUNG: Record<Plan, number> = {
   month: 800, year: 6000,
   month_coach: rp(process.env.PRICE_MONTH_COACH, 1200),
   year_coach: rp(process.env.PRICE_YEAR_COACH, 9000),
 };
-export const CHF = (plan: Plan) => `CHF ${Math.round(AMOUNT[plan] / 100)}`;
+const PREISE_REGULAER: Record<Plan, number> = {
+  month: rp(process.env.PRICE_MONTH_REGULAR, 1000), year: rp(process.env.PRICE_YEAR_REGULAR, 9600),
+  month_coach: rp(process.env.PRICE_MONTH_COACH_REGULAR, 1400),
+  year_coach: rp(process.env.PRICE_YEAR_COACH_REGULAR, 12600),
+};
+/** Gelten heute (Schweizer Zeit) noch die Einführungspreise? */
+export function isIntro(d: Date = new Date()): boolean {
+  return d.toLocaleDateString("en-CA", { timeZone: "Europe/Zurich" }) <= INTRO_BIS;
+}
+/** Aktueller Preis in Rappen. */
+export function amountOf(plan: Plan): number {
+  return (isIntro() ? PREISE_EINFUEHRUNG : PREISE_REGULAER)[plan];
+}
+export const CHF = (plan: Plan) => `CHF ${Math.round(amountOf(plan) / 100)}`;
+/** Regulärer Preis ab 1.2.2027 (für den Hinweis während der Einführungszeit). */
+export const CHF_REGULAER = (plan: Plan) => `CHF ${Math.round(PREISE_REGULAER[plan] / 100)}`;
 const INTERVAL: Record<Plan, string> = { month: "P1M", year: "P1Y", month_coach: "P1M", year_coach: "P1Y" };
 const PURPOSE: Record<Plan, string> = {
   month: "EDUTECSOL Lernwege – Monatsabo", year: "EDUTECSOL Lernwege – Jahresabo",
@@ -49,15 +67,16 @@ export function parseReference(ref: unknown): { userId: number; plan: Plan } | n
 
 /** Plan aus dem bezahlten Betrag ableiten (Verlängerungen tragen keine Referenz). */
 export function planByAmount(amount: number): Plan {
-  const exact = PLANS.find((p) => AMOUNT[p] === amount);
+  // Beide Preislisten prüfen: Abos zum Einführungspreis verlängern sich auch nach dem 31.1.2027 zum alten Betrag
+  const exact = PLANS.find((p) => PREISE_EINFUEHRUNG[p] === amount) ?? PLANS.find((p) => PREISE_REGULAER[p] === amount);
   if (exact) return exact;
-  return amount >= AMOUNT.year ? "year" : "month";
+  return amount >= PREISE_EINFUEHRUNG.year ? "year" : "month";
 }
 
 /** Bezahlseite für ein Abo; gibt die Adresse zurück, auf die weitergeleitet wird. */
 export async function createCheckout(a: { userId: number; email: string; plan: Plan; origin: string }): Promise<string> {
   const p: Record<string, string> = {
-    amount: String(AMOUNT[a.plan]),
+    amount: String(amountOf(a.plan)),
     currency: "CHF",
     // Schweizer MWST, im Betrag enthalten; erscheint auf dem Beleg
     vatRate: process.env.PAYREXX_VAT_RATE ?? "8.1",
