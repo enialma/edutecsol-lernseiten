@@ -1,10 +1,10 @@
 import Link from "next/link";
 import { LIMIT_BILDER, LIMITS, usageByUser } from "@/lib/quota";
-import { listInstitutions, listUsers } from "@/lib/users";
+import { LICENSE_PLANS, listInstitutions, listUsers } from "@/lib/users";
 import AppShell from "../../AppShell";
 import {
   createInstitutionAction, createUserAction, deleteInstitutionAction, deleteUserAction, renameInstitutionAction,
-  setInstitutionAction, setPasswordAction, swissOnlyAction, toggleActiveAction, toggleCoachAction,
+  resetTenantAction, setInstitutionAction, setLicenseAction, setPasswordAction, swissOnlyAction, toggleActiveAction, toggleCoachAction,
 } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -17,6 +17,7 @@ export default async function BenutzerPage({ searchParams }: { searchParams: Pro
   const [users, usage, institutions] = await Promise.all([listUsers(), usageByUser(), listInstitutions()]);
   const total = usage.reduce((t, u) => ({ pages: t.pages + u.pages, input_tokens: t.input_tokens + u.input_tokens, output_tokens: t.output_tokens + u.output_tokens }), { pages: 0, input_tokens: 0, output_tokens: 0 });
   const nf = (n: number) => n.toLocaleString("de-CH");
+  const heute = new Date().toISOString().slice(0, 10);
   const tabs: [Bereich, string][] = [["zugaenge", `Zugänge (${users.length})`], ["institutionen", `Institutionen (${institutions.length})`], ["nutzung", "Nutzung"]];
 
   return (
@@ -163,7 +164,7 @@ export default async function BenutzerPage({ searchParams }: { searchParams: Pro
             ) : (
               <div className="ltable-wrap">
                 <table className="ltable compact">
-                  <thead><tr><th scope="col">Name</th><th scope="col">Konten</th><th scope="col">KI nur Schweiz</th><th scope="col" className="r">Aktion</th></tr></thead>
+                  <thead><tr><th scope="col">Name</th><th scope="col">Konten</th><th scope="col">Schullizenz</th><th scope="col">KI nur Schweiz</th><th scope="col" className="r">Aktion</th></tr></thead>
                   <tbody>
                     {institutions.map((i) => (
                       <tr key={i.id}>
@@ -175,7 +176,39 @@ export default async function BenutzerPage({ searchParams }: { searchParams: Pro
                             <button className="btn small ghost">Umbenennen</button>
                           </form>
                         </th>
-                        <td>{i.users}</td>
+                        <td>{i.license_seats ? `${i.users} / ${i.license_seats}` : i.users}</td>
+                        <td>
+                          <details className="lic">
+                            <summary>
+                              {i.license_until
+                                ? `${i.license_plan ?? "Lizenz"} bis ${i.license_until}${i.license_until < heute ? " (abgelaufen)" : ""}`
+                                : "keine – einrichten"}
+                              {i.domains && <small className="cell-note">{i.domains.split(",").map((d) => "@" + d).join(", ")}</small>}
+                            </summary>
+                            <form action={setLicenseAction} className="lic-form">
+                              <input type="hidden" name="id" value={i.id} />
+                              <label htmlFor={`lp-${i.id}`}>Paket</label>
+                              <select id={`lp-${i.id}`} name="plan" defaultValue={i.license_plan ?? ""}>
+                                <option value="">eigenes</option>
+                                {Object.entries(LICENSE_PLANS).map(([p, n]) => <option key={p} value={p}>{p} (bis {n} Lehrpersonen)</option>)}
+                              </select>
+                              <label htmlFor={`ls-${i.id}`}>Plätze (leer = gemäss Paket)</label>
+                              <input id={`ls-${i.id}`} name="seats" type="number" min={1} defaultValue={i.license_seats ?? ""} />
+                              <label htmlFor={`lu-${i.id}`}>Gültig bis (leer = keine Lizenz)</label>
+                              <input id={`lu-${i.id}`} name="until" type="date" defaultValue={i.license_until ?? ""} />
+                              <label htmlFor={`ld-${i.id}`}>Schul-Domains, durch Komma getrennt</label>
+                              <input id={`ld-${i.id}`} name="domains" placeholder="z. B. kbz-zug.ch" defaultValue={i.domains ?? ""} />
+                              <button className="btn small terra">Lizenz speichern</button>
+                            </form>
+                            {i.tenant_id && (
+                              <form action={resetTenantAction} className="inl">
+                                <input type="hidden" name="id" value={i.id} />
+                                <small className="cell-note">Microsoft-Tenant gemerkt</small>
+                                <button className="btn small ghost">Zurücksetzen</button>
+                              </form>
+                            )}
+                          </details>
+                        </td>
                         <td>
                           <form action={swissOnlyAction}>
                             <input type="hidden" name="id" value={i.id} />
@@ -212,6 +245,12 @@ export default async function BenutzerPage({ searchParams }: { searchParams: Pro
               <p className="box-text soft">
                 <b>KI nur Schweiz:</b> Konten dieser Institution erzeugen Lernseiten, Bilder und Coach-Antworten nur mit Infomaniak
                 (Standort Schweiz). Claude, ChatGPT und das Nachbessern von Bildern (OpenAI) sind dann ausgeblendet und serverseitig gesperrt.
+              </p>
+              <p className="box-text soft">
+                <b>Schullizenz:</b> Wer sich mit Microsoft 365 und einer Adresse der Schul-Domains anmeldet, bekommt automatisch
+                einen Zugang bis zum Lizenzende, bis alle Plätze belegt sind. Beim ersten solchen Login merkt sich Lernwege den
+                Microsoft-Tenant der Schule; Anmeldungen aus einem anderen Tenant werden danach abgewiesen. Eine Verlängerung
+                verlängert alle befristeten Konten der Schule mit. Pakete: Klein bis 30, Mittel bis 80, Gross bis 150 Lehrpersonen.
               </p>
             </form>
           </div>

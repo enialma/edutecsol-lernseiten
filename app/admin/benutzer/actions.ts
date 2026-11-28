@@ -1,7 +1,26 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
-import { createInstitution, createUser, deleteInstitution, deleteUser, renameInstitution, setActive, setCoachOption, setInstitution, setPassword, setSwissOnly } from "@/lib/users";
+import { createInstitution, createUser, deleteInstitution, deleteUser, renameInstitution, resetTenant, setActive, setCoachOption, setInstitution, setLicense, setPassword, setSwissOnly } from "@/lib/users";
+
+/** Schullizenz einer Institution setzen (Paket, Plätze, Ablaufdatum, Schul-Domains). */
+export async function setLicenseAction(fd: FormData) {
+  await requireAdmin();
+  const seats = Number(fd.get("seats"));
+  await setLicense(Number(fd.get("id")), {
+    plan: str(fd, "plan"),
+    seats: Number.isFinite(seats) && seats > 0 ? seats : null,
+    until: str(fd, "until") || null,
+    domains: str(fd, "domains"),
+  });
+  revalidatePath("/admin/benutzer");
+}
+
+export async function resetTenantAction(fd: FormData) {
+  await requireAdmin();
+  await resetTenant(Number(fd.get("id")));
+  revalidatePath("/admin/benutzer");
+}
 
 /** Schulmodus «KI nur Schweiz» für eine Institution ein- oder ausschalten. */
 export async function swissOnlyAction(fd: FormData) {

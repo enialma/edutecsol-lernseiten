@@ -107,12 +107,19 @@ export default async function ZugangPage({ searchParams }: { searchParams: Promi
 
             <div className="card">
               <p className="kicker">Schule oder Team</p>
-              <h2 style={{ marginTop: 0 }}>Auf Rechnung</h2>
+              <h2 style={{ marginTop: 0 }}>Schullizenz auf Rechnung</h2>
               <ul>
-                <li>Zugänge für alle Lehrpersonen einer Institution, eine Rechnung pro Jahr</li>
-                <li>Lernseiten nur innerhalb der eigenen Schule teilen</li>
-                <li>Anmeldung mit dem Microsoft-365-Schulkonto</li>
+                <li><b>Klein</b> bis 30 Lehrpersonen: CHF 1&#8239;200 pro Jahr</li>
+                <li><b>Mittel</b> bis 80 Lehrpersonen: CHF 2&#8239;400 pro Jahr</li>
+                <li><b>Gross</b> bis 150 Lehrpersonen: CHF 3&#8239;600 pro Jahr</li>
               </ul>
+              <ul>
+                <li>Zugang für alle Lehrpersonen mit der Schul-Adresse, ohne einzelne Abos</li>
+                <li>60 Minuten Online-Einführung fürs Kollegium inbegriffen</li>
+                <li>Lernseiten nur innerhalb der eigenen Schule teilen</li>
+                <li>Anmeldung mit dem Microsoft-365-Schulkonto, auf Wunsch KI nur aus der Schweiz</li>
+              </ul>
+              <p className="small-note">Preise exkl. MWST, eine Rechnung pro Jahr.</p>
               <p>Schreib uns für ein Angebot: <a href="mailto:info@edutecsol.ch">info@edutecsol.ch</a></p>
               <p className="small-note">Schon freigeschaltet? <Link href="/login">Zur Anmeldung</Link></p>
             </div>

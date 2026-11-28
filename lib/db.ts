@@ -66,6 +66,13 @@ export function ready(): Promise<void> {
       await sql.query(`ALTER TABLE pages ADD COLUMN IF NOT EXISTS school BOOLEAN NOT NULL DEFAULT FALSE`);
       // Schulmodus «KI nur Schweiz»: Konten dieser Institution nutzen nur Infomaniak (Text, Bild, Coach)
       await sql.query(`ALTER TABLE institutions ADD COLUMN IF NOT EXISTS swiss_only BOOLEAN NOT NULL DEFAULT FALSE`);
+      // Schullizenz: Lehrpersonen mit Schul-Domain erhalten beim Microsoft-Login automatisch Zugang (bis license_until, max. license_seats)
+      await sql.query(`ALTER TABLE institutions ADD COLUMN IF NOT EXISTS license_plan TEXT`);
+      await sql.query(`ALTER TABLE institutions ADD COLUMN IF NOT EXISTS license_seats INTEGER`);
+      await sql.query(`ALTER TABLE institutions ADD COLUMN IF NOT EXISTS license_until DATE`);
+      await sql.query(`ALTER TABLE institutions ADD COLUMN IF NOT EXISTS domains TEXT`);
+      // Microsoft-Tenant der Schule; wird beim ersten Login über die Lizenz gemerkt und danach verlangt
+      await sql.query(`ALTER TABLE institutions ADD COLUMN IF NOT EXISTS tenant_id TEXT`);
       // Einmalig: bisherige Freitext-Einträge «Schule / Organisation» als Institutionen übernehmen
       const has = await sql.query(`SELECT 1 FROM institutions LIMIT 1`);
       if (has.length === 0) {
