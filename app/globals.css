@@ -600,14 +600,16 @@ td .lauf{margin-bottom:.3rem}
 .lauf-abbrechen:disabled{opacity:.6;cursor:default}
 
 /* ---------- Übersicht (Cockpit) nach der Anmeldung, Stand 28.11.2026 ---------- */
-.dash-hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1.25rem;padding:2rem 2.25rem;margin:0 0 1.75rem;border-radius:16px;background:var(--navy);color:#fff;border-bottom:6px solid var(--ochre)}
+/* EDUTECSOL-Orange (CI) für die Übersicht */
+:root{--orange:#DB6400}
+.dash-hero{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1.25rem;padding:2rem 2.25rem;margin:0 0 1.75rem;border-radius:16px;background:var(--navy);color:#fff;border-bottom:6px solid var(--orange)}
 .dash-hero-text{display:flex;flex-direction:column;gap:.6rem;min-width:0}
 .dash-hero h1{margin:0;color:#fff;font-size:clamp(1.9rem,3.4vw,2.5rem);line-height:1.05}
 .dash-hero p{margin:0;max-width:46rem;font-size:1.05rem;color:rgba(255,255,255,.88)}
-.dash-eyebrow{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:var(--ochre)}
+.dash-eyebrow{font-size:.8rem;letter-spacing:.08em;text-transform:uppercase;font-weight:600;color:#FF9A4D}
 .dash-chip{align-self:flex-start;padding:.35rem .8rem;border-radius:999px;background:rgba(255,255,255,.14);font-size:.85rem}
-.dash-cta{display:inline-flex;align-items:center;gap:.6rem;min-height:48px;padding:0 1.5rem;border-radius:var(--r);background:var(--ochre);color:var(--navy);font-weight:700;text-decoration:none}
-.dash-cta:hover{background:#F6B940;color:var(--navy)}
+.dash-cta{font-size:1.15rem;display:inline-flex;align-items:center;gap:.6rem;min-height:48px;padding:0 1.5rem;border-radius:var(--r);background:var(--orange);color:#fff;font-weight:700;text-decoration:none}
+.dash-cta:hover{background:#B85500;color:#fff}
 .dash-cta:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .dash-quota{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;margin:0 0 2rem}
 .dash-q{display:flex;flex-direction:column;gap:.5rem;padding:.9rem 1rem;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg)}
@@ -619,14 +621,14 @@ td .lauf{margin-bottom:.3rem}
 .q-ch .dash-bar span{background:var(--ok)}
 .q-claude .dash-bar span{background:var(--terra)}
 .q-openai .dash-bar span{background:var(--navy)}
-.q-bild .dash-bar span{background:var(--ochre)}
+.q-bild .dash-bar span{background:var(--orange)}
 .dash-sec{display:flex;flex-direction:column;gap:.9rem;margin:0 0 2rem}
 .dash-sec h2{margin:0;font-size:1.5rem}
 .dash-sec-head{display:flex;justify-content:space-between;align-items:baseline;gap:.5rem;flex-wrap:wrap}
 /* Farben je Seitentyp: --tc Linie, --tt Fläche */
 .t-lernseite{--tc:var(--navy);--tt:#E6ECF2}
 .t-arbeitsblatt{--tc:var(--terra);--tt:#F8E9E1}
-.t-pruefung{--tc:var(--ochre);--tt:#FDF1DA}
+.t-pruefung{--tc:var(--orange);--tt:#FCE6D4}
 .t-spiel{--tc:var(--ok);--tt:#E3F2EC}
 .t-hilfe{--tc:#1D6453;--tt:#E1EEEB}
 .dash-types{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:.9rem}
@@ -646,7 +648,7 @@ td .lauf{margin-bottom:.3rem}
 .dash-card small{font-size:.82rem;color:var(--ink-soft)}
 .dash-acts{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:auto;padding-top:.4rem}
 .dash-card.laufend,.dash-card.fehler{padding-top:1rem;justify-content:center}
-.dash-card.laufend{background:#FFFBF2;border:1px dashed var(--ochre)}
+.dash-card.laufend{background:#FFF6EF;border:1px dashed var(--orange)}
 .dash-card.fehler{background:color-mix(in srgb,var(--err) 6%,var(--card));border:1px dashed color-mix(in srgb,var(--err) 50%,var(--card))}
 .dash-card-label{font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--ink-soft)}
 .dash-side{gap:.9rem}
@@ -654,7 +656,7 @@ td .lauf{margin-bottom:.3rem}
 .dash-box h2{margin:0;font-family:var(--sans);font-size:1rem;font-weight:600}
 .dash-box p{margin:0;font-size:.88rem;color:var(--ink-soft)}
 .dash-box.kl{border-top:4px solid var(--ok)}
-.dash-box.schule{background:#FDF3DE;border-color:#F3D9A4}
+.dash-box.schule{background:#FCE6D4;border-color:#F2C29A}
 .dash-box.wz{background:#E6ECF2;border-color:#C9D5E1}
 .klist.stacked li{flex-direction:column;align-items:flex-start;gap:0;min-height:0;padding:.35rem 0}
 .klist.stacked a{min-height:32px}
@@ -664,10 +666,10 @@ td .lauf{margin-bottom:.3rem}
 .dash-step p{margin:0;font-size:.9rem;color:var(--ink-soft)}
 .dash-step .btn{margin-top:auto;align-self:flex-start}
 .dash-step.s1{--sc:var(--terra);--st:#F8E9E1}
-.dash-step.s2{--sc:var(--ochre);--st:#FDF3DE}
+.dash-step.s2{--sc:var(--orange);--st:#FCE6D4}
 .dash-step.s3{--sc:var(--ok);--st:#E3F2EC}
 .dash-num{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;background:var(--sc);color:#fff}
-.dash-step.s2 .dash-num{color:var(--navy)}
+
 .dash-tip{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;padding:1.1rem 1.35rem;margin:0 0 2rem;border-radius:var(--r-lg);background:#E6ECF2;border:1px solid #C9D5E1;color:var(--navy)}
 .dash-tip p{margin:0;flex:1 1 400px;font-size:.92rem}
-@media (max-width:640px){.dash-hero{padding:1.5rem 1.25rem}.dash-cta{width:100%;justify-content:center}}
+@media (max-width:640px){.dash-hero{padding:1.5rem 1.25rem}.dash-cta{font-size:1.15rem;width:100%;justify-content:center}}
