@@ -13,10 +13,10 @@ import { imageQuotaFor, LIMIT_BILDER } from "@/lib/quota";
 import { bildNachbessernLaeuft, entferneAuftrag, entferneFehlerZuBild, getAuftragVoll, laufenderAuftrag, startAuftrag } from "@/lib/auftraege";
 import { bildLauf, bildNachbessernLauf, bildSvgLauf, MAX_BILD_NACHBESSERUNGEN } from "@/lib/bild-lauf";
 
-/** Text-KI für exakte Zeichnungen (SVG): Claude zeichnet am genausten, sonst die erste erlaubte (Schulmodus: Infomaniak). */
+/** Text-KI für exakte Zeichnungen (SVG): immer Infomaniak (Schweiz, schneller und günstiger); nur ohne Infomaniak die erste erlaubte. */
 function zeichnerFuer(swissOnly: boolean): Provider | null {
   const erlaubt = providersFor(swissOnly);
-  return erlaubt.includes("claude") ? "claude" : erlaubt[0] ?? null;
+  return erlaubt.includes("infomaniak") ? "infomaniak" : erlaubt[0] ?? null;
 }
 
 export const runtime = "nodejs";

@@ -12,7 +12,8 @@ export const MAX_SVG_BYTES = 400_000;
 
 /** Erstes vollständiges <svg>…</svg> aus einer KI-Antwort (auch innerhalb eines Codeblocks). */
 export function svgAusAntwort(text: string): string | null {
-  const m = text.match(/<svg[\s>][\s\S]*<\/svg>/i);
+  // Manche Modelle (Qwen bei Infomaniak) schreiben ihr Nachdenken als <think>…</think> mit, eventuell mit Entwürfen
+  const m = text.replace(/<think>[\s\S]*?<\/think>/gi, "").match(/<svg[\s>][\s\S]*<\/svg>/i);
   return m ? m[0] : null;
 }
 
