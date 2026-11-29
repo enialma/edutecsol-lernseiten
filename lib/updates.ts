@@ -15,6 +15,7 @@ export const UPDATES: Update[] = [
       { art: "neu", text: "Laufende Erzeugungen und Nachbesserungen lassen sich abbrechen. Eine abgebrochene Erzeugung zählt ab 2 Minuten 0.5 und ab 3 Minuten 1 im Kontingent." },
       { art: "neu", text: "Bilder entstehen und werden nachgebessert im Hintergrund, mit Ladekreis, Abbrechen ohne Kosten und «Erneut versuchen»." },
       { art: "neu", text: "Nachbessern von Bildern als neue Fassung (gleicher Bildlink, bis zu 7) oder als eigenes Bild; alle Fassungen lassen sich ansehen und wieder verwenden." },
+      { art: "besser", text: "«Bild erzeugen» ist kürzer: zuerst die Bildart wählen (z. B. Comic, Karikatur, mathematische Skizze), dann nur noch Thema und was zu sehen sein soll." },
     ],
   },
   {

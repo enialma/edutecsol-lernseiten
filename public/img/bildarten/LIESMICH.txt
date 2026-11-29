@@ -1,0 +1,3 @@
+Beispielbilder für die Bildarten im Formular «Bild erzeugen» (16:9, etwa 640×360, JPG unter 150 KB):
+sachlich.jpg, foto.jpg, comic.jpg, karikatur.jpg, mathe.jpg, technik.jpg, bildfolge.jpg
+Fehlt ein Bild, zeigt die Karte nur Name und Beschreibung.

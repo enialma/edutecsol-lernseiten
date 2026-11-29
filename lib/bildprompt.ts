@@ -1,5 +1,8 @@
-// Bildprompt für Lernaufgaben: dieselbe Logik wie public/bild-generator.html (dort in reinem JS),
-// hier als TypeScript für den geschützten Bereich «Bild direkt erzeugen». Client-tauglich (kein Node-Import).
+// Bildprompt für Lernaufgaben. Ursprünglich dieselbe Logik wie public/bild-generator.html (dort in reinem JS).
+// Der geschützte Bereich «Bild direkt erzeugen» nutzt seit dem 29.11.2026 ein kürzeres Rezept: Bildart (art) und ein
+// Feld «Was soll zu sehen sein?» (szene) statt Stil, Motiv, Handlung, Umgebung und Details. Alte Rezepte (ohne art)
+// bleiben gültig und werden beim Bearbeiten mit aufNeu() übernommen; fuerOeffentlich() macht ein neues Rezept wieder
+// lesbar für den öffentlichen Generator. Client-tauglich (kein Node-Import).
 
 export type Einsatz = "beschreiben" | "interpretieren" | "vergleichen" | "ablauf" | "pruefen" | "konzept";
 
@@ -8,7 +11,55 @@ export type BildState = {
   thema: string; ziel: string; stil: string; motiv: string; handlung: string; umgebung: string; details: string;
   persp: string; platz: string; licht: string; muss: string; format: string; tool: string; braucht: string; pruefe: string;
   x: string[];
+  /** Neues Rezept: Bildart (leer = altes Rezept) und «Was soll zu sehen sein?» */
+  art: string; szene: string;
 };
+
+export type BildArt = "sachlich" | "foto" | "comic" | "karikatur" | "mathe" | "technik" | "bildfolge";
+/** stil, licht, persp und x setzt die Bildart beim Wählen; zusatz geht nur an das Bildmodell; hinweis erscheint im Formular. */
+export type BildArtDef = { label: string; satz: string; stil: string; licht: string; persp: string; x: string[]; zusatz: string; hinweis?: string };
+
+export const BILDARTEN: Record<BildArt, BildArtDef> = {
+  sachlich: {
+    label: "Sachliche Illustration", satz: "Ruhig, klare Formen, dezente Farben. Passt fast immer.",
+    stil: "Sachliche Illustration", licht: "helles, weiches Licht; dezente Farben; ruhiger Hintergrund", persp: "Halbtotale auf Augenhöhe",
+    x: ["keine Schrift", "keine Logos", "keine realen Personen"], zusatz: "",
+  },
+  foto: {
+    label: "Fotorealistisch", satz: "Wirkt wie ein Foto. Gut für Medienkompetenz und Alltagssituationen.",
+    stil: "Fotorealistische Darstellung", licht: "natürliches Tageslicht, realistische Farben", persp: "Halbtotale auf Augenhöhe",
+    x: ["keine Schrift", "keine Logos", "keine realen Personen"], zusatz: "Fotorealistisch, aber eine fiktive Szene: keine erkennbaren realen Orte oder Personen.",
+  },
+  comic: {
+    label: "Comic", satz: "Klare Konturen, kräftige Farben. Sprechblasen bleiben leer zum Ausfüllen.",
+    stil: "Comic-Zeichnung mit klaren schwarzen Konturen und kräftigen, flächigen Farben", licht: "kräftige, flächige Farben", persp: "",
+    x: ["keine Logos", "keine realen Personen"], zusatz: "Sprechblasen, falls vorhanden, bleiben leer und ohne Schrift.",
+  },
+  karikatur: {
+    label: "Karikatur", satz: "Überzeichnete Figuren mit einer klaren Aussage. Zum Diskutieren und Deuten.",
+    stil: "Karikatur mit überzeichneten Figuren und einer klaren, sofort verständlichen Aussage", licht: "wenige, kräftige Farben", persp: "",
+    x: ["keine Logos", "keine realen Personen", "keine stereotypen Darstellungen"],
+    zusatz: "Die Übertreibung richtet sich auf die Situation oder das Verhalten, nicht auf Aussehen, Herkunft, Geschlecht oder Alter. Keine realen Personen.",
+  },
+  mathe: {
+    label: "Mathematische Skizze", satz: "Schwarze Linien auf Weiss wie an der Wandtafel, mit Achsen und Beschriftungen.",
+    stil: "Mathematische Skizze wie an der Wandtafel: schwarze Linien auf weissem Grund, klar und reduziert, ohne Schatten", licht: "", persp: "",
+    x: ["keine Logos"], zusatz: "Beschriftungen nur sparsam (Achsen, Punkte, Winkel), gross und gut lesbar. Keine Dekoration.",
+    hinweis: "Bildmodelle zeichnen Zahlen, Achsen und Graphen oft ungenau. Prüfe Beschriftungen und Werte vor dem Einsatz; für exakte Graphen eignet sich eine Lernseite besser.",
+  },
+  technik: {
+    label: "Technische Zeichnung", satz: "Schnitt oder Explosionsansicht, sachlich, wenige Farben. Für Aufbau und Funktion.",
+    stil: "Technische Zeichnung als Schnitt oder Explosionsansicht, sachlich, klare Linien, wenige Farben", licht: "neutrale, wenige Farben auf hellem Grund", persp: "",
+    x: ["keine Schrift", "keine Logos"], zusatz: "Bauteile klar voneinander getrennt, ohne Beschriftung (zum Beschriften im Unterricht).",
+  },
+  bildfolge: {
+    label: "Bildfolge", satz: "Zwei oder drei gleich grosse Felder, für Abläufe und Vergleiche.",
+    stil: "Sachliche Illustration als Bildfolge", licht: "derselbe Stil und dieselbe dezente Farbpalette in allen Feldern", persp: "Drei gleich grosse Bildfelder nebeneinander",
+    x: ["keine Schrift", "keine Logos"], zusatz: "Alle Felder gleich gross, dieselbe Perspektive, keine Rahmen und keine Schrift zwischen den Feldern.",
+  },
+};
+export const BILDART_IDS = Object.keys(BILDARTEN) as BildArt[];
+export const istBildArt = (v: unknown): v is BildArt => typeof v === "string" && v in BILDARTEN;
 
 export const EINSATZ_LABELS: Record<Einsatz, string> = {
   beschreiben: "Beschreiben", interpretieren: "Interpretieren", vergleichen: "Vergleichen",
@@ -24,10 +75,12 @@ export const TASKS: Record<Einsatz, string> = {
   konzept: "Welche Vorstellung vermittelt dieses Bild? Was zeigt es – und was lässt es weg?",
 };
 
-export const STILE = [
+/** Stile des alten Rezepts (wie im öffentlichen Generator). */
+export const STILE_ALT = [
   "Sachliche Illustration", "Detailreiche Illustration", "Atmosphärische Illustration", "Flächige Illustration mit klaren Konturen",
   "Reduzierte Editorial-Illustration", "Sachliche technische Illustration", "Aquarell-Illustration", "Fotorealistische Darstellung",
 ];
+export const STILE = [...STILE_ALT, ...Object.values(BILDARTEN).map((d) => d.stil).filter((v) => !STILE_ALT.includes(v))];
 export const PERSPEKTIVEN = [
   "", "Seitliche Nahaufnahme", "Seitliche Ansicht auf Arbeitshöhe", "Halbtotale auf Augenhöhe", "Weite Ansicht auf Augenhöhe", "Draufsicht",
   "Drei gleich grosse Bildfelder nebeneinander", "Zwei gleich grosse Bildfelder nebeneinander",
@@ -39,6 +92,7 @@ export const BASE: BildState = {
   e: "beschreiben", thema: "", ziel: "", stil: "Sachliche Illustration", motiv: "", handlung: "", umgebung: "", details: "",
   persp: "", platz: "", licht: "", muss: "", format: "16:9 (Folie)", tool: "", braucht: "", pruefe: "",
   x: ["keine Schrift", "keine Logos", "keine realen Personen"],
+  art: "", szene: "",
 };
 
 type PresetDef = Partial<BildState> & { label: string };
@@ -81,19 +135,22 @@ export function normalize(o: unknown): BildState {
     s[k] = typeof v === "string" ? v.slice(0, 1500) : "";
   });
   s.x = Array.isArray(src.x) ? src.x.filter((v): v is string => typeof v === "string" && AUSSCHLUESSE.includes(v)) : [...BASE.x];
+  if (!istBildArt(s.art)) s.art = "";
   if (!STILE.includes(s.stil)) s.stil = BASE.stil;
   if (!PERSPEKTIVEN.includes(s.persp)) s.persp = "";
   if (!FORMATE.includes(s.format)) s.format = BASE.format;
   return s;
 }
 
-/** Der Bildprompt, wortgleich mit dem kostenlosen Bildprompt-Generator. */
+/** Der Bildprompt; bei alten Rezepten wortgleich mit dem kostenlosen Bildprompt-Generator. */
 export function buildPrompt(s: BildState): string {
-  const motiv = t(s.motiv), hand = line(t(s.handlung)), umg = t(s.umgebung);
-  const det = t(s.details).split("\n").map((d) => d.trim()).filter(Boolean);
+  // Neues Rezept: erste Zeile von «Was soll zu sehen sein?» ist die Szene, weitere Zeilen sind sichtbare Details
+  const zeilen = t(s.szene).split("\n").map((d) => d.trim().replace(/[;,.]+$/, "")).filter(Boolean);
+  const motiv = zeilen.length ? "" : t(s.motiv), hand = zeilen.length ? "" : line(t(s.handlung)), umg = zeilen.length ? "" : t(s.umgebung);
+  const det = zeilen.length ? zeilen.slice(1) : t(s.details).split("\n").map((d) => d.trim()).filter(Boolean);
   const p: string[] = [];
   let first = t(s.stil) || BASE.stil;
-  const scene = [motiv ? low(motiv) : "", hand, umg].filter(Boolean).join(" ");
+  const scene = zeilen.length ? low(zeilen[0]) : [motiv ? low(motiv) : "", hand, umg].filter(Boolean).join(" ");
   if (scene) first += ": " + scene;
   p.push(first.replace(/[.\s]+$/, "") + ".");
   if (det.length) p.push("Wichtige sichtbare Details:\n" + det.map((d) => "– " + cap(d)).join("\n"));
@@ -112,6 +169,7 @@ export function promptForModel(s: BildState): string {
   const base = buildPrompt(s);
   const extra = [
     "Das Bild ist Unterrichtsmaterial für eine Lernaufgabe: klar, ruhig, ohne Textüberlagerungen, ohne Wasserzeichen, ohne Rahmen.",
+    istBildArt(s.art) ? BILDARTEN[s.art].zusatz : "",
     s.x.includes("keine realen Personen") ? "Alle Personen sind fiktiv und erwachsen, keine erkennbaren realen Personen." : "",
   ].filter(Boolean).join(" ");
   return base + "\n\n" + extra;
@@ -122,6 +180,14 @@ export function labelText(tool: string, date = new Date()): string {
 }
 
 export function recipeLines(s: BildState): [string, string][] {
+  if (istBildArt(s.art)) {
+    return [
+      ["Bildart", BILDARTEN[s.art].label],
+      ["Unterrichtsthema", t(s.thema)],
+      ["Zu sehen", t(s.szene)],
+      ["Muss gut erkennbar sein", t(s.muss)],
+    ];
+  }
   return [
     ["Mein Unterrichtsthema ist", t(s.thema)],
     ["Die Lernenden sollen mit dem Bild", t(s.ziel)],
@@ -162,7 +228,7 @@ export function fixes(s: BildState): string[] {
 }
 
 export function titleFor(s: BildState): string {
-  const base = t(s.thema) || t(s.motiv) || "Bild für Lernaufgabe";
+  const base = t(s.thema) || t(s.szene).split("\n")[0].trim() || t(s.motiv) || "Bild für Lernaufgabe";
   return base.length > 70 ? base.slice(0, 67) + "…" : base;
 }
 
@@ -182,4 +248,37 @@ export function decodeState(h: string): BildState | null {
     const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
     return normalize(JSON.parse(new TextDecoder().decode(bytes)));
   } catch { return null; }
+}
+
+/** Bildart wählen: setzt Stil, Licht, Perspektive und Ausschlüsse, ausser die Lehrperson hat Licht oder Perspektive selbst geändert. */
+export function mitArt(s: BildState, art: BildArt): BildState {
+  const neu = BILDARTEN[art];
+  const alt = istBildArt(s.art) ? BILDARTEN[s.art] : null;
+  const eigen = (wert: string, vorgabe: string | undefined) => wert.trim() !== "" && wert !== vorgabe;
+  return {
+    ...s, art, stil: neu.stil,
+    licht: eigen(s.licht, alt?.licht) ? s.licht : neu.licht,
+    persp: eigen(s.persp, alt?.persp) ? s.persp : neu.persp,
+    x: [...neu.x],
+  };
+}
+
+/** Altes Rezept (Beispiel, Teilen-Link, bestehendes Bild) ins neue Formular übernehmen: Szene zusammenfassen, Bildart ableiten. */
+export function aufNeu(s: BildState): BildState {
+  if (istBildArt(s.art)) return s;
+  const art: BildArt = s.stil === "Fotorealistische Darstellung" ? "foto" : s.stil === "Sachliche technische Illustration" ? "technik" : /Bildfelder/.test(s.persp) ? "bildfolge" : "sachlich";
+  const kopf = [t(s.motiv), t(s.handlung), t(s.umgebung)].filter(Boolean).join(" ");
+  const szene = [kopf, ...t(s.details).split("\n").map((d) => d.trim()).filter(Boolean)].filter(Boolean).join("\n");
+  // Stil des Beispiels behalten (z. B. «Detailreiche Illustration»), bis eine andere Bildart gewählt wird
+  return { ...s, art, szene, motiv: "", handlung: "", umgebung: "", details: "" };
+}
+
+/** Neues Rezept für den öffentlichen Generator lesbar machen (der kennt nur Motiv, Details und die alten Stile). */
+export function fuerOeffentlich(s: BildState): BildState {
+  if (!istBildArt(s.art)) return s;
+  const zeilen = t(s.szene).split("\n").map((d) => d.trim()).filter(Boolean);
+  return {
+    ...s, art: "", szene: "", motiv: zeilen[0] ?? "", handlung: "", umgebung: "", details: zeilen.slice(1).join("\n"),
+    stil: STILE_ALT.includes(s.stil) ? s.stil : "Sachliche Illustration",
+  };
 }

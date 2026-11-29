@@ -689,3 +689,22 @@ td .lauf{margin-bottom:.3rem}
 .bnb-wahl label.aus{color:var(--ink-soft);cursor:default}
 .bnb-wahl .small-note{margin:0}
 .nb-fassungen li .bf-thumb{flex:none;width:72px;height:48px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:var(--cream)}
+
+/* ===== Bild erzeugen: Bildart als Karten, Beispiele als kleine Liste, weitere Einstellungen zum Aufklappen ===== */
+.barten{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.6rem;margin:.3rem 0 .4rem}
+.bart{font:inherit;text-align:left;display:flex;flex-direction:column;gap:.2rem;padding:0 0 .7rem;background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-lg);overflow:hidden;cursor:pointer;color:var(--ink)}
+.bart:hover{border-color:var(--navy)}
+.bart.on{border-color:var(--navy);box-shadow:inset 0 0 0 1px var(--navy);background:var(--cream)}
+.bart:disabled{cursor:default;opacity:.7}
+.bart-bild{display:block;aspect-ratio:16/9;background:var(--cream) center/cover no-repeat;border-bottom:1px solid var(--line);margin-bottom:.35rem}
+.bart b,.bart > span:last-child{padding:0 .75rem}
+.bart b{font-size:.92rem}
+.bart > span:last-child{font-size:.78rem;color:var(--ink-soft);line-height:1.35}
+.bbeispiele{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem .6rem;margin:.5rem 0 0;font-size:.82rem;color:var(--ink-soft)}
+.bbeispiele button{font:inherit;font-size:.82rem;background:none;border:0;padding:.15rem 0;color:var(--navy);text-decoration:underline;cursor:pointer}
+.bbeispiele button:hover{color:var(--terra)}
+.bbeispiele button:disabled{opacity:.6;cursor:default}
+.bmehr{margin-top:.8rem;border-top:1px solid var(--line);padding-top:.6rem}
+.bmehr > summary{cursor:pointer;font-weight:600;font-size:.92rem;color:var(--navy)}
+.bmehr[open] > summary{margin-bottom:.5rem}
+.bmehr .small-note{margin:0 0 .5rem}

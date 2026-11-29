@@ -1,5 +1,5 @@
 // Öffentliche Liste der Beispielbilder aus dem Mitgliederbereich (für public/bild-beispiele.html).
-import { EINSATZ_LABELS, TASKS, encodeState, labelText, normalize, type Einsatz } from "@/lib/bildprompt";
+import { EINSATZ_LABELS, TASKS, encodeState, fuerOeffentlich, labelText, normalize, type Einsatz } from "@/lib/bildprompt";
 import { listExampleImages } from "@/lib/images";
 
 export const dynamic = "force-dynamic";
@@ -22,7 +22,8 @@ export async function GET() {
       task: TASKS[e] ?? TASKS.beschreiben,
       url: `/b/${r.share_token}`,
       label: labelText(r.provider === "openai" ? "OpenAI gpt-image" : "Infomaniak Flux", new Date()).replace(/, \d{1,2}\.\d{1,2}\.\d{4};/, `, ${r.created_at};`),
-      r: encodeState(s),
+      // Teilen-Link für den öffentlichen Generator, der nur das alte Rezept kennt
+      r: encodeState(fuerOeffentlich(s)),
     };
   });
   return Response.json(out, { headers: { "Cache-Control": "public, max-age=300, stale-while-revalidate=600" } });

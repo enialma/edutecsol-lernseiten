@@ -87,8 +87,9 @@ export async function POST(req: Request) {
       if (alt && alt.art === "bild" && ["fehler", "abgebrochen"].includes(alt.status)) alteId = alt.id;
     }
   }
-  if (!state.motiv.trim() && !state.handlung.trim() && !state.umgebung.trim()) {
-    return new Response("Beschreibe mindestens Motiv, Handlung oder Umgebung.", { status: 400 });
+  // Neues Rezept: «Was soll zu sehen sein?»; alte Rezepte (Teilen-Link, Erneut versuchen): Motiv, Handlung oder Umgebung
+  if (!state.szene.trim() && !state.motiv.trim() && !state.handlung.trim() && !state.umgebung.trim()) {
+    return new Response("Beschreibe unter «Was soll zu sehen sein?», was auf dem Bild sein soll.", { status: 400 });
   }
   const titel = titleFor(state);
   const id = await startAuftrag({ userId, art: "bild", titel, params: { state, quality }, provider });
