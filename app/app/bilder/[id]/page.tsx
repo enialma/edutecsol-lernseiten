@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { auth } from "@/auth";
 import { EINSATZ_LABELS, TASKS, encodeState, fixes, labelText, normalize, recipeLines, type Einsatz } from "@/lib/bildprompt";
 import { canRefineImages } from "@/lib/imagegen";
+import { PROVIDER_LABELS, type Provider } from "@/lib/ai";
 import { isSwissOnly } from "@/lib/users";
 import { getImageMeta, imageFamily, listBildFassungen } from "@/lib/images";
 import { bildNachbessernStand, laufenderAuftrag } from "@/lib/auftraege";
@@ -35,7 +36,10 @@ export default async function BildPage({ params }: { params: Promise<{ id: strin
   const swissOnly = await isSwissOnly(userId);
   const exhausted = quota.limit !== null && quota.used >= quota.limit;
   const einsatz = (img.einsatz ?? state.e) as Einsatz;
-  const label = labelText(img.provider === "openai" ? "OpenAI gpt-image" : "Infomaniak Flux", new Date());
+  const svg = img.mime === "image/svg+xml";
+  // Exakte Zeichnung (SVG) stammt von einer Text-KI, nicht von einem Bildmodell
+  const dienst = svg ? `${PROVIDER_LABELS[img.provider as Provider] ?? img.provider} als Vektorgrafik` : img.provider === "openai" ? "OpenAI gpt-image" : "Infomaniak Flux";
+  const label = labelText(dienst, new Date());
   const recipe = recipeLines(state);
   const visibility = img.pool ? "all" : img.school && img.owner_institution ? "school" : "private";
   const task = TASKS[einsatz] ?? TASKS.beschreiben;
@@ -102,7 +106,7 @@ export default async function BildPage({ params }: { params: Promise<{ id: strin
           <p>{meta}</p>
         </div>
         <div className="head-acts">
-          <a className="btn" href={`/app/bilder/${img.id}/jpg?download=1`} download={`${slug}.jpg`}>Bild herunterladen</a>
+          <a className="btn" href={`/app/bilder/${img.id}/jpg?download=1`} download={`${slug}.${svg ? "svg" : img.mime === "image/png" ? "png" : "jpg"}`}>Bild herunterladen</a>
           <a className="btn ghost" href={`/app/bilder/${img.id}/jpg`} target="_blank" rel="noopener">In neuem Tab öffnen</a>
           {!own && (
             <form action={copyImageAction}>
@@ -178,7 +182,8 @@ export default async function BildPage({ params }: { params: Promise<{ id: strin
                   </div>
                 )}
                 {/* Nach einem Fehler steht der Auftrag zum Anpassen und erneut Senden bereit */}
-                <EditForm key={nbStand.fehler?.id ?? "neu"} imageId={img.id} suggestions={fixes(state)} canEdit={canRefineImages(swissOnly)} swissOnly={swissOnly} exhausted={exhausted}
+                <EditForm key={nbStand.fehler?.id ?? "neu"} imageId={img.id} suggestions={fixes(state)} canEdit={canRefineImages(swissOnly) && !svg} swissOnly={swissOnly} exhausted={exhausted}
+                  hinweis={svg ? "Exakte Zeichnungen (SVG, Test) lassen sich noch nicht nachbessern. Passe das Rezept an und erzeuge neu." : undefined}
                   darfFassung={canEdit} rest={rest} vorgabe={nbStand.fehler?.auftrag ?? ""} extra={fassungenKnopf} />
               </>
             )}

@@ -4,13 +4,20 @@
 // unabhängig von Lernseiten. Jedes fertige Bild und jede Nachbesserung zählt 1 Bild im Kontingent, Abbrechen nichts.
 import { after } from "next/server";
 import { auth } from "@/auth";
-import { normalize, titleFor, type BildState } from "@/lib/bildprompt";
+import { BILDARTEN, istBildArt, normalize, titleFor, type BildState } from "@/lib/bildprompt";
+import { providersFor, type Provider } from "@/lib/ai";
 import { canRefineImages, imageProvidersFor, type ImageProvider, type Quality } from "@/lib/imagegen";
 import { isSwissOnly } from "@/lib/users";
 import { getImage, anzahlBildNachbesserungen } from "@/lib/images";
 import { imageQuotaFor, LIMIT_BILDER } from "@/lib/quota";
 import { bildNachbessernLaeuft, entferneAuftrag, entferneFehlerZuBild, getAuftragVoll, laufenderAuftrag, startAuftrag } from "@/lib/auftraege";
-import { bildLauf, bildNachbessernLauf, MAX_BILD_NACHBESSERUNGEN } from "@/lib/bild-lauf";
+import { bildLauf, bildNachbessernLauf, bildSvgLauf, MAX_BILD_NACHBESSERUNGEN } from "@/lib/bild-lauf";
+
+/** Text-KI für exakte Zeichnungen (SVG): Claude zeichnet am genausten, sonst die erste erlaubte (Schulmodus: Infomaniak). */
+function zeichnerFuer(swissOnly: boolean): Provider | null {
+  const erlaubt = providersFor(swissOnly);
+  return erlaubt.includes("claude") ? "claude" : erlaubt[0] ?? null;
+}
 
 export const runtime = "nodejs";
 // Gilt auch für die Arbeit in after(); der Lauf bricht 20 s vorher selbst ab
@@ -28,9 +35,7 @@ export async function POST(req: Request) {
 
   const swissOnly = await isSwissOnly(userId);
   const providers = imageProvidersFor(swissOnly);
-  if (providers.length === 0) {
-    return new Response(swissOnly ? "Deine Schule nutzt nur KI mit Standort Schweiz, und der Bilddienst von Infomaniak ist gerade nicht eingerichtet." : "Kein Bilddienst konfiguriert (OPENAI_API_KEY fehlt).", { status: 503 });
-  }
+  const keinBilddienst = () => new Response(swissOnly ? "Deine Schule nutzt nur KI mit Standort Schweiz, und der Bilddienst von Infomaniak ist gerade nicht eingerichtet." : "Kein Bilddienst konfiguriert (OPENAI_API_KEY fehlt).", { status: 503 });
 
   let body: { state?: unknown; provider?: string; quality?: string; parentId?: number; instruction?: string; alsBild?: boolean; retry?: number; von?: number };
   try { body = await req.json(); } catch { return new Response("Ungültige Anfrage.", { status: 400 }); }
@@ -45,10 +50,12 @@ export async function POST(req: Request) {
 
   // ---------- Nachbessern ----------
   if (body.parentId) {
+    if (providers.length === 0) return keinBilddienst();
     // Nur OpenAI, daher nicht im Schulmodus «KI nur Schweiz»
     if (!canRefineImages(swissOnly)) return new Response(swissOnly ? "Nachbessern läuft über OpenAI (USA) und ist an deiner Schule ausgeschaltet. Passe stattdessen das Rezept an und erzeuge neu." : "Nachbessern braucht OpenAI (OPENAI_API_KEY fehlt).", { status: 403 });
     const parent = await getImage(Number(body.parentId), userId, isAdmin);
     if (!parent) return new Response("Ausgangsbild nicht gefunden.", { status: 404 });
+    if (parent.mime === "image/svg+xml") return new Response("Exakte Zeichnungen (SVG) lassen sich noch nicht nachbessern. Passe das Rezept an und erzeuge neu.", { status: 400 });
     const instruction = String(body.instruction ?? "").trim().slice(0, 1000);
     if (!instruction) return new Response("Änderungsauftrag fehlt.", { status: 400 });
     // Fremde Bilder (Pool, Schule) nur als eigenes Bild; eine neue Fassung nur beim eigenen Bild (oder als Admin)
@@ -67,7 +74,7 @@ export async function POST(req: Request) {
 
   // ---------- Erzeugen (neu, aus dem Formular nach einem Fehlversuch, oder «Erneut versuchen») ----------
   let state: BildState;
-  let provider: ImageProvider;
+  let provider: ImageProvider | null;
   let alteId: number | null = null;
   if (body.retry) {
     const alt = await getAuftragVoll(Number(body.retry), userId);
@@ -77,11 +84,11 @@ export async function POST(req: Request) {
     const p = alt.params as { state?: unknown; quality?: string };
     state = normalize(p.state);
     quality = p.quality === "high" ? "high" : "medium";
-    provider = providers.includes(alt.provider as ImageProvider) ? (alt.provider as ImageProvider) : providers[0];
+    provider = providers.includes(alt.provider as ImageProvider) ? (alt.provider as ImageProvider) : providers[0] ?? null;
     alteId = alt.id;
   } else {
     state = normalize(body.state);
-    provider = providers.includes(body.provider as ImageProvider) ? (body.provider as ImageProvider) : providers[0];
+    provider = providers.includes(body.provider as ImageProvider) ? (body.provider as ImageProvider) : providers[0] ?? null;
     if (body.von) {
       const alt = await getAuftragVoll(Number(body.von), userId);
       if (alt && alt.art === "bild" && ["fehler", "abgebrochen"].includes(alt.status)) alteId = alt.id;
@@ -92,10 +99,22 @@ export async function POST(req: Request) {
     return new Response("Beschreibe unter «Was soll zu sehen sein?», was auf dem Bild sein soll.", { status: 400 });
   }
   const titel = titleFor(state);
+  // Exakte Zeichnung (Test): die Text-KI zeichnet ein SVG, kein Bildmodell
+  if (istBildArt(state.art) && BILDARTEN[state.art].svg) {
+    const zeichner = zeichnerFuer(swissOnly);
+    if (!zeichner) return new Response("Für exakte Zeichnungen ist keine Text-KI eingerichtet.", { status: 503 });
+    const id = await startAuftrag({ userId, art: "bild", titel, params: { state, quality }, provider: zeichner });
+    if (!id) return besetzt("ein anderes Bild");
+    if (alteId) await entferneAuftrag(alteId, userId, false);
+    after(() => bildSvgLauf({ auftragId: id, userId, provider: zeichner, state, start }));
+    return Response.json({ auftrag: id, titel });
+  }
+  if (!provider) return keinBilddienst();
   const id = await startAuftrag({ userId, art: "bild", titel, params: { state, quality }, provider });
   if (!id) return besetzt("ein anderes Bild");
   // Der fehlgeschlagene oder abgebrochene Versuch ist damit erledigt
   if (alteId) await entferneAuftrag(alteId, userId, false);
-  after(() => bildLauf({ auftragId: id, userId, provider, state, quality, start }));
+  const bilddienst = provider;
+  after(() => bildLauf({ auftragId: id, userId, provider: bilddienst, state, quality, start }));
   return Response.json({ auftrag: id, titel });
 }

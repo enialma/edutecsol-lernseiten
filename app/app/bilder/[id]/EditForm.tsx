@@ -9,9 +9,9 @@ import { useRouter } from "next/navigation";
  * rest: übrige Nachbesserungen als Fassung (null = ohne Grenze). vorgabe: Auftrag eines fehlgeschlagenen Versuchs.
  * extra: Knöpfe rechts neben «Nachbessern» (Fassungen); ausserhalb des Formulars, damit dort eigene Formulare möglich sind.
  */
-export default function EditForm({ imageId, suggestions, canEdit, swissOnly = false, exhausted, darfFassung, rest, vorgabe = "", extra }: {
+export default function EditForm({ imageId, suggestions, canEdit, swissOnly = false, exhausted, darfFassung, rest, vorgabe = "", extra, hinweis }: {
   imageId: number; suggestions: string[]; canEdit: boolean; swissOnly?: boolean; exhausted: boolean;
-  darfFassung: boolean; rest: number | null; vorgabe?: string; extra?: React.ReactNode;
+  darfFassung: boolean; rest: number | null; vorgabe?: string; extra?: React.ReactNode; hinweis?: string;
 }) {
   const router = useRouter();
   const fassungMoeglich = darfFassung && rest !== 0;
@@ -43,7 +43,7 @@ export default function EditForm({ imageId, suggestions, canEdit, swissOnly = fa
   // Ohne Nachbessern (Schulmodus «KI nur Schweiz», kein OpenAI) bleiben die Fassungen trotzdem erreichbar
   if (!canEdit) return (
     <>
-      <p className="small-note">{swissOnly ? "Nachbessern läuft über OpenAI (USA) und ist an deiner Schule ausgeschaltet. Passe stattdessen das Rezept an und erzeuge neu." : "Nachbessern braucht den Bilddienst OpenAI (nicht konfiguriert)."}</p>
+      <p className="small-note">{hinweis ?? (swissOnly ? "Nachbessern läuft über OpenAI (USA) und ist an deiner Schule ausgeschaltet. Passe stattdessen das Rezept an und erzeuge neu." : "Nachbessern braucht den Bilddienst OpenAI (nicht konfiguriert).")}</p>
       {extra && <div className="nb-knoepfe">{extra}</div>}
     </>
   );

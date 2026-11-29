@@ -133,13 +133,13 @@ export async function setImageExample(id: number, on: boolean) {
 
 export type ExampleImage = {
   id: number; title: string; einsatz: string | null; thema: string | null; params: Record<string, unknown>; prompt: string;
-  provider: string; share_token: string; created_at: string;
+  provider: string; mime: string; share_token: string; created_at: string;
 };
 
 /** Öffentliche Beispiele (ohne Login), neueste zuerst. */
 export async function listExampleImages(): Promise<ExampleImage[]> {
   const rows = await q(
-    `SELECT id, title, einsatz, thema, params, prompt, provider, share_token, to_char(created_at, 'DD.MM.YYYY') AS created_at
+    `SELECT id, title, einsatz, thema, params, prompt, provider, mime, share_token, to_char(created_at, 'DD.MM.YYYY') AS created_at
      FROM images WHERE beispiel = TRUE AND share_token IS NOT NULL ORDER BY created_at DESC LIMIT 50`
   );
   return rows as ExampleImage[];

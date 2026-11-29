@@ -2,9 +2,11 @@
 // Browser geschlossen wird. Wirft nie, sondern trägt Erfolg oder Fehler im Auftrag ein. Abbrechen kostet bei Bildern nichts.
 import { editImage, generateImage, type ImageProvider, type ImageResult, type Quality } from "./imagegen";
 import { createImage, saveBildFassung, type ImageFull } from "./images";
-import { promptForModel, titleFor, type BildState } from "./bildprompt";
+import { SVG_SYSTEM, promptForModel, svgAuftrag, svgFlaeche, titleFor, type BildState } from "./bildprompt";
+import { generate, type GenResult, type Provider } from "./ai";
+import { svgAusAntwort, svgBereinigen } from "./svg";
 import { logGeneration } from "./quota";
-import { auftragFehler, auftragFertigBild, sichern } from "./auftraege";
+import { auftragFehler, auftragFertigBild, setFortschritt, sichern } from "./auftraege";
 import { Abgebrochen, steuerung } from "./auftrag-lauf";
 
 /** /api/bilder hat maxDuration 300 s; der Lauf bricht 20 s vorher selbst ab, gerechnet ab Eingang der Anfrage. */
@@ -92,6 +94,55 @@ export async function bildNachbessernLauf(v: {
     if (spent) await logGeneration({ userId: v.userId, provider: "bild", model: `${spent.provider}/${spent.model}`, inputTokens: spent.inputTokens, outputTokens: spent.outputTokens, ok: false }).catch(() => {});
     if (e instanceof Abgebrochen || st.abgebrochen()) return;
     console.error("bild nachbessern fehlgeschlagen", e);
+    await auftragFehler(v.auftragId, e instanceof Error ? e.message : String(e)).catch((err) => console.error("Auftrag nicht aktualisiert", err));
+  } finally {
+    st.stop();
+  }
+}
+
+/**
+ * Exakte Zeichnung (Test): Die Text-KI schreibt die Grafik als SVG; gespeichert wird sie als Bild (image/svg+xml).
+ * Zählt wie ein Bild 1 im Bild-Kontingent. Abbrechen kostet nichts.
+ */
+export async function bildSvgLauf(v: { auftragId: number; userId: number; provider: Provider; state: BildState; start: number }) {
+  const st = steuerung(v.auftragId, v.start, BILD_BUDGET_MS);
+  let spent: GenResult | null = null;
+  let zeichen = 0;
+  let zuletzt = 0;
+  try {
+    const auftrag = svgAuftrag(v.state);
+    const r = await generate(v.provider, {
+      system: SVG_SYSTEM, user: auftrag, signal: st.signal,
+      onDelta: (chunk) => {
+        zeichen += chunk.length;
+        if (Date.now() - zuletzt > 3000) { zuletzt = Date.now(); void setFortschritt(v.auftragId, zeichen).catch(() => {}); }
+      },
+    }).catch((e) => {
+      if (st.abgebrochen()) throw new Abgebrochen();
+      if (st.zuLang()) throw new Error("Die Zeichnung hat zu lange gedauert. Bitte die Beschreibung kürzer fassen.");
+      throw e;
+    });
+    spent = r;
+    if (r.stopReason === "refusal") throw new Error("Die KI hat die Zeichnung abgelehnt.");
+    const roh = svgAusAntwort(r.text);
+    if (!roh) throw new Error(r.stopReason === "max_tokens" ? "Die Zeichnung wurde abgeschnitten (zu umfangreich). Bitte einfacher beschreiben." : "Die KI hat keine gültige Zeichnung geliefert. Bitte nochmals versuchen.");
+    const svg = svgBereinigen(roh);
+    if (!svg) throw new Error("Die Zeichnung liess sich nicht sicher übernehmen. Bitte nochmals versuchen.");
+    if (!(await sichern(v.auftragId))) throw new Abgebrochen();
+    const { w, h } = svgFlaeche(v.state.format);
+    const id = await createImage({
+      userId: v.userId, title: titleFor(v.state), einsatz: v.state.e, thema: v.state.thema || null, params: v.state, prompt: auftrag,
+      provider: r.provider, model: r.model, size: `${w}x${h}`, quality: "svg",
+      inputTokens: r.inputTokens, outputTokens: r.outputTokens, durationMs: Date.now() - v.start,
+      mime: "image/svg+xml", dataB64: Buffer.from(svg, "utf8").toString("base64"),
+    });
+    await logGeneration({ userId: v.userId, provider: "bild", model: `${r.provider}/${r.model}`, inputTokens: r.inputTokens, outputTokens: r.outputTokens, ok: true });
+    spent = null;
+    await auftragFertigBild(v.auftragId, id);
+  } catch (e) {
+    if (spent) await logGeneration({ userId: v.userId, provider: "bild", model: `${spent.provider}/${spent.model}`, inputTokens: spent.inputTokens, outputTokens: spent.outputTokens, ok: false }).catch(() => {});
+    if (e instanceof Abgebrochen || st.abgebrochen()) return;
+    console.error("svg-zeichnung fehlgeschlagen", e);
     await auftragFehler(v.auftragId, e instanceof Error ? e.message : String(e)).catch((err) => console.error("Auftrag nicht aktualisiert", err));
   } finally {
     st.stop();

@@ -2,6 +2,7 @@
 // (Fenster «Fassungen»); ?v=… dient nur dazu, nach einem Fassungswechsel nicht das zwischengespeicherte Bild zu zeigen.
 import { auth } from "@/auth";
 import { getBildFassung, getImage } from "@/lib/images";
+import { SVG_HEADERS } from "@/lib/svg";
 
 export const dynamic = "force-dynamic";
 
@@ -17,12 +18,14 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const f = fassungId > 0 ? await getBildFassung(img.id, fassungId) : null;
   if (fassungId > 0 && !f) return new Response("Fassung nicht gefunden.", { status: 404 });
   const daten = f ?? img;
-  const ext = daten.mime === "image/png" ? "png" : "jpg";
+  const ext = daten.mime === "image/png" ? "png" : daten.mime === "image/svg+xml" ? "svg" : "jpg";
   const slug = img.title.toLowerCase().replace(/[^a-z0-9äöü]+/g, "-").replace(/^-|-$/g, "") || "bild";
   return new Response(Buffer.from(daten.data_b64, "base64"), {
     headers: {
       "Content-Type": daten.mime,
       "Cache-Control": "private, max-age=3600",
+      // Exakte Zeichnungen (SVG): nichts ausführen, nichts nachladen
+      ...(daten.mime === "image/svg+xml" ? SVG_HEADERS : {}),
       ...(download ? { "Content-Disposition": `attachment; filename="${slug}-${img.id}.${ext}"` } : {}),
     },
   });

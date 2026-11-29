@@ -5,6 +5,7 @@ import { getAuftragVoll, laufenderAuftrag, letztesBild } from "@/lib/auftraege";
 import AuftragAbgleich from "../../AuftragAbgleich";
 import { canRefineImages, IMAGE_PROVIDER_LABELS, imageProvidersFor, INFOMANIAK_IMAGE_MODEL, OPENAI_IMAGE_MODEL } from "@/lib/imagegen";
 import { isSwissOnly } from "@/lib/users";
+import { providersFor } from "@/lib/ai";
 import { imageQuotaFor } from "@/lib/quota";
 import AppShell from "../../../AppShell";
 import Form from "./Form";
@@ -42,7 +43,8 @@ export default async function BildErzeugenPage({ searchParams }: { searchParams:
           {swissOnly && <p className="swiss-note">Deine Schule nutzt nur KI mit Standort Schweiz (Infomaniak / Flux). Nachbessern ist deshalb ausgeschaltet.</p>}
         </div>
       </header>
-      {providers.length === 0 ? (
+      {/* Exakte Zeichnungen (SVG) brauchen nur eine Text-KI; ohne jeden Dienst geht nichts */}
+      {providers.length === 0 && providersFor(swissOnly).length === 0 ? (
         <div className="msg err">{swissOnly ? "Der Bilddienst von Infomaniak ist gerade nicht eingerichtet. Bitte info@edutecsol.ch melden." : "Noch kein Bilddienst konfiguriert (OPENAI_API_KEY fehlt)."}</div>
       ) : (
         <Form providers={providers} presets={presets} quota={quota} initial={r ?? null}

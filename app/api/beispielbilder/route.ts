@@ -21,7 +21,7 @@ export async function GET() {
       prompt: r.prompt,
       task: TASKS[e] ?? TASKS.beschreiben,
       url: `/b/${r.share_token}`,
-      label: labelText(r.provider === "openai" ? "OpenAI gpt-image" : "Infomaniak Flux", new Date()).replace(/, \d{1,2}\.\d{1,2}\.\d{4};/, `, ${r.created_at};`),
+      label: labelText(r.mime === "image/svg+xml" ? "einer Text-KI als Vektorgrafik" : r.provider === "openai" ? "OpenAI gpt-image" : "Infomaniak Flux", new Date()).replace(/, \d{1,2}\.\d{1,2}\.\d{4};/, `, ${r.created_at};`),
       // Teilen-Link für den öffentlichen Generator, der nur das alte Rezept kennt
       r: encodeState(fuerOeffentlich(s)),
     };

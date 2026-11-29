@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
-  AUSSCHLUESSE, BASE, BILDARTEN, BILDART_IDS, EINSATZ_LABELS, FORMATE, PERSPEKTIVEN, TASKS, aufNeu, buildPrompt, decodeState, istBildArt, mitArt, presetState,
+  AUSSCHLUESSE, BASE, BILDARTEN, BILDART_IDS, EINSATZ_LABELS, FORMATE, PERSPEKTIVEN, TASKS, aufNeu, buildPrompt, decodeState, istBildArt, mitArt, presetState, svgAuftrag,
   type BildArt, type BildState, type Einsatz,
 } from "@/lib/bildprompt";
 import AuftragLauf from "../../AuftragLauf";
@@ -43,12 +43,15 @@ export default function Form({ providers, presets, quota, initial, laeuft, letzt
 }) {
   const router = useRouter();
   // Neues, kürzeres Rezept; alte Rezepte (Vorlage, «Rezept anpassen», Teilen-Link) werden mit aufNeu übernommen
-  const leer = () => mitArt({ ...BASE }, "sachlich");
+  // Ohne Bilddienst (z. B. lokal) bleibt nur die exakte Zeichnung, die die Text-KI erstellt
+  const nurSvg = providers.length === 0;
+  const leer = () => mitArt({ ...BASE }, nurSvg ? "mathe_svg" : "sachlich");
   const [s, setS] = useState<BildState>(() => {
     const alt = vorlage?.state ?? (initial ? decodeState(initial) : null);
-    return alt ? aufNeu(alt) : leer();
+    const s0 = alt ? aufNeu(alt) : leer();
+    return nurSvg && !(istBildArt(s0.art) && BILDARTEN[s0.art].svg) ? mitArt(s0, "mathe_svg") : s0;
   });
-  const [provider, setProvider] = useState(vorlage && providers.some((p) => p.id === vorlage.provider) ? vorlage.provider : providers[0].id);
+  const [provider, setProvider] = useState(vorlage && providers.some((p) => p.id === vorlage.provider) ? vorlage.provider : providers[0]?.id ?? "");
   const [quality, setQuality] = useState<"medium" | "high">(vorlage?.quality ?? "medium");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -68,7 +71,8 @@ export default function Form({ providers, presets, quota, initial, laeuft, letzt
     if (m) { const d = decodeState(m[1]); if (d) setS(aufNeu(d)); }
   }, []);
 
-  const prompt = useMemo(() => buildPrompt(s), [s]);
+  const svgArt = istBildArt(s.art) && !!BILDARTEN[s.art].svg;
+  const prompt = useMemo(() => (svgArt ? svgAuftrag(s) : buildPrompt(s)), [s, svgArt]);
   const exhausted = quota.limit !== null && quota.used >= quota.limit;
   const aktiv: Lauf | null = start && !beendet.includes(start.id) ? { ...start, fortschritt: 0, sekunden: 0 } : laeuft && !beendet.includes(laeuft.id) ? laeuft : null;
   const ergebnis = !aktiv && letzte && letzte.id === beobachtet && letzte.status !== "laeuft" ? letzte : null;
@@ -112,7 +116,7 @@ export default function Form({ providers, presets, quota, initial, laeuft, letzt
         <legend>1 · Welche Art Bild?</legend>
         <div className="barten" role="radiogroup" aria-label="Bildart">
           {BILDART_IDS.map((id: BildArt) => (
-            <button type="button" key={id} role="radio" aria-checked={s.art === id} className={`bart${s.art === id ? " on" : ""}`} onClick={() => setS((p) => mitArt(p, id))} disabled={busy}>
+            <button type="button" key={id} role="radio" aria-checked={s.art === id} className={`bart${s.art === id ? " on" : ""}`} onClick={() => setS((p) => mitArt(p, id))} disabled={busy || (nurSvg && !BILDARTEN[id].svg)}>
               {/* Beispielbild aus public/img/bildarten/<id>.jpg; fehlt es, bleibt die Fläche einfach farbig */}
               <span className="bart-bild" aria-hidden="true" style={{ backgroundImage: `url(/img/bildarten/${id}.jpg)` }} />
               <b>{BILDARTEN[id].label}</b>
@@ -121,6 +125,7 @@ export default function Form({ providers, presets, quota, initial, laeuft, letzt
           ))}
         </div>
         {art?.hinweis && <p className="fs-note">{art.hinweis}</p>}
+        {nurSvg && <p className="fs-note">Hier ist kein Bilddienst eingerichtet. Verfügbar ist nur die exakte Zeichnung, die die Text-KI erstellt.</p>}
         <p className="bbeispiele">
           <span>Beispiel übernehmen:</span>
           {presets.map((p) => <button type="button" key={p.id} onClick={() => setS(aufNeu(presetState(p.id)))} disabled={busy}>{p.label}</button>)}
@@ -180,11 +185,11 @@ export default function Form({ providers, presets, quota, initial, laeuft, letzt
       </fieldset>
 
       <section className="bsum" aria-labelledby="h-bp">
-        <h2 id="h-bp">Bildprompt</h2>
-        <p className="bsum-note">Entsteht laufend aus deinen Angaben.</p>
+        <h2 id="h-bp">{svgArt ? "Auftrag an die Text-KI" : "Bildprompt"}</h2>
+        <p className="bsum-note">{svgArt ? "Die Text-KI (Claude bzw. Infomaniak) zeichnet daraus eine exakte Vektorgrafik (SVG). Entsteht laufend aus deinen Angaben." : "Entsteht laufend aus deinen Angaben."}</p>
         <pre className="prompt-box">{prompt}</pre>
         <p className="bsum-note">Arbeitsauftrag zu diesem Einsatz: «{TASKS[s.e]}»</p>
-        {providers.length > 1 && (
+        {providers.length > 1 && !svgArt && (
           <>
             <p className="bsum-label" id="l-dienst">Bilddienst</p>
             <div className="seg" role="group" aria-labelledby="l-dienst">

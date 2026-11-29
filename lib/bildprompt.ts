@@ -15,9 +15,12 @@ export type BildState = {
   art: string; szene: string;
 };
 
-export type BildArt = "sachlich" | "foto" | "comic" | "karikatur" | "mathe" | "technik" | "bildfolge";
-/** stil, licht, persp und x setzt die Bildart beim Wählen; zusatz geht nur an das Bildmodell; hinweis erscheint im Formular. */
-export type BildArtDef = { label: string; satz: string; stil: string; licht: string; persp: string; x: string[]; zusatz: string; hinweis?: string };
+export type BildArt = "sachlich" | "foto" | "comic" | "karikatur" | "mathe" | "mathe_svg" | "technik" | "bildfolge";
+/**
+ * stil, licht, persp und x setzt die Bildart beim Wählen; zusatz geht nur an das Bildmodell; hinweis erscheint im Formular.
+ * svg: Die Text-KI zeichnet eine Vektorgrafik (berechnet statt gemalt), kein Bildmodell (Test seit 29.11.2026).
+ */
+export type BildArtDef = { label: string; satz: string; stil: string; licht: string; persp: string; x: string[]; zusatz: string; hinweis?: string; svg?: boolean };
 
 export const BILDARTEN: Record<BildArt, BildArtDef> = {
   sachlich: {
@@ -42,10 +45,17 @@ export const BILDARTEN: Record<BildArt, BildArtDef> = {
     zusatz: "Die Übertreibung richtet sich auf die Situation oder das Verhalten, nicht auf Aussehen, Herkunft, Geschlecht oder Alter. Keine realen Personen.",
   },
   mathe: {
-    label: "Mathematische Skizze", satz: "Schwarze Linien auf Weiss wie an der Wandtafel, mit Achsen und Beschriftungen.",
-    stil: "Mathematische Skizze wie an der Wandtafel: schwarze Linien auf weissem Grund, klar und reduziert, ohne Schatten", licht: "", persp: "",
-    x: ["keine Logos"], zusatz: "Beschriftungen nur sparsam (Achsen, Punkte, Winkel), gross und gut lesbar. Keine Dekoration.",
+    label: "Mathematische Zeichnung", satz: "Sauber wie aus einem Plotter: feine Linien, Raster, Achsen und Beschriftungen.",
+    stil: "Saubere mathematische Vektorzeichnung im Stil eines Plotters oder von GeoGebra: weisser Hintergrund, feines hellgraues Raster, gleichmässig dünne dunkelblaue Linien, exakte geometrische Formen, flache Darstellung frontal von vorne",
+    licht: "nur Dunkelblau, dazu wenige halbtransparente Flächenfarben in Orange und Gelb; keine Schatten, keine Verläufe", persp: "",
+    x: ["keine Logos"],
+    zusatz: "Wie ein Lehrbuch- oder Software-Diagramm, nicht gezeichnet oder handschriftlich: keine Tafel, keine Kreide, kein Papier, keine Hände, keine Stifte. Punkte als kleine gefüllte Kreise, Beschriftungen sparsam (Achsen, Punkte, Seiten, Winkel) in klarer Schrift, Variablen kursiv. Keine Dekoration.",
     hinweis: "Bildmodelle zeichnen Zahlen, Achsen und Graphen oft ungenau. Prüfe Beschriftungen und Werte vor dem Einsatz; für exakte Graphen eignet sich eine Lernseite besser.",
+  },
+  mathe_svg: {
+    label: "Mathematische Zeichnung, exakt (Test)", satz: "Die Text-KI berechnet die Zeichnung als Vektorgrafik: genaue Formen, saubere Schrift.",
+    stil: "Exakte mathematische Vektorgrafik (SVG)", licht: "", persp: "", x: [], zusatz: "", svg: true,
+    hinweis: "Testbetrieb: Die Zeichnung entsteht als SVG durch die Text-KI (Claude bzw. Infomaniak), nicht durch ein Bildmodell. Formen und Zahlen sind berechnet, trotzdem kurz prüfen. Nachbessern geht bei diesen Zeichnungen noch nicht.",
   },
   technik: {
     label: "Technische Zeichnung", satz: "Schnitt oder Explosionsansicht, sachlich, wenige Farben. Für Aufbau und Funktion.",
@@ -281,4 +291,45 @@ export function fuerOeffentlich(s: BildState): BildState {
     ...s, art: "", szene: "", motiv: zeilen[0] ?? "", handlung: "", umgebung: "", details: zeilen.slice(1).join("\n"),
     stil: STILE_ALT.includes(s.stil) ? s.stil : "Sachliche Illustration",
   };
+}
+
+// ---------- Exakte Zeichnung als SVG (Test): Auftrag an die Text-KI ----------
+
+/** Zeichenfläche je Seitenverhältnis. */
+export function svgFlaeche(format: string): { w: number; h: number } {
+  return format.startsWith("4:3") ? { w: 1200, h: 900 } : format.startsWith("1:1") ? { w: 1000, h: 1000 } : format.startsWith("3:4") ? { w: 900, h: 1200 } : { w: 1280, h: 720 };
+}
+
+export const SVG_SYSTEM = `Du zeichnest exakte mathematische und naturwissenschaftliche Grafiken für Unterrichtsmaterial an Schweizer Schulen, im Stil eines Plotters bzw. von GeoGebra oder einem Lehrbuch (TikZ). Du antwortest ausschliesslich mit einem einzigen, vollständigen <svg>-Element, ohne Erklärung davor oder danach und ohne Codeblock.
+
+Genauigkeit:
+- Berechne alle Koordinaten, Längen, Winkel und Kurvenpunkte exakt, bevor du zeichnest. Nichts schätzen.
+- Funktionsgraphen als <polyline> oder <path> mit mindestens 80 berechneten Punkten im sichtbaren Bereich.
+- Massstab einheitlich: In einem Koordinatensystem ist eine Einheit auf beiden Achsen gleich lang, ausser die Aufgabe verlangt etwas anderes.
+- Prüfe am Schluss: Liegen Punkte, Schnittpunkte und Beschriftungen genau dort, wo sie mathematisch hingehören? Überdeckt keine Beschriftung eine Linie?
+
+Stil:
+- Weisser Hintergrund (ein <rect> über die ganze Fläche), genug Rand, Zeichnung zentriert.
+- Wo es hilft, ein feines Raster: Linien #E6E9EE, 1 px.
+- Linien gleichmässig 2.5 px, Farbe #1E3246, stroke-linejoin="round", stroke-linecap="round". Achsen mit kleinen Pfeilspitzen.
+- Hervorhebungen: Kurven oder Strecken in #B84816 (3 px); Flächen halbtransparent: #B84816 mit fill-opacity 0.15, #F1A51A mit 0.2, #1E3246 mit 0.1.
+- Punkte als kleine gefüllte Kreise (Radius 5).
+- Variablen und Formeln in Serifenschrift kursiv: font-family="Georgia, 'Times New Roman', serif" font-style="italic", Grösse 30 bis 36 px. Zahlen an Achsen und Punktnamen ohne Kursiv, 20 bis 26 px. Farbe #1E3246.
+- Keine Schatten, keine Verläufe, keine Dekoration, kein Titel, keine Rahmen, keine Wasserzeichen.
+
+Technisch (zwingend):
+- Attribut xmlns="http://www.w3.org/2000/svg" und die vorgegebene viewBox.
+- Keine Skripte, kein <foreignObject>, keine <image>-Elemente, keine Links, keine externen Schriften oder Dateien, keine Ereignis-Attribute (onclick usw.).`;
+
+/** Auftrag an die Text-KI aus dem Rezept (Thema, «Was soll zu sehen sein?», «Muss gut erkennbar sein», Seitenverhältnis). */
+export function svgAuftrag(s: BildState): string {
+  const { w, h } = svgFlaeche(s.format);
+  return [
+    `Zeichenfläche: viewBox="0 0 ${w} ${h}" (width="${w}" height="${h}").`,
+    t(s.thema) ? `Thema: ${t(s.thema)}` : "",
+    `Was zu sehen sein soll:\n${t(s.szene) || t(s.motiv)}`,
+    t(s.muss) ? `Muss gut erkennbar sein: ${t(s.muss)}` : "",
+    t(s.platz) ? `Anordnung: ${line(t(s.platz))}` : "",
+    "Beschriftungen nur dort, wo sie für die Aufgabe nötig sind; Sprache Deutsch (Schweiz), ss statt ß.",
+  ].filter(Boolean).join("\n\n");
 }
