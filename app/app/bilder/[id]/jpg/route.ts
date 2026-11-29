@@ -1,6 +1,7 @@
-// Liefert das Bild (angemeldet). ?download=1 erzwingt das Speichern.
+// Liefert das Bild (angemeldet). ?download=1 erzwingt das Speichern, ?fassung=<id> liefert eine bestimmte Fassung
+// (Fenster «Fassungen»); ?v=… dient nur dazu, nach einem Fassungswechsel nicht das zwischengespeicherte Bild zu zeigen.
 import { auth } from "@/auth";
-import { getImage } from "@/lib/images";
+import { getBildFassung, getImage } from "@/lib/images";
 
 export const dynamic = "force-dynamic";
 
@@ -10,12 +11,17 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const { id } = await params;
   const img = await getImage(Number(id), Number(session.user.id), session.user.role === "admin");
   if (!img) return new Response("Nicht gefunden.", { status: 404 });
-  const download = new URL(req.url).searchParams.get("download") === "1";
-  const ext = img.mime === "image/png" ? "png" : "jpg";
+  const sp = new URL(req.url).searchParams;
+  const download = sp.get("download") === "1";
+  const fassungId = Number(sp.get("fassung") ?? 0);
+  const f = fassungId > 0 ? await getBildFassung(img.id, fassungId) : null;
+  if (fassungId > 0 && !f) return new Response("Fassung nicht gefunden.", { status: 404 });
+  const daten = f ?? img;
+  const ext = daten.mime === "image/png" ? "png" : "jpg";
   const slug = img.title.toLowerCase().replace(/[^a-z0-9äöü]+/g, "-").replace(/^-|-$/g, "") || "bild";
-  return new Response(Buffer.from(img.data_b64, "base64"), {
+  return new Response(Buffer.from(daten.data_b64, "base64"), {
     headers: {
-      "Content-Type": img.mime,
+      "Content-Type": daten.mime,
       "Cache-Control": "private, max-age=3600",
       ...(download ? { "Content-Disposition": `attachment; filename="${slug}-${img.id}.${ext}"` } : {}),
     },

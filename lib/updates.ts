@@ -13,6 +13,8 @@ export const UPDATES: Update[] = [
     punkte: [
       { art: "neu", text: "Erzeugen und Nachbessern laufen im Hintergrund weiter, auch wenn das Fenster geschlossen wird. In der Sammlung zeigt ein Ladekreis den Stand, bei Fehlern gibt es «Erneut versuchen»." },
       { art: "neu", text: "Laufende Erzeugungen und Nachbesserungen lassen sich abbrechen. Eine abgebrochene Erzeugung zählt ab 2 Minuten 0.5 und ab 3 Minuten 1 im Kontingent." },
+      { art: "neu", text: "Bilder entstehen und werden nachgebessert im Hintergrund, mit Ladekreis, Abbrechen ohne Kosten und «Erneut versuchen»." },
+      { art: "neu", text: "Nachbessern von Bildern als neue Fassung (gleicher Bildlink, bis zu 7) oder als eigenes Bild; alle Fassungen lassen sich ansehen und wieder verwenden." },
     ],
   },
   {

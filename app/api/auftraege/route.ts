@@ -12,7 +12,8 @@ export async function GET(req: Request) {
   if (!session?.user?.id) return new Response("Nicht angemeldet.", { status: 401 });
   const idText = new URL(req.url).searchParams.get("id");
   if (idText === null) {
-    const l = await laufenderAuftrag(Number(session.user.id));
+    const bereich = new URL(req.url).searchParams.get("bereich") === "bild" ? "bild" : "seite";
+    const l = await laufenderAuftrag(Number(session.user.id), bereich);
     return Response.json({ laeuft: l ? { id: l.id, art: l.art, page_id: l.page_id } : null }, { headers: { "Cache-Control": "no-store" } });
   }
   const id = Number(idText);

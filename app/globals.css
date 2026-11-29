@@ -673,3 +673,19 @@ td .lauf{margin-bottom:.3rem}
 .dash-tip{display:flex;flex-wrap:wrap;align-items:center;gap:1rem;padding:1.1rem 1.35rem;margin:0 0 2rem;border-radius:var(--r-lg);background:#E6ECF2;border:1px solid #C9D5E1;color:var(--navy)}
 .dash-tip p{margin:0;flex:1 1 400px;font-size:.92rem}
 @media (max-width:640px){.dash-hero{padding:1.5rem 1.25rem}.dash-cta{font-size:1.15rem;width:100%;justify-content:center}}
+
+/* ===== Bilder im Hintergrund: Karten für laufende und fehlgeschlagene Bilder, Wahl beim Nachbessern, Fassungen ===== */
+.img-auftrag{flex:1;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);overflow:hidden}
+.img-auftrag.lauf{background:color-mix(in srgb,var(--line) 35%,var(--card))}
+.img-auftrag.fehler{background:color-mix(in srgb,var(--err) 6%,var(--card));border-color:color-mix(in srgb,var(--err) 30%,var(--card))}
+.img-platz{display:grid;place-items:center;aspect-ratio:16/9;background:var(--cream);color:var(--err);font-size:1.6rem;font-weight:700}
+.img-platz .lauf-kreis{width:28px;height:28px;border-width:3px}
+.img-auftrag .cap a{color:inherit}
+.img-auftrag .lacts{flex-wrap:wrap;justify-content:flex-start;margin-top:.3rem}
+.imgs .cap .lauf{margin-top:.2rem}
+.bnb-wahl{border:0;margin:.6rem 0 0;padding:0;display:flex;flex-direction:column;gap:.35rem}
+.bnb-wahl label{display:flex;gap:.5rem;align-items:flex-start;font-size:.9rem;font-weight:400;cursor:pointer}
+.bnb-wahl label input{width:auto;margin-top:.2rem;accent-color:var(--navy)}
+.bnb-wahl label.aus{color:var(--ink-soft);cursor:default}
+.bnb-wahl .small-note{margin:0}
+.nb-fassungen li .bf-thumb{flex:none;width:72px;height:48px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:var(--cream)}

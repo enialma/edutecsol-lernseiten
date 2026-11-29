@@ -90,7 +90,11 @@ export async function auftragEntfernenAction(fd: FormData) {
   await entferneAuftrag(Number(fd.get("auftrag")), userId, isAdmin);
   const page = Number(fd.get("id"));
   if (page) revalidatePath(`/app/seiten/${page}`);
+  const bild = Number(fd.get("bild"));
+  if (bild) revalidatePath(`/app/bilder/${bild}`);
   revalidatePath("/app/seiten");
+  revalidatePath("/app/bilder");
+  revalidatePath("/app");
 }
 
 export async function visibilityAction(fd: FormData) {

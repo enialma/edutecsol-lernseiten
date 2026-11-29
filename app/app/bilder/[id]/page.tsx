@@ -5,10 +5,16 @@ import { auth } from "@/auth";
 import { EINSATZ_LABELS, TASKS, encodeState, fixes, labelText, normalize, recipeLines, type Einsatz } from "@/lib/bildprompt";
 import { canRefineImages } from "@/lib/imagegen";
 import { isSwissOnly } from "@/lib/users";
-import { getImageMeta, imageFamily } from "@/lib/images";
+import { getImageMeta, imageFamily, listBildFassungen } from "@/lib/images";
+import { bildNachbessernStand, laufenderAuftrag } from "@/lib/auftraege";
+import { MAX_BILD_NACHBESSERUNGEN } from "@/lib/bild-lauf";
+import AuftragLauf from "../../AuftragLauf";
+import AuftragAbgleich from "../../AuftragAbgleich";
+import FassungenFenster from "../../seiten/[id]/FassungenFenster";
+import { auftragEntfernenAction } from "../../seiten/actions";
 import { imageQuotaFor } from "@/lib/quota";
 import AppShell from "../../../AppShell";
-import { copyImageAction, deleteImageAction, exampleImageAction, renameImageAction, shareImageAction, visibilityImageAction } from "../actions";
+import { bildFassungAction, copyImageAction, deleteImageAction, exampleImageAction, renameImageAction, shareImageAction, visibilityImageAction } from "../actions";
 import CopyText from "./CopyText";
 import EditForm from "./EditForm";
 
@@ -33,6 +39,39 @@ export default async function BildPage({ params }: { params: Promise<{ id: strin
   const recipe = recipeLines(state);
   const visibility = img.pool ? "all" : img.school && img.owner_institution ? "school" : "private";
   const task = TASKS[einsatz] ?? TASKS.beschreiben;
+  // Nachbessern im Hintergrund und Fassungen (gleicher Bildlink); Grenze nur für Fassungen, Admins ohne
+  const [nbStand, fassungen, meinLauf] = await Promise.all([
+    bildNachbessernStand(img.id, userId),
+    canEdit ? listBildFassungen(img.id) : Promise.resolve([]),
+    laufenderAuftrag(userId, "bild"),
+  ]);
+  const rest = canEdit && !isAdmin ? Math.max(0, MAX_BILD_NACHBESSERUNGEN - fassungen.filter((f) => f.instruction).length) : null;
+  const v = img.fassung_id ?? 0;
+  const fassungenKnopf = fassungen.length > 0 ? (
+    <FassungenFenster anzahl={fassungen.length} hinweis="«Ansehen» öffnet die Fassung in einem neuen Tab, «Verwenden» macht sie wieder zum aktuellen Bild; der Bildlink zeigt dann diese.">
+      <ol aria-labelledby="nb-dialog-h">
+        {fassungen.map((f) => (
+          <li key={f.id} className={f.aktiv ? "aktiv" : undefined}>
+            <img className="bf-thumb" src={`/app/bilder/${img.id}/jpg?fassung=${f.id}`} alt="" loading="lazy" />
+            <div className="nb-text">
+              <small>{f.created_at}{f.aktiv && <span className="tag frei">aktiv</span>}</small>
+              <span>{f.instruction ? `«${f.instruction.length > 140 ? f.instruction.slice(0, 140) + " …" : f.instruction}»` : "Bild vor dem ersten Nachbessern"}</span>
+            </div>
+            <div className="nb-acts-row">
+              <a className="btn small ghost" href={`/app/bilder/${img.id}/jpg?fassung=${f.id}`} target="_blank" rel="noopener">Ansehen</a>
+              {!f.aktiv && !nbStand.laeuft && (
+                <form action={bildFassungAction}>
+                  <input type="hidden" name="id" value={img.id} />
+                  <input type="hidden" name="fassung" value={f.id} />
+                  <button className="btn small ghost">Verwenden</button>
+                </form>
+              )}
+            </div>
+          </li>
+        ))}
+      </ol>
+    </FassungenFenster>
+  ) : null;
 
   const h = await headers();
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
@@ -55,6 +94,7 @@ export default async function BildPage({ params }: { params: Promise<{ id: strin
 
   return (
     <AppShell active="bilder">
+      <AuftragAbgleich bekannt={meinLauf?.id ?? null} bereich="bild" />
       <nav className="crumb" aria-label="Brotkrumen"><Link href={back[0]}>{back[1]}</Link> <span aria-hidden="true">/</span> {img.title}</nav>
       <header className="page-head">
         <div>
@@ -76,7 +116,7 @@ export default async function BildPage({ params }: { params: Promise<{ id: strin
       <div className="detail">
         <div className="detail-main">
           <section className="box" aria-label="Bild">
-            <img className="hero-img" src={`/app/bilder/${img.id}/jpg`} alt={img.title} />
+            <img className="hero-img" src={`/app/bilder/${img.id}/jpg?v=${v}`} alt={img.title} />
             {family.length > 1 && (
               <div className="variants">
                 <p className="mini-label">Varianten</p>
@@ -84,7 +124,7 @@ export default async function BildPage({ params }: { params: Promise<{ id: strin
                   {family.map((f, i) => (
                     <li key={f.id}>
                       <Link href={`/app/bilder/${f.id}`} title={f.instruction ?? "Ausgangsbild"} className={f.id === img.id ? "on" : undefined} aria-current={f.id === img.id ? "page" : undefined}>
-                        <img src={`/app/bilder/${f.id}/jpg`} alt="" />
+                        <img src={`/app/bilder/${f.id}/jpg?v=${f.fassung_id ?? 0}`} alt="" />
                         <span>{i === 0 ? "Ausgangsbild" : `Schritt ${i}`}</span>
                       </Link>
                     </li>
@@ -100,10 +140,49 @@ export default async function BildPage({ params }: { params: Promise<{ id: strin
           </div>
 
           {canEdit && (
-            <section className="box pad block bbox" aria-labelledby="h-nb">
+          <section className="box pad block bbox" aria-labelledby="h-nb">
+            <div className="between">
               <h2 id="h-nb">Nachbessern, eine Sache nach der anderen</h2>
-              <EditForm imageId={img.id} suggestions={fixes(state)} canEdit={canRefineImages(swissOnly)} swissOnly={swissOnly} exhausted={exhausted} />
-            </section>
+              {rest !== null && <span className="small-note">noch {rest} von {MAX_BILD_NACHBESSERUNGEN} als Fassung</span>}
+            </div>
+            {nbStand.laeuft ? (
+              <>
+                <div className="nb-lauf">
+                  <AuftragLauf id={nbStand.laeuft.id} text="Wird nachgebessert …" fortschritt={0} sekunden={nbStand.laeuft.sekunden} art="bild_nachbessern" />
+                  {nbStand.laeuft.auftrag && <p className="nb-lauf-auftrag">«{nbStand.laeuft.auftrag}»</p>}
+                  <p className="small-note">Du kannst die Seite verlassen oder dich abmelden, das Nachbessern läuft weiter. Die Seite aktualisiert sich, sobald es fertig ist.</p>
+                </div>
+                {fassungenKnopf && <div className="nb-knoepfe">{fassungenKnopf}</div>}
+              </>
+            ) : (
+              <>
+                {nbStand.fehler && (
+                  <div className="msg err nb-meldung" role="alert">
+                    <span><b>Nachbessern fehlgeschlagen.</b> {nbStand.fehler.fehler} Das Bild ist unverändert.</span>
+                    <form action={auftragEntfernenAction}>
+                      <input type="hidden" name="auftrag" value={nbStand.fehler.id} />
+                      <input type="hidden" name="bild" value={img.id} />
+                      <button className="btn small ghost">Schliessen</button>
+                    </form>
+                  </div>
+                )}
+                {nbStand.fertig && (
+                  <div className="msg ok nb-meldung" role="status">
+                    <span><b>Nachgebessert:</b> {nbStand.fertig.notiz}</span>
+                    {nbStand.fertig.ergebnis_id && nbStand.fertig.ergebnis_id !== img.id && <Link className="btn small" href={`/app/bilder/${nbStand.fertig.ergebnis_id}`}>Neues Bild öffnen</Link>}
+                    <form action={auftragEntfernenAction}>
+                      <input type="hidden" name="auftrag" value={nbStand.fertig.id} />
+                      <input type="hidden" name="bild" value={img.id} />
+                      <button className="btn small ghost">Schliessen</button>
+                    </form>
+                  </div>
+                )}
+                {/* Nach einem Fehler steht der Auftrag zum Anpassen und erneut Senden bereit */}
+                <EditForm key={nbStand.fehler?.id ?? "neu"} imageId={img.id} suggestions={fixes(state)} canEdit={canRefineImages(swissOnly)} swissOnly={swissOnly} exhausted={exhausted}
+                  darfFassung={canEdit} rest={rest} vorgabe={nbStand.fehler?.auftrag ?? ""} extra={fassungenKnopf} />
+              </>
+            )}
+          </section>
           )}
 
           <details className="box fold">

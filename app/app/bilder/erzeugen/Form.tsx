@@ -5,7 +5,12 @@ import {
   AUSSCHLUESSE, BASE, EINSATZ_LABELS, FORMATE, PERSPEKTIVEN, STILE, TASKS, buildPrompt, decodeState, presetState,
   type BildState, type Einsatz,
 } from "@/lib/bildprompt";
+import AuftragLauf from "../../AuftragLauf";
 
+/** Laufender Bild-Auftrag, letzte Bild-Erzeugung (Ergebnis) und Vorlage aus einem fehlgeschlagenen Versuch (?von=<id>). */
+type Lauf = { id: number; titel: string; fortschritt: number; sekunden: number };
+type Letzte = { id: number; status: string; titel: string; fehler: string | null; ergebnis_id: number | null };
+type Vorlage = { id: number; state: BildState; quality: "medium" | "high"; provider: string; fehler: string | null };
 type ProviderOpt = { id: string; label: string; model: string };
 type Preset = { id: string; label: string };
 type Quota = { used: number; limit: number | null };
@@ -29,14 +34,26 @@ function Field({ k, label, hint, rows, ph, s, set, busy }: FieldProps) {
   );
 }
 
-export default function Form({ providers, presets, quota, initial }: { providers: ProviderOpt[]; presets: Preset[]; quota: Quota; initial: string | null }) {
+/**
+ * Das Bild entsteht im Hintergrund: Nach dem Klick bleibt man hier und sieht den Stand; ist es fertig, geht es zur Bildseite.
+ * Bei Fehler oder Abbruch bleiben alle Angaben stehen. vorlage: Angaben eines fehlgeschlagenen Versuchs (nur beim ersten Anzeigen).
+ */
+export default function Form({ providers, presets, quota, initial, laeuft, letzte, vorlage }: {
+  providers: ProviderOpt[]; presets: Preset[]; quota: Quota; initial: string | null; laeuft: Lauf | null; letzte: Letzte | null; vorlage: Vorlage | null;
+}) {
   const router = useRouter();
-  const [s, setS] = useState<BildState>(() => (initial && decodeState(initial)) || presetState("backstube"));
-  const [provider, setProvider] = useState(providers[0].id);
-  const [quality, setQuality] = useState<"medium" | "high">("medium");
+  const [s, setS] = useState<BildState>(() => vorlage?.state ?? ((initial && decodeState(initial)) || presetState("backstube")));
+  const [provider, setProvider] = useState(vorlage && providers.some((p) => p.id === vorlage.provider) ? vorlage.provider : providers[0].id);
+  const [quality, setQuality] = useState<"medium" | "high">(vorlage?.quality ?? "medium");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [preset, setPreset] = useState<string | null>(initial ? null : "backstube");
+  const [preset, setPreset] = useState<string | null>(initial || vorlage ? null : "backstube");
+  // Fehlgeschlagener Versuch, aus dem diese Angaben stammen (wird beim nächsten Erzeugen ersetzt)
+  const [vonId, setVonId] = useState<number | null>(vorlage?.id ?? null);
+  // Hier gestarteter Auftrag; beobachtet = dessen Ergebnis wird angezeigt; beendet = schon fertig gemeldete
+  const [start, setStart] = useState<{ id: number; titel: string } | null>(null);
+  const [beobachtet, setBeobachtet] = useState<number | null>(laeuft?.id ?? null);
+  const [beendet, setBeendet] = useState<number[]>([]);
   const set = <K extends keyof BildState>(k: K, v: BildState[K]) => { setPreset(null); setS((p) => ({ ...p, [k]: v })); };
   const toggleX = (x: string) => set("x", s.x.includes(x) ? s.x.filter((v) => v !== x) : [...s.x, x]);
 
@@ -48,18 +65,32 @@ export default function Form({ providers, presets, quota, initial }: { providers
 
   const prompt = useMemo(() => buildPrompt(s), [s]);
   const exhausted = quota.limit !== null && quota.used >= quota.limit;
+  const aktiv: Lauf | null = start && !beendet.includes(start.id) ? { ...start, fortschritt: 0, sekunden: 0 } : laeuft && !beendet.includes(laeuft.id) ? laeuft : null;
+  const ergebnis = !aktiv && letzte && letzte.id === beobachtet && letzte.status !== "laeuft" ? letzte : null;
+  useEffect(() => {
+    // Fehlgeschlagen oder abgebrochen: beim nächsten Erzeugen diesen Versuch ersetzen
+    if (ergebnis?.status === "fehler" || ergebnis?.status === "abgebrochen") setVonId(ergebnis.id);
+    // Fertig: direkt zur neuen Bildseite, wie früher
+    if (ergebnis?.status === "fertig" && ergebnis.ergebnis_id) router.push(`/app/bilder/${ergebnis.ergebnis_id}`);
+  }, [ergebnis?.id, ergebnis?.status, ergebnis?.ergebnis_id, router]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
     setBusy(true);
     try {
-      const res = await fetch("/api/bilder", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state: s, provider, quality }) });
+      // Der Server startet den Auftrag im Hintergrund; man bleibt hier und sieht unten den Stand
+      const res = await fetch("/api/bilder", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ state: s, provider, quality, von: vonId }) });
       if (!res.ok) throw new Error(await res.text());
-      const { id } = await res.json();
-      router.push(`/app/bilder/${id}`);
+      const data = (await res.json()) as { auftrag: number; titel: string };
+      setStart({ id: data.auftrag, titel: data.titel });
+      setBeobachtet(data.auftrag);
+      setVonId(null);
+      if (vorlage) window.history.replaceState(null, "", "/app/bilder/erzeugen");
+      router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : String(err));
+    } finally {
       setBusy(false);
     }
   }
@@ -67,6 +98,11 @@ export default function Form({ providers, presets, quota, initial }: { providers
 
   return (
     <form onSubmit={submit} className="bform">
+      {!aktiv && !ergebnis && vorlage && vonId === vorlage.id && (
+        <div className="msg err" role="status">
+          {vorlage.fehler === "Abgebrochen." ? <b>Dieser Versuch wurde abgebrochen.</b> : <><b>Dieser Versuch ist fehlgeschlagen.</b> {vorlage.fehler}</>} Alle Angaben sind übernommen: Ändere bei Bedarf etwas und erzeuge nochmals.
+        </div>
+      )}
       <fieldset className="fs">
         <legend>Schnellstart</legend>
         <p className="fs-lead">Ein Beispiel-Rezept übernehmen und anpassen.</p>
@@ -168,14 +204,23 @@ export default function Form({ providers, presets, quota, initial }: { providers
         )}
         {quota.limit !== null && (
           <p className={`bsum-note${exhausted ? " strong" : ""}`}>
-            Diesen Monat {quota.used} von {quota.limit} Bildern erzeugt (Nachbessern zählt mit).
+            Diesen Monat {quota.used} von {quota.limit} Bildern erzeugt (jede Nachbesserung zählt 1 Bild).
             {exhausted ? " Das Kontingent ist aufgebraucht und wird am Monatsersten zurückgesetzt." : ""}
           </p>
         )}
         <div className="form-acts">
-          <button className="btn terra cta" disabled={busy || exhausted}>{busy ? "Bild wird erzeugt …" : "Bild erzeugen"}</button>
-          {busy && <span className="bsum-note">Bitte Fenster offen lassen. Dauer 20 bis 90 Sekunden.</span>}
+          <button className="btn terra cta" disabled={busy || exhausted || !!aktiv}>{busy ? "Wird gestartet …" : "Bild erzeugen"}</button>
+          {!aktiv && <span className="bsum-note">Dauer 20 bis 90 Sekunden. Das Bild entsteht im Hintergrund weiter, auch wenn du die Seite verlässt.</span>}
         </div>
+        {aktiv && (
+          <div className="erz-lauf">
+            <AuftragLauf key={aktiv.id} id={aktiv.id} text={`«${aktiv.titel}» wird erzeugt …`} fortschritt={aktiv.fortschritt} sekunden={aktiv.sekunden} art="bild"
+              onEnde={() => setBeendet((b) => [...b, aktiv.id])} />
+            <p className="small-note">Du kannst hier bleiben, die Seite verlassen oder dich abmelden. Ist das Bild fertig, öffnet sich hier die Bildseite; sonst findest du es unter <a href="/app/bilder">Bilder</a>.</p>
+          </div>
+        )}
+        {ergebnis?.status === "abgebrochen" && <div className="msg err" role="status"><b>Bild abgebrochen.</b> Deine Angaben sind noch da.</div>}
+        {ergebnis?.status === "fehler" && <div className="msg err" role="alert"><b>Bild fehlgeschlagen.</b> {ergebnis.fehler} Deine Angaben sind noch da: Ändere bei Bedarf etwas und erzeuge nochmals.</div>}
         {error && <div className="msg err">{error}</div>}
       </section>
     </form>

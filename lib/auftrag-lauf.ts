@@ -29,16 +29,16 @@ function fortschrittZaehler(auftragId: number) {
 }
 
 /** Vom Benutzer abgebrochen (Knopf «Abbrechen»): nichts speichern, keine Fehlermeldung eintragen. */
-class Abgebrochen extends Error {}
+export class Abgebrochen extends Error {}
 
 /**
  * Steuerung eines Laufs: Abbruch kurz vor dem Ende der Funktionslaufzeit (klare Meldung im Auftrag) und
  * Abbruch durch den Benutzer, den der Lauf alle 2.5 Sekunden in der Datenbank nachschaut.
  */
-function steuerung(auftragId: number, start: number) {
+export function steuerung(auftragId: number, start: number, budgetMs = LAUF_BUDGET_MS) {
   const budget = new AbortController();
   const benutzer = new AbortController();
-  const timer = setTimeout(() => budget.abort(), Math.max(5_000, LAUF_BUDGET_MS - (Date.now() - start)));
+  const timer = setTimeout(() => budget.abort(), Math.max(5_000, budgetMs - (Date.now() - start)));
   const waechter = setInterval(() => {
     laeuftNoch(auftragId).then((ja) => { if (!ja) benutzer.abort(); }).catch(() => {});
   }, 2500);

@@ -32,6 +32,8 @@ export type ImageMeta = {
   school: boolean;
   beispiel: boolean;
   copied_from: number | null;
+  /** Aktive Fassung (Nachbessern); null, solange das Bild nie als Fassung nachgebessert wurde */
+  fassung_id: number | null;
   created_at: string;
   owner_email: string;
   owner_name: string | null;
@@ -40,7 +42,7 @@ export type ImageMeta = {
 export type ImageFull = ImageMeta & { data_b64: string };
 
 const META = `b.id, b.user_id, b.title, b.einsatz, b.thema, b.params, b.prompt, b.instruction, b.parent_id, b.provider, b.model, b.size, b.quality,
-  b.input_tokens, b.output_tokens, b.duration_ms, b.mime, (length(b.data_b64) * 3 / 4) AS bytes, b.share_token, b.pool, b.school, b.beispiel, b.copied_from,
+  b.input_tokens, b.output_tokens, b.duration_ms, b.mime, (length(b.data_b64) * 3 / 4) AS bytes, b.share_token, b.pool, b.school, b.beispiel, b.copied_from, b.fassung_id,
   to_char(b.created_at, 'DD.MM.YYYY HH24:MI') AS created_at, u.email AS owner_email, u.name AS owner_name, i.name AS owner_institution`;
 const FROM = `FROM images b JOIN users u ON u.id = b.user_id LEFT JOIN institutions i ON i.id = u.institution_id`;
 // Für die eigene Schule freigegeben: Autorin und betrachtende Person gehören zur selben Institution ($n = userId)
@@ -161,4 +163,62 @@ export async function duplicateImage(id: number, userId: number, isAdmin: boolea
 export async function deleteImage(id: number, userId: number, isAdmin: boolean) {
   await q(`UPDATE images SET parent_id = NULL WHERE parent_id = $1`, [id]);
   await q(`DELETE FROM images b WHERE b.id = $1 AND (${canEdit(isAdmin)})`, [id, userId]);
+}
+
+// ---------- Nachbessern als Fassung: das Bild bleibt ein Eintrag, der Bildlink zeigt immer die aktive Fassung ----------
+
+export type BildFassung = { id: number; instruction: string; created_at: string; aktiv: boolean };
+
+/**
+ * Speichert eine nachgebesserte Fassung und macht sie aktiv. Beim ersten Mal wird zuerst das bisherige Bild als
+ * Ausgangsfassung (instruction '') abgelegt. limit: höchstens so viele Nachbesserungen (null = ohne Grenze, Admins).
+ */
+export async function saveBildFassung(v: {
+  id: number; instruction: string; mime: string; dataB64: string; size: string | null; provider: string; model: string | null;
+  quality: string | null; inputTokens: number; outputTokens: number; limit: number | null;
+}): Promise<boolean> {
+  const rows = await q(
+    `WITH alt AS (SELECT id, mime, data_b64, size, provider, model, quality, created_at FROM images WHERE id = $1
+                    AND ($11::int IS NULL OR (SELECT COUNT(*) FROM image_fassungen WHERE image_id = $1 AND instruction <> '') < $11) FOR UPDATE),
+     start AS (INSERT INTO image_fassungen (image_id, instruction, mime, data_b64, size, provider, model, quality, created_at)
+               SELECT id, '', mime, data_b64, size, provider, model, quality, created_at FROM alt
+               WHERE NOT EXISTS (SELECT 1 FROM image_fassungen WHERE image_id = $1)),
+     neu AS (INSERT INTO image_fassungen (image_id, instruction, mime, data_b64, size, provider, model, quality, input_tokens, output_tokens)
+             SELECT id, $2, $3, $4, $5, $6, $7, $8, $9, $10 FROM alt RETURNING id)
+     UPDATE images b SET mime = $3, data_b64 = $4, size = $5, provider = $6, model = $7, quality = $8, fassung_id = (SELECT id FROM neu)
+     FROM alt WHERE b.id = alt.id RETURNING b.id`,
+    [v.id, v.instruction, v.mime, v.dataB64, v.size, v.provider, v.model, v.quality, v.inputTokens, v.outputTokens, v.limit]
+  );
+  return rows.length > 0;
+}
+
+/** Bisherige Nachbesserungen als Fassung (ohne die Ausgangsfassung). */
+export async function anzahlBildNachbesserungen(imageId: number): Promise<number> {
+  const rows = await q(`SELECT COUNT(*)::int AS n FROM image_fassungen WHERE image_id = $1 AND instruction <> ''`, [imageId]);
+  return Number(rows[0]?.n ?? 0);
+}
+
+/** Alle Fassungen eines Bildes, neueste zuerst (ohne Bilddaten); leer, solange es nie als Fassung nachgebessert wurde. */
+export async function listBildFassungen(imageId: number): Promise<BildFassung[]> {
+  return (await q(
+    `SELECT f.id, f.instruction, to_char(f.created_at AT TIME ZONE 'Europe/Zurich', 'DD.MM.YYYY HH24:MI') AS created_at, (f.id = b.fassung_id) AS aktiv
+     FROM image_fassungen f JOIN images b ON b.id = f.image_id WHERE f.image_id = $1 ORDER BY f.created_at DESC, f.id DESC`,
+    [imageId]
+  )) as BildFassung[];
+}
+
+/** Bilddaten einer Fassung (Vorschau im Fenster «Fassungen»). */
+export async function getBildFassung(imageId: number, fassungId: number): Promise<{ mime: string; data_b64: string } | null> {
+  const rows = await q(`SELECT mime, data_b64 FROM image_fassungen WHERE id = $2 AND image_id = $1`, [imageId, fassungId]);
+  return (rows[0] as { mime: string; data_b64: string }) ?? null;
+}
+
+/** Eine ältere oder neuere Fassung wieder zur aktiven machen (nur Besitzerin oder Admin); nichts wird gelöscht. */
+export async function setBildFassung(id: number, userId: number, isAdmin: boolean, fassungId: number): Promise<boolean> {
+  const rows = await q(
+    `UPDATE images b SET mime = f.mime, data_b64 = f.data_b64, size = f.size, provider = f.provider, model = f.model, quality = f.quality, fassung_id = f.id
+     FROM image_fassungen f WHERE b.id = $1 AND f.id = $3 AND f.image_id = b.id AND (${canEdit(isAdmin)}) RETURNING b.id`,
+    [id, userId, fassungId]
+  );
+  return rows.length > 0;
 }

@@ -2,8 +2,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 
-/** «Erneut versuchen» für eine fehlgeschlagene Erzeugung: gleiche Angaben, gleiches Material (gespeichert im Auftrag). */
-export default function AuftragNochmals({ id }: { id: number }) {
+/** «Erneut versuchen» für eine fehlgeschlagene Erzeugung: gleiche Angaben, gleiches Material (gespeichert im Auftrag). bild: Bild-Erzeugung. */
+export default function AuftragNochmals({ id, bild = false }: { id: number; bild?: boolean }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [fehler, setFehler] = useState<string | null>(null);
@@ -14,7 +14,9 @@ export default function AuftragNochmals({ id }: { id: number }) {
     const fd = new FormData();
     fd.set("retry", String(id));
     try {
-      const res = await fetch("/api/erzeugen", { method: "POST", body: fd });
+      const res = bild
+        ? await fetch("/api/bilder", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ retry: id }) })
+        : await fetch("/api/erzeugen", { method: "POST", body: fd });
       if (!res.ok) throw new Error(await res.text());
       router.refresh();
     } catch (e) {

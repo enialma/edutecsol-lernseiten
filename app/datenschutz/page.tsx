@@ -4,7 +4,7 @@ import Footer from "../Footer";
 
 export const metadata = { title: "Datenschutz – Lernwege EDUTECSOL" };
 
-const STAND = "23. November 2026";
+const STAND = "29. November 2026";
 
 export default function DatenschutzPage() {
   return (
@@ -52,7 +52,12 @@ export default function DatenschutzPage() {
                 <td>Bis die Lehrperson sie löscht</td>
               </tr>
               <tr>
-                <td><b>Aufträge im Hintergrund</b><br /><span className="small-note">Beim Erzeugen: Einstellungen, ausgelesener Text des Materials, Name der Datei, KI-Anbieter, Stand und allfällige Fehlermeldung. Beim Nachbessern: Text des Auftrags und Stand</span></td>
+                <td><b>Erzeugte Bilder</b><br /><span className="small-note">Bilddatei samt früheren Fassungen (Nachbessern), Bilder-Rezept, Prompt, Änderungsaufträge, verwendeter Bilddienst, Tokenzahl, Dauer</span></td>
+                <td>Bilder der Lehrperson, Bildlink, Einbinden in Lernseiten, Kostenkontrolle</td>
+                <td>Bis die Lehrperson das Bild löscht</td>
+              </tr>
+              <tr>
+                <td><b>Aufträge im Hintergrund</b><br /><span className="small-note">Beim Erzeugen: Einstellungen, ausgelesener Text des Materials, Name der Datei, KI-Anbieter, Stand und allfällige Fehlermeldung. Beim Nachbessern: Text des Auftrags und Stand. Bei Bildern: das Bilder-Rezept bzw. der Änderungsauftrag</span></td>
                 <td>Erzeugen und Nachbessern laufen weiter, wenn das Fenster geschlossen wird; «Erneut versuchen» nach einem Fehler</td>
                 <td>Materialtext bis die Seite fertig ist; fehlgeschlagene Aufträge höchstens 7 Tage, beendete 1 Tag</td>
               </tr>

@@ -2,7 +2,8 @@
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { auth } from "@/auth";
-import { deleteImage, duplicateImage, renameImage, setImageExample, setImageShare, setImageVisibility } from "@/lib/images";
+import { deleteImage, duplicateImage, renameImage, setBildFassung, setImageExample, setImageShare, setImageVisibility } from "@/lib/images";
+import { bildNachbessernLaeuft } from "@/lib/auftraege";
 
 async function who() {
   const s = await auth();
@@ -14,6 +15,16 @@ export async function deleteImageAction(fd: FormData) {
   const { userId, isAdmin } = await who();
   await deleteImage(Number(fd.get("id")), userId, isAdmin);
   redirect("/app/bilder");
+}
+
+/** Eine ältere oder neuere Fassung des Bildes wieder verwenden; der Bildlink zeigt dann diese. Gesperrt, solange nachgebessert wird. */
+export async function bildFassungAction(fd: FormData) {
+  const { userId, isAdmin } = await who();
+  const id = Number(fd.get("id"));
+  if (await bildNachbessernLaeuft(id)) return;
+  await setBildFassung(id, userId, isAdmin, Number(fd.get("fassung")));
+  revalidatePath(`/app/bilder/${id}`);
+  revalidatePath("/app/bilder");
 }
 
 export async function shareImageAction(fd: FormData) {

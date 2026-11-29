@@ -11,7 +11,7 @@ import { abbruchKosten, kontZahl } from "@/lib/kontingent";
  * onEnde: wird aufgerufen, bevor neu geladen wird (z. B. damit das Formular den Auftrag nicht mehr als laufend führt).
  */
 export default function AuftragLauf({ id, text, fortschritt, sekunden, art, onEnde }: {
-  id: number; text: string; fortschritt: number; sekunden: number; art?: "erzeugen" | "nachbessern"; onEnde?: () => void;
+  id: number; text: string; fortschritt: number; sekunden: number; art?: "erzeugen" | "nachbessern" | "bild" | "bild_nachbessern"; onEnde?: () => void;
 }) {
   const router = useRouter();
   const [zeichen, setZeichen] = useState(fortschritt);
@@ -62,7 +62,11 @@ export default function AuftragLauf({ id, text, fortschritt, sekunden, art, onEn
     const kosten = art === "erzeugen" ? abbruchKosten(Math.round((Date.now() - start) / 1000)) : 0;
     const frage = art === "erzeugen"
       ? `Erzeugung abbrechen? Es entsteht keine Seite. ${kosten > 0 ? `Nach dieser Laufzeit zählt der Abbruch ${kontZahl(kosten)} im Kontingent.` : "Unter 2 Minuten zählt der Abbruch nicht zum Kontingent (ab 2 Minuten 0.5, über 3 Minuten 1)."}`
-      : "Nachbessern abbrechen? Die Seite bleibt unverändert, im Kontingent zählt es nicht.";
+      : art === "bild"
+        ? "Bild abbrechen? Es entsteht kein Bild, im Kontingent zählt es nicht."
+        : art === "bild_nachbessern"
+          ? "Nachbessern abbrechen? Das Bild bleibt unverändert, im Kontingent zählt es nicht."
+          : "Nachbessern abbrechen? Die Seite bleibt unverändert, im Kontingent zählt es nicht.";
     if (!window.confirm(frage)) return;
     setBricht(true);
     try {

@@ -11,7 +11,7 @@ import { PROVIDER_LABELS, providersFor, type Provider } from "@/lib/ai";
 import { imageQuotaFor, quotaFor } from "@/lib/quota";
 import { kontZahl } from "@/lib/kontingent";
 import AppShell from "../AppShell";
-import { laufenderAuftrag, nachbesserungenZu, offeneErzeugungen } from "@/lib/auftraege";
+import { laufenderAuftrag, nachbesserungenZu, offeneBilder, offeneErzeugungen } from "@/lib/auftraege";
 import AuftragLauf from "./AuftragLauf";
 import AuftragAbgleich from "./AuftragAbgleich";
 import CopyButton from "./seiten/[id]/CopyButton";
@@ -49,7 +49,10 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   const zuletzt = pages.slice(0, 4);
   const ausSchule = schulSeiten.filter((p) => p.user_id !== userId).slice(0, 3);
   // Aufträge im Hintergrund: laufende oder fehlgeschlagene Erzeugungen zuerst, Nachbessern bei der jeweiligen Seite
-  const [offene, nb, meinLauf] = await Promise.all([offeneErzeugungen(userId), nachbesserungenZu(zuletzt.map((p) => p.id), userId), laufenderAuftrag(userId)]);
+  const [offene, nb, meinLauf, bilderOffen, bildLauf] = await Promise.all([
+    offeneErzeugungen(userId), nachbesserungenZu(zuletzt.map((p) => p.id), userId), laufenderAuftrag(userId),
+    offeneBilder(userId), laufenderAuftrag(userId, "bild"),
+  ]);
   const neu = pages.length === 0 && offene.length === 0;
 
   const h = await headers();
@@ -86,6 +89,7 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   return (
     <AppShell active="start">
       <AuftragAbgleich bekannt={meinLauf?.id ?? null} />
+      <AuftragAbgleich bekannt={bildLauf?.id ?? null} bereich="bild" />
 
       <header className="dash-hero">
         <div className="dash-hero-text">
@@ -284,6 +288,10 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
 
               <section className="dash-box wz" aria-labelledby="h-wz">
                 <h2 id="h-wz">Bilder und Werkzeuge</h2>
+                {/* Bilder im Hintergrund: laufend mit Ladekreis, fehlgeschlagen mit Link zum Formular (alle Angaben übernommen) */}
+                {bilderOffen.map((a) => a.status === "laeuft"
+                  ? <p key={a.id} className="box-text"><AuftragLauf id={a.id} text={`Bild «${a.titel}» entsteht …`} fortschritt={0} sekunden={a.sekunden} art="bild" /></p>
+                  : <p key={a.id} className="box-text"><Link className="lauf-fehler" href={`/app/bilder/erzeugen?von=${a.id}`}>Bild «{a.titel}» fehlgeschlagen, Angaben anpassen und nochmals erzeugen</Link></p>)}
                 <ul className="klist links">
                   <li><Link href="/app/bilder/erzeugen">Bild erzeugen</Link></li>
                   <li><Link href="/app/bilder">Meine Bilder</Link></li>

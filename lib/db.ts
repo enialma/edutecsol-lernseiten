@@ -215,9 +215,33 @@ export function ready(): Promise<void> {
         gestartet     TIMESTAMPTZ NOT NULL DEFAULT NOW(),
         beendet       TIMESTAMPTZ
       )`);
-      // Pro Person höchstens ein laufender Auftrag (Erzeugen oder Nachbessern)
-      await sql.query(`CREATE UNIQUE INDEX IF NOT EXISTS auftraege_ein_lauf ON auftraege (user_id) WHERE status = 'laeuft'`);
+      // Pro Person höchstens ein laufender Auftrag je Bereich (Index weiter unten, nach der Spalte bereich)
       await sql.query(`CREATE INDEX IF NOT EXISTS auftraege_page ON auftraege (page_id) WHERE page_id IS NOT NULL`);
+      // Bilder im Hintergrund (art 'bild' / 'bild_nachbessern'): eigener Bereich, damit je eine Seite und ein Bild
+      // gleichzeitig laufen können; image_id = Ausgangsbild beim Nachbessern, ergebnis_id = entstandenes Bild
+      await sql.query(`ALTER TABLE auftraege ADD COLUMN IF NOT EXISTS bereich TEXT NOT NULL DEFAULT 'seite'`);
+      await sql.query(`ALTER TABLE auftraege ADD COLUMN IF NOT EXISTS image_id INTEGER REFERENCES images(id) ON DELETE CASCADE`);
+      await sql.query(`ALTER TABLE auftraege ADD COLUMN IF NOT EXISTS ergebnis_id INTEGER`);
+      await sql.query(`DROP INDEX IF EXISTS auftraege_ein_lauf`); // alter Index ohne Bereich
+      await sql.query(`CREATE UNIQUE INDEX IF NOT EXISTS auftraege_ein_lauf_bereich ON auftraege (user_id, bereich) WHERE status = 'laeuft'`);
+      // Bilder nachbessern: alle Fassungen eines Bildes (auch die vor dem ersten Nachbessern, instruction = '');
+      // images.data_b64 ist immer die aktive Fassung (images.fassung_id), damit der Bildlink gleich bleibt
+      await sql.query(`CREATE TABLE IF NOT EXISTS image_fassungen (
+        id            SERIAL PRIMARY KEY,
+        image_id      INTEGER NOT NULL REFERENCES images(id) ON DELETE CASCADE,
+        instruction   TEXT NOT NULL,
+        mime          TEXT NOT NULL,
+        data_b64      TEXT NOT NULL,
+        size          TEXT,
+        provider      TEXT NOT NULL,
+        model         TEXT,
+        quality       TEXT,
+        input_tokens  INTEGER NOT NULL DEFAULT 0,
+        output_tokens INTEGER NOT NULL DEFAULT 0,
+        created_at    TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      )`);
+      await sql.query(`CREATE INDEX IF NOT EXISTS image_fassungen_image ON image_fassungen (image_id, created_at DESC)`);
+      await sql.query(`ALTER TABLE images ADD COLUMN IF NOT EXISTS fassung_id INTEGER`);
     })().catch((e) => {
       readyPromise = null;
       throw e;
