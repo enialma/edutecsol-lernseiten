@@ -46,7 +46,7 @@ export default async function ZugangPage({ searchParams }: { searchParams: Promi
           <p className="kicker">Geschützter Bereich</p>
           <h1>Zugang für Lehrpersonen</h1>
           <p className="lead">
-            Lernseiten direkt mit KI erzeugen, sammeln, mit Lernenden und Kolleginnen teilen, als Word-Arbeitsblatt oder
+            Lernseiten direkt mit KI erzeugen, sammeln, mit Lernenden und Kolleginnen teilen, als PDF drucken oder
             für Moodle exportieren. Kostet so viel wie ein Kaffee im Monat.
           </p>
 
@@ -70,7 +70,7 @@ export default async function ZugangPage({ searchParams }: { searchParams: Promi
                 <li><b>Das Abo gilt für eine Lehrperson.</b> Lernende brauchen kein Konto und zahlen nichts, sie öffnen die Seiten über den Freigabelink oder den Klassenlink</li>
                 <li>Pro Monat {LIMITS.claude} Lernseiten mit Claude, {LIMITS.openai} mit ChatGPT und {LIMITS.infomaniak} mit Infomaniak (Schweiz)</li>
                 <li>Eigene Sammlung, Freigabelink mit QR-Code, gemeinsamer Pool</li>
-                <li>Word-Arbeitsblatt, SCORM-Paket und Moodle-Anbindung</li>
+                <li>PDF zum Drucken, SCORM-Paket und Moodle-Anbindung</li>
                 <li>Verlängert sich automatisch, jederzeit auf das Ende der Laufzeit kündbar</li>
                 <li><b>Zusatzoption Lerncoach{IS_GENERIC ? "" : ` «${COACH_NAME}»`}:</b> Lernende stellen auf deinen Lernseiten Fragen, der Coach antwortet mit Gegenfragen und gestufter Hilfe, ohne Lösungen zu verraten. Bis {COACH_LIMIT_MONTH} Nachrichten pro Monat. Im Monatsabo {CHF("month_coach")}, im Jahresabo {CHF("year_coach")}.</li>
               </ul>

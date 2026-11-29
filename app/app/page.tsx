@@ -124,7 +124,7 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
             <div className="dash-step s2">
               <span className="dash-num" aria-hidden="true">2</span>
               <h2>Für die Klasse freigeben</h2>
-              <p>Ein Link oder QR-Code genügt. Lernende brauchen kein Konto. Als Arbeitsblatt geht es auch als Word oder PDF.</p>
+              <p>Ein Link oder QR-Code genügt. Lernende brauchen kein Konto. Zum Drucken gibt es jede Seite auch als PDF.</p>
             </div>
             <div className="dash-step s3">
               <span className="dash-num" aria-hidden="true">3</span>

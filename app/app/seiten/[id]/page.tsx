@@ -353,7 +353,6 @@ export default async function SeitePage({ params }: { params: Promise<{ id: stri
             <h2 id="h-ex">Einsetzen</h2>
             <div className="exps">
               {canEdit && <a className="exp" href="#moodle"><b>In Moodle legen</b><small>Kurs wählen</small></a>}
-              <a className="exp" href={`/app/seiten/${page.id}/docx`}><b>Word-Arbeitsblatt</b><small>zum Drucken und Anpassen</small></a>
               <a className="exp" href={`/app/seiten/${page.id}/scorm`}><b>SCORM-Paket</b><small>für Moodle und andere LMS</small></a>
               <a className="exp" href={`/app/seiten/${page.id}/html?download=1`} download={`${slug}.html`}><b>HTML-Datei</b><small>offline weitergeben</small></a>
             </div>
