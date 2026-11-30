@@ -1,0 +1,76 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 720" width="640" height="360">
+  
+  <rect x="0" y="0" width="1280" height="720" fill="#FFFFFF" />
+
+  
+  <defs>
+    <pattern id="grid" width="40" height="40" patternUnits="userSpaceOnUse">
+      <path d="M 40 0 L 0 0 0 40" fill="none" stroke="#E6E9EE" stroke-width="1" />
+    </pattern>
+  </defs>
+  <rect x="0" y="0" width="1280" height="720" fill="url(#grid)" />
+
+  
+  
+  
+  
+  <polygon points="500,210 500,450 260,450 260,210" fill="#B84816" fill-opacity="0.15" stroke="none" />
+  
+  
+  <polygon points="500,450 680,450 680,630 500,630" fill="#F1A51A" fill-opacity="0.2" stroke="none" />
+  
+  
+  <polygon points="500,210 680,450 920,270 740,30" fill="#1E3246" fill-opacity="0.1" stroke="none" />
+
+  
+  
+  <polyline points="500,210 500,450 680,450 500,210" fill="none" stroke="#B84816" stroke-width="3" stroke-linejoin="round" stroke-linecap="round" />
+  
+  
+  <polyline points="500,210 260,210 260,450 500,450" fill="none" stroke="#1E3246" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+  
+  
+  <polyline points="500,450 500,630 680,630 680,450" fill="none" stroke="#1E3246" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+  
+  
+  <polyline points="500,210 740,30 920,270 680,450" fill="none" stroke="#1E3246" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" />
+
+  
+  <polyline points="520,450 520,430 500,430" fill="none" stroke="#1E3246" stroke-width="2" stroke-linejoin="round" />
+
+  
+  <circle cx="500" cy="210" r="5" fill="#1E3246" />
+  <circle cx="680" cy="450" r="5" fill="#1E3246" />
+  <circle cx="500" cy="450" r="5" fill="#1E3246" />
+
+  
+  <style>
+    .var { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 32px; fill: #1E3246; }
+    .label { font-family: Georgia, 'Times New Roman', serif; font-style: normal; font-size: 24px; fill: #1E3246; }
+    .area { font-family: Georgia, 'Times New Roman', serif; font-style: italic; font-size: 28px; fill: #1E3246; opacity: 0.8; }
+  </style>
+
+  
+  <text x="480" y="200" class="label" text-anchor="end">A</text>
+  <text x="700" y="460" class="label" text-anchor="start">B</text>
+  <text x="520" y="440" class="label" text-anchor="start">C</text>
+
+  
+  
+  <text x="480" y="330" class="var" text-anchor="end">b</text>
+  
+  <text x="590" y="480" class="var" text-anchor="middle">a</text>
+  
+  <text x="600" y="320" class="var" text-anchor="start">c</text>
+
+  
+  
+  <text x="380" y="340" class="area" text-anchor="middle">b²</text>
+  
+  
+  <text x="590" y="550" class="area" text-anchor="middle">a²</text>
+  
+  
+  <text x="710" y="250" class="area" text-anchor="middle">c²</text>
+
+</svg>
