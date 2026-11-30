@@ -45,7 +45,7 @@ export const BILDARTEN: Record<BildArt, BildArtDef> = {
     zusatz: "Die Übertreibung richtet sich auf die Situation oder das Verhalten, nicht auf Aussehen, Herkunft, Geschlecht oder Alter. Keine realen Personen.",
   },
   mathe: {
-    label: "Mathematische Zeichnung", satz: "Schnell, im Plotter-Stil auf kariertem Hintergrund, aber gemalt statt berechnet: Masse und Zahlen können ungenau sein. Für genaue Zeichnungen die exakte Version wählen.",
+    label: "Mathematische Zeichnung", satz: "Schnell, aber gemalt statt berechnet: Zahlen können ungenau sein. Für genaue Zeichnungen die exakte Version.",
     stil: "Saubere mathematische Vektorzeichnung im Stil eines Plotters oder von GeoGebra auf kariertem Hintergrund: weisser Grund mit durchgehendem, gleichmässigem Karoraster, gleichmässig dünne dunkelblaue Linien, exakte geometrische Formen, flache Darstellung frontal von vorne",
     licht: "nur Dunkelblau, dazu wenige halbtransparente Flächenfarben in Orange und Gelb; keine Schatten, keine Verläufe", persp: "",
     x: ["keine Logos"],
@@ -53,7 +53,7 @@ export const BILDARTEN: Record<BildArt, BildArtDef> = {
     hinweis: "Hier malt ein Bildmodell ein Pixelbild: schnell, aber nicht berechnet und keine Vektorgrafik. Zahlen, Achsen und Graphen sind oft ungenau, prüfe sie vor dem Einsatz. Für genaue Zeichnungen wähle «Mathematische Zeichnung, exakt».",
   },
   mathe_svg: {
-    label: "Mathematische Zeichnung, exakt (Test)", satz: "Die Text-KI berechnet die Zeichnung als Vektorgrafik auf kariertem Hintergrund: genaue Formen, saubere Schrift.",
+    label: "Mathematische Zeichnung, exakt (Test)", satz: "Die Text-KI berechnet die Zeichnung als Vektorgrafik auf kariertem Hintergrund: genaue Formen, saubere Schrift, aber langsam.",
     stil: "Exakte mathematische Vektorgrafik (SVG)", licht: "", persp: "", x: [], zusatz: "", svg: true,
     hinweis: "Testbetrieb: Die Zeichnung berechnet die Text-KI von Infomaniak (Schweiz), nicht ein Bildmodell. Herunterladen kannst du sie als PDF. Formen und Zahlen sind berechnet, trotzdem kurz prüfen. Nachbessern geht bei diesen Zeichnungen noch nicht.",
   },
