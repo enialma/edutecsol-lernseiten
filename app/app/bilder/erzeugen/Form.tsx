@@ -117,8 +117,9 @@ export default function Form({ providers, presets, quota, initial, laeuft, letzt
         <div className="barten" role="radiogroup" aria-label="Bildart">
           {BILDART_IDS.map((id: BildArt) => (
             <button type="button" key={id} role="radio" aria-checked={s.art === id} className={`bart${s.art === id ? " on" : ""}`} onClick={() => setS((p) => mitArt(p, id))} disabled={busy || (nurSvg && !BILDARTEN[id].svg)}>
-              {/* Beispielbild aus public/img/bildarten/<id>.jpg; fehlt es, bleibt die Fläche einfach farbig */}
-              <span className="bart-bild" aria-hidden="true" style={{ backgroundImage: `url(/img/bildarten/${id}.jpg)` }} />
+              {/* Beispielbild aus public/img/bildarten/<id>.jpg (die exakte Zeichnung zeigt dasselbe wie «Mathematische Zeichnung»);
+                  fehlt es, bleibt die Fläche einfach farbig */}
+              <span className="bart-bild" aria-hidden="true" style={{ backgroundImage: `url(/img/bildarten/${id === "mathe_svg" ? "mathe" : id}.jpg)` }} />
               <b>{BILDARTEN[id].label}</b>
               <span>{BILDARTEN[id].satz}</span>
             </button>

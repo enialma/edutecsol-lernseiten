@@ -45,12 +45,12 @@ export const BILDARTEN: Record<BildArt, BildArtDef> = {
     zusatz: "Die Übertreibung richtet sich auf die Situation oder das Verhalten, nicht auf Aussehen, Herkunft, Geschlecht oder Alter. Keine realen Personen.",
   },
   mathe: {
-    label: "Mathematische Zeichnung", satz: "Sauber wie aus einem Plotter, auf kariertem Hintergrund: feine Linien, Achsen und Beschriftungen.",
+    label: "Mathematische Zeichnung", satz: "Schnell, im Plotter-Stil auf kariertem Hintergrund, aber gemalt statt berechnet: Masse und Zahlen können ungenau sein. Für genaue Zeichnungen die exakte Version wählen.",
     stil: "Saubere mathematische Vektorzeichnung im Stil eines Plotters oder von GeoGebra auf kariertem Hintergrund: weisser Grund mit durchgehendem, gleichmässigem Karoraster, gleichmässig dünne dunkelblaue Linien, exakte geometrische Formen, flache Darstellung frontal von vorne",
     licht: "nur Dunkelblau, dazu wenige halbtransparente Flächenfarben in Orange und Gelb; keine Schatten, keine Verläufe", persp: "",
     x: ["keine Logos"],
     zusatz: "Hintergrund: kariert wie Häuschenpapier, aber digital und sauber: feine hellgraue Rasterlinien bilden gleich grosse, exakt quadratische Kästchen über die ganze Bildfläche, von Rand zu Rand durchgehend, ohne Lücken, Unterbrechungen, Verzerrung oder Wölbung; alle Rasterlinien gerade, parallel und im gleichen Abstand. Achsen, Ecken und Strecken liegen genau auf den Rasterlinien bzw. Kreuzungspunkten. Wie ein Lehrbuch- oder Software-Diagramm, nicht gezeichnet oder handschriftlich: keine Tafel, keine Kreide, kein fotografiertes Papier, keine Hände, keine Stifte. Punkte als kleine gefüllte Kreise, Beschriftungen sparsam (Achsen, Punkte, Seiten, Winkel) in klarer Schrift, Variablen kursiv. Keine Dekoration.",
-    hinweis: "Bildmodelle zeichnen Zahlen, Achsen und Graphen oft ungenau. Prüfe Beschriftungen und Werte vor dem Einsatz; für exakte Graphen eignet sich eine Lernseite besser.",
+    hinweis: "Hier malt ein Bildmodell ein Pixelbild: schnell, aber nicht berechnet und keine Vektorgrafik. Zahlen, Achsen und Graphen sind oft ungenau, prüfe sie vor dem Einsatz. Für genaue Zeichnungen wähle «Mathematische Zeichnung, exakt».",
   },
   mathe_svg: {
     label: "Mathematische Zeichnung, exakt (Test)", satz: "Die Text-KI berechnet die Zeichnung als Vektorgrafik auf kariertem Hintergrund: genaue Formen, saubere Schrift.",
