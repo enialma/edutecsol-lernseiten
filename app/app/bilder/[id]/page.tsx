@@ -106,8 +106,9 @@ export default async function BildPage({ params }: { params: Promise<{ id: strin
           <p>{meta}</p>
         </div>
         <div className="head-acts">
-          <a className="btn" href={`/app/bilder/${img.id}/jpg?download=1`} download={`${slug}.${svg ? "svg" : img.mime === "image/png" ? "png" : "jpg"}`}>Bild herunterladen</a>
-          <a className="btn ghost" href={`/app/bilder/${img.id}/jpg`} target="_blank" rel="noopener">In neuem Tab öffnen</a>
+          {/* Exakte Zeichnungen als PDF (SVG können viele nicht öffnen); angezeigt wird weiter das SVG */}
+          <a className="btn" href={`/app/bilder/${img.id}/jpg?download=1`} download={`${slug}.${svg ? "pdf" : img.mime === "image/png" ? "png" : "jpg"}`}>{svg ? "Als PDF herunterladen" : "Bild herunterladen"}</a>
+          <a className="btn ghost" href={`/app/bilder/${img.id}/jpg${svg ? "?pdf=1" : ""}`} target="_blank" rel="noopener">{svg ? "PDF in neuem Tab öffnen" : "In neuem Tab öffnen"}</a>
           {!own && (
             <form action={copyImageAction}>
               <input type="hidden" name="id" value={img.id} />
@@ -183,7 +184,7 @@ export default async function BildPage({ params }: { params: Promise<{ id: strin
                 )}
                 {/* Nach einem Fehler steht der Auftrag zum Anpassen und erneut Senden bereit */}
                 <EditForm key={nbStand.fehler?.id ?? "neu"} imageId={img.id} suggestions={fixes(state)} canEdit={canRefineImages(swissOnly) && !svg} swissOnly={swissOnly} exhausted={exhausted}
-                  hinweis={svg ? "Exakte Zeichnungen (SVG, Test) lassen sich noch nicht nachbessern. Passe das Rezept an und erzeuge neu." : undefined}
+                  hinweis={svg ? "Exakte Zeichnungen (Test) lassen sich noch nicht nachbessern. Passe das Rezept an und erzeuge neu." : undefined}
                   darfFassung={canEdit} rest={rest} vorgabe={nbStand.fehler?.auftrag ?? ""} extra={fassungenKnopf} />
               </>
             )}

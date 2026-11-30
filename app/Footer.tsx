@@ -30,6 +30,7 @@ export default function Footer() {
             <Link href="/datenschutz">Datenschutz</Link>
             <Link href="/agb">AGB</Link>
             <Link href="/updates">Updates</Link>
+            <Link href="/lizenzen">Open-Source-Lizenzen</Link>
           </div>
         </div>
         <div className="bottom">

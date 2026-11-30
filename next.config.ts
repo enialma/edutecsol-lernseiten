@@ -1,6 +1,11 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
+  // PDF aus exakten Zeichnungen (lib/svg-pdf.ts): Bibliotheken nicht bündeln, Schriften aus assets/fonts mitliefern
+  serverExternalPackages: ["pdfkit", "svg-to-pdfkit"],
+  outputFileTracingIncludes: {
+    "/app/bilder/**": ["./assets/fonts/**"],
+  },
   async rewrites() {
     // Die bisherige statische Startseite bleibt unter / erreichbar.
     return [

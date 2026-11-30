@@ -186,7 +186,7 @@ export default function Form({ providers, presets, quota, initial, laeuft, letzt
 
       <section className="bsum" aria-labelledby="h-bp">
         <h2 id="h-bp">{svgArt ? "Auftrag an die Text-KI" : "Bildprompt"}</h2>
-        <p className="bsum-note">{svgArt ? "Die Text-KI von Infomaniak (Schweiz) zeichnet daraus eine exakte Vektorgrafik (SVG). Entsteht laufend aus deinen Angaben." : "Entsteht laufend aus deinen Angaben."}</p>
+        <p className="bsum-note">{svgArt ? "Die Text-KI von Infomaniak (Schweiz) zeichnet daraus eine exakte Vektorgrafik, herunterladbar als PDF. Entsteht laufend aus deinen Angaben." : "Entsteht laufend aus deinen Angaben."}</p>
         <pre className="prompt-box">{prompt}</pre>
         <p className="bsum-note">Arbeitsauftrag zu diesem Einsatz: «{TASKS[s.e]}»</p>
         {providers.length > 1 && !svgArt && (

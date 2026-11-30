@@ -55,7 +55,7 @@ export async function POST(req: Request) {
     if (!canRefineImages(swissOnly)) return new Response(swissOnly ? "Nachbessern läuft über OpenAI (USA) und ist an deiner Schule ausgeschaltet. Passe stattdessen das Rezept an und erzeuge neu." : "Nachbessern braucht OpenAI (OPENAI_API_KEY fehlt).", { status: 403 });
     const parent = await getImage(Number(body.parentId), userId, isAdmin);
     if (!parent) return new Response("Ausgangsbild nicht gefunden.", { status: 404 });
-    if (parent.mime === "image/svg+xml") return new Response("Exakte Zeichnungen (SVG) lassen sich noch nicht nachbessern. Passe das Rezept an und erzeuge neu.", { status: 400 });
+    if (parent.mime === "image/svg+xml") return new Response("Exakte Zeichnungen lassen sich noch nicht nachbessern. Passe das Rezept an und erzeuge neu.", { status: 400 });
     const instruction = String(body.instruction ?? "").trim().slice(0, 1000);
     if (!instruction) return new Response("Änderungsauftrag fehlt.", { status: 400 });
     // Fremde Bilder (Pool, Schule) nur als eigenes Bild; eine neue Fassung nur beim eigenen Bild (oder als Admin)

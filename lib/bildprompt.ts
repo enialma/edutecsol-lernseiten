@@ -55,7 +55,7 @@ export const BILDARTEN: Record<BildArt, BildArtDef> = {
   mathe_svg: {
     label: "Mathematische Zeichnung, exakt (Test)", satz: "Die Text-KI berechnet die Zeichnung als Vektorgrafik auf kariertem Hintergrund: genaue Formen, saubere Schrift.",
     stil: "Exakte mathematische Vektorgrafik (SVG)", licht: "", persp: "", x: [], zusatz: "", svg: true,
-    hinweis: "Testbetrieb: Die Zeichnung entsteht als SVG durch die Text-KI von Infomaniak (Schweiz), nicht durch ein Bildmodell. Formen und Zahlen sind berechnet, trotzdem kurz prüfen. Nachbessern geht bei diesen Zeichnungen noch nicht.",
+    hinweis: "Testbetrieb: Die Zeichnung berechnet die Text-KI von Infomaniak (Schweiz), nicht ein Bildmodell. Herunterladen kannst du sie als PDF. Formen und Zahlen sind berechnet, trotzdem kurz prüfen. Nachbessern geht bei diesen Zeichnungen noch nicht.",
   },
   technik: {
     label: "Technische Zeichnung", satz: "Schnitt oder Explosionsansicht, sachlich, wenige Farben. Für Aufbau und Funktion.",

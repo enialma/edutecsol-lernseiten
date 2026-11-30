@@ -105,6 +105,7 @@ export default async function AppShell({ active, children }: { active?: ShellKey
           <Link href="/datenschutz">Datenschutz</Link>
           <Link href="/agb">AGB</Link>
           <Link href="/updates">Updates</Link>
+          <Link href="/lizenzen">Lizenzen</Link>
         </div>
       </aside>
 
