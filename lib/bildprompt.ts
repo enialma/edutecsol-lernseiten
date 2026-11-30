@@ -45,15 +45,15 @@ export const BILDARTEN: Record<BildArt, BildArtDef> = {
     zusatz: "Die Übertreibung richtet sich auf die Situation oder das Verhalten, nicht auf Aussehen, Herkunft, Geschlecht oder Alter. Keine realen Personen.",
   },
   mathe: {
-    label: "Mathematische Zeichnung", satz: "Sauber wie aus einem Plotter: feine Linien, Raster, Achsen und Beschriftungen.",
-    stil: "Saubere mathematische Vektorzeichnung im Stil eines Plotters oder von GeoGebra: weisser Hintergrund, feines hellgraues Raster, gleichmässig dünne dunkelblaue Linien, exakte geometrische Formen, flache Darstellung frontal von vorne",
+    label: "Mathematische Zeichnung", satz: "Sauber wie aus einem Plotter, auf kariertem Hintergrund: feine Linien, Achsen und Beschriftungen.",
+    stil: "Saubere mathematische Vektorzeichnung im Stil eines Plotters oder von GeoGebra auf kariertem Hintergrund: weisser Grund mit durchgehendem, gleichmässigem Karoraster, gleichmässig dünne dunkelblaue Linien, exakte geometrische Formen, flache Darstellung frontal von vorne",
     licht: "nur Dunkelblau, dazu wenige halbtransparente Flächenfarben in Orange und Gelb; keine Schatten, keine Verläufe", persp: "",
     x: ["keine Logos"],
-    zusatz: "Wie ein Lehrbuch- oder Software-Diagramm, nicht gezeichnet oder handschriftlich: keine Tafel, keine Kreide, kein Papier, keine Hände, keine Stifte. Punkte als kleine gefüllte Kreise, Beschriftungen sparsam (Achsen, Punkte, Seiten, Winkel) in klarer Schrift, Variablen kursiv. Keine Dekoration.",
+    zusatz: "Hintergrund: kariert wie Häuschenpapier, aber digital und sauber: feine hellgraue Rasterlinien bilden gleich grosse, exakt quadratische Kästchen über die ganze Bildfläche, von Rand zu Rand durchgehend, ohne Lücken, Unterbrechungen, Verzerrung oder Wölbung; alle Rasterlinien gerade, parallel und im gleichen Abstand. Achsen, Ecken und Strecken liegen genau auf den Rasterlinien bzw. Kreuzungspunkten. Wie ein Lehrbuch- oder Software-Diagramm, nicht gezeichnet oder handschriftlich: keine Tafel, keine Kreide, kein fotografiertes Papier, keine Hände, keine Stifte. Punkte als kleine gefüllte Kreise, Beschriftungen sparsam (Achsen, Punkte, Seiten, Winkel) in klarer Schrift, Variablen kursiv. Keine Dekoration.",
     hinweis: "Bildmodelle zeichnen Zahlen, Achsen und Graphen oft ungenau. Prüfe Beschriftungen und Werte vor dem Einsatz; für exakte Graphen eignet sich eine Lernseite besser.",
   },
   mathe_svg: {
-    label: "Mathematische Zeichnung, exakt (Test)", satz: "Die Text-KI berechnet die Zeichnung als Vektorgrafik: genaue Formen, saubere Schrift.",
+    label: "Mathematische Zeichnung, exakt (Test)", satz: "Die Text-KI berechnet die Zeichnung als Vektorgrafik auf kariertem Hintergrund: genaue Formen, saubere Schrift.",
     stil: "Exakte mathematische Vektorgrafik (SVG)", licht: "", persp: "", x: [], zusatz: "", svg: true,
     hinweis: "Testbetrieb: Die Zeichnung entsteht als SVG durch die Text-KI von Infomaniak (Schweiz), nicht durch ein Bildmodell. Formen und Zahlen sind berechnet, trotzdem kurz prüfen. Nachbessern geht bei diesen Zeichnungen noch nicht.",
   },
@@ -310,7 +310,9 @@ Genauigkeit:
 
 Stil:
 - Weisser Hintergrund (ein <rect> über die ganze Fläche), genug Rand, Zeichnung zentriert.
-- Wo es hilft, ein feines Raster: Linien #E6E9EE, 1 px.
+- Hintergrund immer kariert (Häuschenraster), durchgehend über die ganze Fläche: zuerst ein weisses <rect> über die ganze viewBox, darüber ein Raster aus feinen Linien #E3E7ED, 1 px, in exakt gleichem Abstand waagrecht und senkrecht (Kästchen exakt quadratisch, Standard 40 px; die Breite und Höhe der Fläche müssen ganzzahlige Vielfache des Abstands sein). Die Rasterlinien laufen von Rand zu Rand, ohne Lücken oder Unterbrechungen, auch hinter Beschriftungen und Formen. Am einfachsten mit einem <pattern> und einem <rect fill="url(#raster)"> über die ganze Fläche.
+- Das Raster ist die Masseinheit: Eine Einheit des Koordinatensystems bzw. der Konstruktion entspricht einem oder mehreren ganzen Kästchen; Achsen, Ecken und ganzzahlige Punkte liegen genau auf Rasterlinien bzw. Kreuzungspunkten.
+- Beschriftungen bleiben auf dem Raster lesbar: Text mit weissem Rand (stroke="#fff" stroke-width="6" paint-order="stroke"), statt das Raster darunter auszusparen.
 - Linien gleichmässig 2.5 px, Farbe #1E3246, stroke-linejoin="round", stroke-linecap="round". Achsen mit kleinen Pfeilspitzen.
 - Hervorhebungen: Kurven oder Strecken in #B84816 (3 px); Flächen halbtransparent: #B84816 mit fill-opacity 0.15, #F1A51A mit 0.2, #1E3246 mit 0.1.
 - Punkte als kleine gefüllte Kreise (Radius 5).
