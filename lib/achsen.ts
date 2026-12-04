@@ -110,6 +110,7 @@ export const INFO: Record<"typ" | "diffart" | "zugaenge" | "sozialform" | "sprac
       reproduzieren: "Verfahren korrekt ausführen und auf gleichartige Aufgaben übertragen.",
       anwenden: "Verfahren selbstständig in einer sinnvollen Situation anwenden und begründen.",
       beurteilen: "Ergebnisse und Methoden bewerten, vergleichen und die Wahl begründen.",
+      beschriften: "Nur mit Bild: Nummerierte Pfeile zeigen auf Teile des Bildes, die Lernenden beschriften sie. Welche Teile, legst du unter «Feinsteuerung» fest.",
     },
   },
 };

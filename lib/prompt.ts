@@ -8,7 +8,8 @@ import { DIFFART_WAHL, EIGEN_PREFIX, SOZIALFORMEN, alteZugaenge, defaultZugaenge
 export type Diffart = DiffartWahl | "sozialform";
 export type Sprache = "standard" | "einfach" | "glossar" | "zweisprachig";
 export type Twist = "auto" | "ausreisser" | "vergleich" | "grenzfall" | "fehler" | "methoden" | "transfer";
-export type Niveau = "reproduzieren" | "anwenden" | "beurteilen";
+/** «beschriften»: Beschriftungsaufgabe am gewählten Bild (nur mit Bild, nur Lernseite und Arbeitsblatt); gilt als Zielebene «reproduzieren». */
+export type Niveau = "reproduzieren" | "anwenden" | "beurteilen" | "beschriften";
 /** Seitentyp: klassische Lernseite oder Prüfungsvorbereitung (weitere Typen folgen). */
 export type Typ = "lernseite" | "arbeitsblatt" | "pruefung" | "spiel" | "hilfe";
 export type Dauer = 20 | 30 | 45;
@@ -35,8 +36,15 @@ export type GenParams = {
   zweitsprache?: string;
   twist: Twist;
   niveau: Niveau;
-  /** Optional: ein direkt erzeugtes Bild, das die Lernseite als Bildaufgabe einbindet. */
-  bild?: { id: number; url: string; title: string; auftrag: string; alt: string };
+  /**
+   * Optional: ein direkt erzeugtes Bild. Lernseite und Arbeitsblatt binden es als Bildaufgabe ein (url = öffentlicher Bildlink);
+   * die anderen Typen nutzen es nur als Material (url leer). Die Bilddaten lädt der Server erst beim Erzeugen aus der Datenbank
+   * und schickt sie mit (Pixelbild) bzw. setzt den SVG-Quelltext in den Prompt (exakte Zeichnung).
+   * svg, size («BxH») und beschreibung (Bildprompt) fehlen bei älteren Seiten.
+   */
+  bild?: { id: number; url: string; title: string; auftrag: string; alt: string; svg?: boolean; size?: string | null; beschreibung?: string };
+  /** Nur bei niveau «beschriften»: Teile, die die Lehrperson beschriftet haben will (max. 500 Zeichen); leer = KI wählt. */
+  beschriftenTeile?: string;
   /** Nur Lernseite: Anzahl Aufgaben pro Zugang (1–12); fehlt = KI entscheidet. */
   aufgaben?: number;
   /** Nur Lernseite: Vorgaben der Lehrperson zu den Aufgaben (max. 2 000 Zeichen). */
@@ -77,6 +85,7 @@ export const NIVEAU_LABELS: Record<Niveau, string> = {
   reproduzieren: "reproduzieren",
   anwenden: "anwenden",
   beurteilen: "beurteilen",
+  beschriften: "Bild beschriften",
 };
 
 export const PRESETS: Record<string, Partial<GenParams> & { label: string }> = {
@@ -257,6 +266,7 @@ function niveauText(p: GenParams): string {
       + (normalizeLernseite(p).diffart === "niveau"
         ? "Hebe in den anspruchsvollsten gewählten Zugängen die Urteils- und Begründungskompetenz hervor."
         : "Hebe in jedem Zugang die Urteils- und Begründungskompetenz hervor."),
+    beschriften: "ANFORDERUNGSNIVEAU: Zielebene «reproduzieren» mit Schwerpunkt Bildbeschriftung – die Lernenden benennen die Teile des Bildes korrekt (siehe §BESCHRIFTUNG) und ordnen sie fachlich ein. Formuliere die Erfolgskriterien entsprechend.",
   };
   return map[p.niveau];
 }
@@ -307,11 +317,77 @@ QUALITÄTSPRÜFUNG VOR DER AUSGABE:
 ${designBasisPrompt("lernseite")}`;
 }
 
-/** User-Prompt aus den Achsen + Material. */
-export function userPrompt(p: GenParams, material: { name?: string; text: string } | null): string {
-  if ((p.typ ?? "lernseite") === "pruefung") return pruefungPrompt(p, material);
-  if (p.typ === "spiel") return spielPrompt(p, material);
-  if (p.typ === "hilfe") return hilfePrompt(p, material);
+/**
+ * Was vom gewählten Bild bei der KI ankommt: beigelegt = das Pixelbild hängt an der Nachricht (Claude, OpenAI, Infomaniak,
+ * falls es Bilder annimmt); quelle = SVG-Quelltext einer exakten Zeichnung. Ohne Angabe (alte Seiten): nur Titel und Link.
+ */
+export type BildBeilage = { beigelegt: boolean; quelle?: string | null };
+
+/** SVG-Quelltext im Prompt höchstens so lang (Zeichnungen sind meist wenige KB). */
+export const MAX_BILDQUELLE = 30_000;
+
+/** Wie die KI den Bildinhalt erfährt: beigelegtes Bild, SVG-Quelltext oder (Ersatz) der Bildprompt. */
+function bildInhalt(p: GenParams, b: BildBeilage | undefined): string {
+  if (!p.bild || !b) return "";
+  const bestellt = (p.bild.beschreibung ?? "").trim();
+  if (p.bild.svg && b.quelle) {
+    return "- Inhalt: Das Bild ist eine exakte Vektorgrafik; ihr SVG-Quelltext steht unten unter §BILDQUELLE. Lies Formen, Koordinaten, Beschriftungen und Werte daraus ab (die viewBox ist das Koordinatensystem). Aufgaben und Lösungen müssen genau zu diesen Werten passen.";
+  }
+  if (b.beigelegt) {
+    return "- Inhalt: Das Bild liegt dieser Nachricht bei. Schau es genau an. Beziehe Aufgaben, Begriffe und Lösungen auf das, was tatsächlich zu sehen ist, und erfinde keine Details, die nicht im Bild sind."
+      + (bestellt ? `\n- Zur Orientierung, so wurde das Bild beim Bildmodell bestellt (massgebend ist das beigelegte Bild, es kann abweichen):\n<<<\n${bestellt}\n>>>` : "");
+  }
+  return bestellt
+    ? `- Inhalt: Das Bild selbst liegt nicht bei. So wurde es beim Bildmodell bestellt (das Bild kann davon abweichen; formuliere die Aufgaben so, dass sie mit dem Bild lösbar bleiben, und frage nicht nach Details, die vielleicht fehlen):\n<<<\n${bestellt}\n>>>`
+    : "";
+}
+
+/** SVG-Quelltext der Zeichnung als eigener Abschnitt am Ende des Prompts. */
+function bildQuelleBlock(p: GenParams, b: BildBeilage | undefined): string {
+  if (!p.bild?.svg || !b?.quelle) return "";
+  const q = b.quelle.length > MAX_BILDQUELLE ? b.quelle.slice(0, MAX_BILDQUELLE) + "\n[… gekürzt …]" : b.quelle;
+  return `\n\n§BILDQUELLE (SVG der Zeichnung, nur zum Ablesen; nicht in die Seite kopieren)\n<<<\n${q.trim()}\n>>>`;
+}
+
+/** Beschriftungsaufgabe am Bild (Niveau «beschriften»): nummerierte Pfeile als SVG-Ebene über dem Bild. */
+function beschriftungText(p: GenParams, blatt: boolean): string {
+  const teile = (p.beschriftenTeile ?? "").trim();
+  const svg = !!p.bild?.svg;
+  const m = (p.bild?.size ?? "").match(/^(\d+)x(\d+)$/);
+  const viewBox = svg
+    ? "genau die viewBox aus dem SVG-Quelltext (dann gelten dieselben Koordinaten wie in der Zeichnung)"
+    : m ? `viewBox="0 0 ${m[1]} ${m[2]}" (Bildgrösse ${m[1]} × ${m[2]} Pixel)` : "eine viewBox im Seitenverhältnis des Bildes";
+  const lage = svg
+    ? "Nimm die Lage jedes Teils aus den Koordinaten im SVG-Quelltext."
+    : "Bestimme die Lage jedes Teils sorgfältig im beigelegten Bild; die Pfeilspitze sitzt mitten auf dem Teil, nicht an dessen Rand oder daneben.";
+  return `\n\n§BESCHRIFTUNG
+Die Kernaufgabe ist eine Beschriftungsaufgabe am Bild: Nummerierte Pfeile zeigen auf verschiedene Teile, die Lernenden benennen jedes markierte Teil.
+- Teile: ${teile
+    ? `genau diese, in dieser Reihenfolge nummeriert: «${teile}». Ist ein Teil im Bild nicht erkennbar, lass es weg und vermerke das in der Notiz.`
+    : "wähle selbst 4 bis 8 fachlich wichtige Teile, die im Bild gut sichtbar und klar voneinander zu unterscheiden sind."}
+- Markierungen: Das Bild steht in einem Rahmen mit position:relative. Darüber liegt ein <svg> mit position:absolute; inset:0; width:100%; height:100%; pointer-events:none und ${viewBox}, damit Pfeile und Nummern beim Verkleinern mitwandern. ${lage}
+- Jeder Pfeil: gerade Linie von einem freien Bereich des Bildes zum Teil, mit Pfeilspitze (marker) am Teil; am Anfang der Linie ein gefüllter Kreis mit der Nummer (Radius etwa 2.5 % der Bildbreite, Zahl gut lesbar). Linie und Kreis in einer Farbvariablen der Designbasis, mit weissem Rand (zuerst eine breitere weisse Linie darunter), damit sie auf jedem Hintergrund sichtbar sind. Pfeile kreuzen sich nicht, Kreise überdecken keine markierten Teile; nummeriere von oben links im Uhrzeigersinn.
+- ${blatt
+    ? "Unter dem Bild für jede Nummer eine Schreiblinie («1 ________»)."
+    : "Unter dem Bild zu jeder Nummer ein beschriftetes Feld (Nummer → Eingabe oder Auswahl) und ein Knopf «Prüfen» mit Rückmeldung je Nummer nach dem Muster der Designbasis (richtig/falsch mit Hinweis, ohne die Lösung zu verraten). Eingaben tolerant gegenüber Gross-/Kleinschreibung, Leerzeichen und gängigen Synonymen."}
+- Differenzierung: Alle Zugänge beschriften dieselben Nummern; sie unterscheiden sich wie unter DIFFERENZIERUNG beschrieben, z. B. mehr Hilfe mit einer Wortbank (alle Begriffe plus ein bis zwei Ablenker), ohne Hilfe mit freier Eingabe, anspruchsvoller zusätzlich mit der Funktion jedes Teils in einem Satz. Das Bild mit den Pfeilen steht einmal vor den Zugängen; die Aufgaben in den Zugängen verweisen auf die Nummern.
+- ${blatt ? "Lösungsblatt" : "Lehrpersonen-Bereich"}: Lösungsliste Nummer → Begriff (mit Funktion, falls verlangt). Beim Druck bleiben Pfeile und Nummern sichtbar.`;
+}
+
+/** Bild als reines Material für Prüfungsvorbereitung, Lernspiel und Lernhilfe (wird nicht eingebunden). */
+function bildMaterialBlock(p: GenParams, b: BildBeilage | undefined): string {
+  if (!p.bild) return "";
+  const inhalt = bildInhalt(p, b);
+  return `\n\n§BILD (zusätzliches Material)
+Zum Stoff gehört das Bild «${p.bild.title}».${inhalt ? "\n" + inhalt : ""}
+- Nutze, was darauf zu sehen ist, wie den übrigen Stoff (Begriffe, Teile, Abläufe, Zusammenhänge). Binde das Bild nicht in die Seite ein und verweise nicht darauf: Die Lernenden sehen es nicht.${bildQuelleBlock(p, b)}`;
+}
+
+/** User-Prompt aus den Achsen + Material; beilage: was vom gewählten Bild mitgeht (siehe BildBeilage). */
+export function userPrompt(p: GenParams, material: { name?: string; text: string } | null, beilage?: BildBeilage): string {
+  if ((p.typ ?? "lernseite") === "pruefung") return pruefungPrompt(p, material, beilage);
+  if (p.typ === "spiel") return spielPrompt(p, material, beilage);
+  if (p.typ === "hilfe") return hilfePrompt(p, material, beilage);
   // Arbeitsblatt: dieselben Achsen wie die Lernseite, aber papiergerecht statt interaktiv
   const blatt = p.typ === "arbeitsblatt";
   const produkt = blatt ? "ein differenziertes Arbeitsblatt zum Austeilen" : "eine differenzierte, interaktive Lernseite";
@@ -321,29 +397,37 @@ export function userPrompt(p: GenParams, material: { name?: string; text: string
   const extra = (p.extra ?? "").trim();
   const hasMaterial = !!material && material.text.trim().length > 0;
 
-  const themaLine = thema
+  const themaLine = !thema && !hasMaterial && p.bild
+    ? "- Thema: leer – leite es aus dem Bild ab (siehe §BILD)"
+    : thema
     ? `- Thema: ${thema}`
     : hasMaterial
       ? "- Thema: leer – wähle das geeignetste Thema selbst aus dem Material"
       : "- Thema: leer – leite ein geeignetes Thema aus Fach und Stufe ab";
   const extraLine = extra ? `\n- Zusatzwunsch: ${extra}` : "";
+  const beschriften = p.niveau === "beschriften" && !!p.bild?.url;
   const bildLine = p.bild ? `\n- Bild: «${p.bild.title}» (siehe §BILD)` : "";
-  const bildBlock = p.bild
+  const inhalt = bildInhalt(p, beilage);
+  const bildBlock = p.bild?.url
     ? `\n\n§BILD
-${blatt ? "Das Arbeitsblatt" : "Die Lernseite"} bindet dieses Bild als Bildaufgabe ein. Genau so, ohne Änderung der Adresse, kein anderes Bild, kein Platzhalter:
-<img src="${p.bild.url}" alt="${p.bild.alt.replace(/"/g, "'")}" style="width:100%;height:auto;border-radius:12px">
-- Position: direkt nach dem Einstieg, vor den Zugängen${blatt ? "" : " (Reitern)"}, als Blickfang mit Bildunterschrift «KI-generierte Illustration, fiktive Szene».
-- Arbeitsauftrag zum Bild, als erste Aufgabe in jedem Zugang passend zum Niveau angepasst: «${p.bild.auftrag}»
-- Das Bild ersetzt keine Kernaufgabe; es dient als Einstieg, Beobachtungs- oder Transferaufgabe. Im Lehrpersonen-Bereich: ein Satz, was am Bild zu prüfen war.`
+${blatt ? "Das Arbeitsblatt" : "Die Lernseite"} bindet dieses Bild als ${beschriften ? "Beschriftungsaufgabe (siehe §BESCHRIFTUNG)" : "Bildaufgabe"} ein. Genau so, ohne Änderung der Adresse, kein anderes Bild, kein Platzhalter:
+<img src="${p.bild.url}" alt="${p.bild.alt.replace(/"/g, "'")}" style="${beschriften ? "display:block;width:100%;height:auto" : "width:100%;height:auto;border-radius:12px"}">
+- Position: direkt nach dem Einstieg, vor den Zugängen${blatt ? "" : " (Reitern)"}, als Blickfang mit Bildunterschrift «KI-generierte Illustration, fiktive Szene».${inhalt ? "\n" + inhalt : ""}
+${beschriften
+    ? "- Die Beschriftung ersetzt die Kernaufgabe aus §KERNAUFGABE; alles Übrige (Zugänge, Twist, Selbstkontrolle, Lehrpersonen-Bereich) gilt weiter." + beschriftungText(p, blatt)
+    : `- Arbeitsauftrag zum Bild, als erste Aufgabe in jedem Zugang passend zum Niveau angepasst: «${p.bild.auftrag}»
+- Das Bild ersetzt keine Kernaufgabe; es dient als Einstieg, Beobachtungs- oder Transferaufgabe. Im Lehrpersonen-Bereich: ein Satz, was am Bild zu prüfen war.`}${bildQuelleBlock(p, beilage)}`
     : "";
   const dateiLine = hasMaterial
     ? `- Material: ${material?.name ? `«${material.name}», ` : ""}Textauszug unten`
-    : "- Material: keine Datei – arbeite allein mit den Angaben oben";
+    : p.bild ? "- Material: keine Datei – arbeite mit den Angaben oben und dem Bild (siehe §BILD)" : "- Material: keine Datei – arbeite allein mit den Angaben oben";
   const hatThema = !!thema;
   const aufgabeText = hasMaterial
     ? `Lies das Material unten${hatThema ? "" : ", wähle daraus das didaktisch geeignetste Thema für eine differenzierte Übung"} und erstelle ${hatThema ? "zum angegebenen Thema" : "dazu"} ${produkt}. Enthält das Material konkreten Aufgabentext oder Daten, verwende diese; fehlt auslesbarer Inhalt, wähle ein fachlich stimmiges, alltagsnahes Beispiel.`
-    : `Erstelle aus den Angaben oben ${produkt}${hatThema ? "" : " zu einem selbst gewählten, passenden Thema"}, mit einem fachlich stimmigen, alltagsnahen Beispiel.`;
-  const notizExtra = [!hatThema && "warum du dieses Thema gewählt hast", hasMaterial ? "ob das Material auslesbaren Text enthielt" : "dass kein Material vorlag"].filter(Boolean).join(", ");
+    : p.bild
+      ? `Erstelle aus den Angaben oben und dem Bild ${produkt}${hatThema ? "" : " zu dem Thema, das das Bild zeigt"}.`
+      : `Erstelle aus den Angaben oben ${produkt}${hatThema ? "" : " zu einem selbst gewählten, passenden Thema"}, mit einem fachlich stimmigen, alltagsnahen Beispiel.`;
+  const notizExtra = [!hatThema && "warum du dieses Thema gewählt hast", hasMaterial ? "ob das Material auslesbaren Text enthielt" : p.bild ? "dass das Bild das einzige Material war" : "dass kein Material vorlag"].filter(Boolean).join(", ");
   const anschluss = /\.pptx$/i.test(material?.name ?? "") ? "an die nächsten Folien" : "an den weiteren Unterricht";
   // spracheText() teilen sich alle Seitentypen (mit Präfix «SPRACHE: »); hier als eigener Abschnitt
   const spr = spracheText(p).replace(/^SPRACHE: /, "");
@@ -397,7 +481,7 @@ Die Notiz nennt kurz: gewähltes Thema, Differenzierungsart und Zugänge, Sozial
 }
 
 /** User-Prompt für den Seitentyp «Prüfungsvorbereitung»: Lernziele checken, Übungsprüfung, Lücken schliessen. */
-function pruefungPrompt(p: GenParams, material: { name?: string; text: string } | null): string {
+function pruefungPrompt(p: GenParams, material: { name?: string; text: string } | null, beilage?: BildBeilage): string {
   const fach = p.fach.trim() || "[Fach/Kontext]";
   const stufe = p.stufe.trim() || "[Zielstufe]";
   const thema = (p.thema ?? "").trim();
@@ -405,7 +489,9 @@ function pruefungPrompt(p: GenParams, material: { name?: string; text: string } 
   const dauer = p.dauer ?? 30;
   const punkte = dauer === 20 ? 20 : dauer === 45 ? 40 : 30;
   const hasMaterial = !!material && material.text.trim().length > 0;
-  const themaLine = thema
+  const themaLine = !thema && !hasMaterial && p.bild
+    ? "- Thema: leer – leite es aus dem Bild ab (siehe §BILD)"
+    : thema
     ? `- Prüfungsthema: ${thema}`
     : hasMaterial
       ? "- Prüfungsthema: leer – der Prüfungsstoff ist das gesamte Material"
@@ -413,9 +499,10 @@ function pruefungPrompt(p: GenParams, material: { name?: string; text: string } 
   const extraLine = extra ? `\n- Zusatzwunsch: ${extra}` : "";
   const dateiLine = hasMaterial
     ? `- Material: ${material?.name ? `«${material.name}», ` : ""}Textauszug unten (= Prüfungsstoff)`
-    : "- Material: keine Datei – arbeite allein mit den Angaben oben";
+    : p.bild ? "- Material: keine Datei – arbeite mit den Angaben oben und dem Bild (siehe §BILD)" : "- Material: keine Datei – arbeite allein mit den Angaben oben";
   const spr = spracheText(p);
-  const materialBlock = hasMaterial ? `\n\n§MATERIAL (Textauszug)\n<<<\n${material!.text.trim()}\n>>>` : "";
+  const materialBlock = bildMaterialBlock(p, beilage) + (hasMaterial ? `\n\n§MATERIAL (Textauszug)\n<<<\n${material!.text.trim()}\n>>>` : "");
+  const bildLine = p.bild ? `\n- Bild: «${p.bild.title}» (siehe §BILD)` : "";
 
   return `§ROLLE
 Du bist Fachdidaktiker:in für ${fach} auf der Stufe ${stufe} und Frontend-Entwickler:in. Du bereitest Lernende auf eine Prüfung vor.
@@ -423,7 +510,7 @@ Du bist Fachdidaktiker:in für ${fach} auf der Stufe ${stufe} und Frontend-Entwi
 §ANGABEN
 - Fach/Kontext: ${fach}
 - Zielstufe: ${stufe}
-${themaLine}${extraLine}
+${themaLine}${extraLine}${bildLine}
 - Dauer der Übungsprüfung: ${dauer} Minuten, ${punkte} Punkte
 ${dateiLine}
 
@@ -467,13 +554,15 @@ Halte dich an die DESIGNBASIS aus dem System-Prompt (CSS unverändert, Grundger�
 }
 
 /** User-Prompt für den Seitentyp «Lernspiel»: vier Levels, Punkte, Serie, Leben, Bestleistung. */
-function spielPrompt(p: GenParams, material: { name?: string; text: string } | null): string {
+function spielPrompt(p: GenParams, material: { name?: string; text: string } | null, beilage?: BildBeilage): string {
   const fach = p.fach.trim() || "[Fach/Kontext]";
   const stufe = p.stufe.trim() || "[Zielstufe]";
   const thema = (p.thema ?? "").trim();
   const extra = (p.extra ?? "").trim();
   const hasMaterial = !!material && material.text.trim().length > 0;
-  const themaLine = thema
+  const themaLine = !thema && !hasMaterial && p.bild
+    ? "- Thema: leer – leite es aus dem Bild ab (siehe §BILD)"
+    : thema
     ? `- Thema: ${thema}`
     : hasMaterial
       ? "- Thema: leer – nimm die Begriffe, Regeln und Zusammenhänge aus dem Material"
@@ -481,9 +570,10 @@ function spielPrompt(p: GenParams, material: { name?: string; text: string } | n
   const extraLine = extra ? `\n- Zusatzwunsch: ${extra}` : "";
   const dateiLine = hasMaterial
     ? `- Material: ${material?.name ? `«${material.name}», ` : ""}Textauszug unten (= Spielinhalt)`
-    : "- Material: keine Datei – arbeite allein mit den Angaben oben";
+    : p.bild ? "- Material: keine Datei – arbeite mit den Angaben oben und dem Bild (siehe §BILD)" : "- Material: keine Datei – arbeite allein mit den Angaben oben";
   const spr = spracheText(p);
-  const materialBlock = hasMaterial ? `\n\n§MATERIAL (Textauszug)\n<<<\n${material!.text.trim()}\n>>>` : "";
+  const materialBlock = bildMaterialBlock(p, beilage) + (hasMaterial ? `\n\n§MATERIAL (Textauszug)\n<<<\n${material!.text.trim()}\n>>>` : "");
+  const bildLine = p.bild ? `\n- Bild: «${p.bild.title}» (siehe §BILD)` : "";
 
   return `§ROLLE
 Du bist Fachdidaktiker:in für ${fach} auf der Stufe ${stufe} und Frontend-Entwickler:in. Du baust ein Lernspiel, das Wissen festigt, nicht nur abfragt.
@@ -491,7 +581,7 @@ Du bist Fachdidaktiker:in für ${fach} auf der Stufe ${stufe} und Frontend-Entwi
 §ANGABEN
 - Fach/Kontext: ${fach}
 - Zielstufe: ${stufe}
-${themaLine}${extraLine}
+${themaLine}${extraLine}${bildLine}
 ${dateiLine}
 
 §AUFGABE
@@ -531,13 +621,15 @@ Halte dich an die DESIGNBASIS aus dem System-Prompt (CSS unverändert, Grundger�
 }
 
 /** User-Prompt für den Seitentyp «Lernhilfe»: Merkblatt, Lernkarten, Glossar. */
-function hilfePrompt(p: GenParams, material: { name?: string; text: string } | null): string {
+function hilfePrompt(p: GenParams, material: { name?: string; text: string } | null, beilage?: BildBeilage): string {
   const fach = p.fach.trim() || "[Fach/Kontext]";
   const stufe = p.stufe.trim() || "[Zielstufe]";
   const thema = (p.thema ?? "").trim();
   const extra = (p.extra ?? "").trim();
   const hasMaterial = !!material && material.text.trim().length > 0;
-  const themaLine = thema
+  const themaLine = !thema && !hasMaterial && p.bild
+    ? "- Thema: leer – leite es aus dem Bild ab (siehe §BILD)"
+    : thema
     ? `- Thema: ${thema}`
     : hasMaterial
       ? "- Thema: leer – die Lernhilfe deckt das Material ab"
@@ -545,9 +637,10 @@ function hilfePrompt(p: GenParams, material: { name?: string; text: string } | n
   const extraLine = extra ? `\n- Zusatzwunsch: ${extra}` : "";
   const dateiLine = hasMaterial
     ? `- Material: ${material?.name ? `«${material.name}», ` : ""}Textauszug unten (= Stoff der Lernhilfe)`
-    : "- Material: keine Datei – arbeite allein mit den Angaben oben";
+    : p.bild ? "- Material: keine Datei – arbeite mit den Angaben oben und dem Bild (siehe §BILD)" : "- Material: keine Datei – arbeite allein mit den Angaben oben";
   const spr = spracheText(p);
-  const materialBlock = hasMaterial ? `\n\n§MATERIAL (Textauszug)\n<<<\n${material!.text.trim()}\n>>>` : "";
+  const materialBlock = bildMaterialBlock(p, beilage) + (hasMaterial ? `\n\n§MATERIAL (Textauszug)\n<<<\n${material!.text.trim()}\n>>>` : "");
+  const bildLine = p.bild ? `\n- Bild: «${p.bild.title}» (siehe §BILD)` : "";
 
   return `§ROLLE
 Du bist Fachdidaktiker:in für ${fach} auf der Stufe ${stufe} und Frontend-Entwickler:in. Du baust eine Lernhilfe, mit der Lernende den Stoff selbstständig verstehen, wiederholen und nachschlagen.
@@ -555,7 +648,7 @@ Du bist Fachdidaktiker:in für ${fach} auf der Stufe ${stufe} und Frontend-Entwi
 §ANGABEN
 - Fach/Kontext: ${fach}
 - Zielstufe: ${stufe}
-${themaLine}${extraLine}
+${themaLine}${extraLine}${bildLine}
 ${dateiLine}
 
 §AUFGABE
@@ -605,6 +698,27 @@ export function extractHtml(raw: string): string {
   const end = s.lastIndexOf("</html>");
   if (end >= 0) s = s.slice(0, end + 7);
   return s;
+}
+
+/**
+ * Nachkontrolle für Lernseite und Arbeitsblatt mit eingebundenem Bild: Hat die KI das Bild weggelassen oder seine Adresse
+ * verändert, wird es hier vor den Zugängen eingesetzt (vor der Reiterleiste, sonst vor dem ersten Zugang, sonst nach dem <h1>).
+ */
+export function bildSicherstellen(html: string, p: GenParams): string {
+  const url = p.bild?.url;
+  if (!url || (p.typ !== "lernseite" && p.typ !== "arbeitsblatt" && p.typ !== undefined)) return html;
+  const token = url.split("/b/")[1];
+  if (!token || html.includes(`/b/${token}`)) return html;
+  const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
+  const figur = `<figure class="bild-einbau" style="margin:1.25rem 0"><img src="${esc(url)}" alt="${esc(p.bild!.alt)}" style="width:100%;height:auto;border-radius:12px"><figcaption style="font-size:.85rem;margin-top:.35rem">KI-generierte Illustration, fiktive Szene</figcaption></figure>\n`;
+  for (const re of [/<[a-z]+\b[^>]*role=["']tablist["']/i, /<[a-z]+\b[^>]*role=["']tabpanel["']/i]) {
+    const i = html.search(re);
+    if (i >= 0) return html.slice(0, i) + figur + html.slice(i);
+  }
+  const h1 = html.search(/<\/h1>/i);
+  if (h1 >= 0) return html.slice(0, h1 + 5) + "\n" + figur + html.slice(h1 + 5);
+  const body = html.match(/<body[^>]*>/i);
+  return body ? html.replace(body[0], body[0] + "\n" + figur) : html;
 }
 
 /** Titel aus <title> oder Fallback. */

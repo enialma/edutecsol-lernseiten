@@ -43,10 +43,20 @@ export const INFOMANIAK_MODEL = clean(process.env.INFOMANIAK_MODEL) || "Qwen/Qwe
 export const OPENAI_MODEL = clean(process.env.OPENAI_MODEL) || "gpt-5";
 export const DEFAULT_MODELS: Record<Provider, string> = { claude: CLAUDE_MODEL, infomaniak: INFOMANIAK_MODEL, openai: OPENAI_MODEL };
 
-/** model: optionale Übersteuerung des Standardmodells (nur Admins, zum Testen). */
-type Args = { system: string; user: string; onDelta: (chunk: string) => void; signal?: AbortSignal; model?: string };
+/** Ein Bild, das mit der Nachricht an die KI geht (Pixelbild, base64 ohne «data:»-Vorspann). */
+export type KiBild = { mime: string; b64: string };
 
-async function runClaude({ system, user, onDelta, signal, model: override }: Args): Promise<GenResult> {
+/** Bildtypen, die alle drei Anbieter annehmen; Claude nimmt höchstens 5 MB pro Bild. */
+const KI_BILD_TYPEN = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+export const kannBildMitschicken = (mime: string, b64Laenge: number) => KI_BILD_TYPEN.includes(mime) && b64Laenge * 3 / 4 <= 5 * 1024 * 1024;
+
+/** Der Anbieter hat die Nachricht mit Bild abgelehnt (z. B. ein Modell ohne Bildverständnis); ohne Bild erneut versuchen. */
+export class BildAbgelehnt extends Error {}
+
+/** model: optionale Übersteuerung des Standardmodells (nur Admins, zum Testen); bild: optional mitgeschicktes Pixelbild. */
+type Args = { system: string; user: string; onDelta: (chunk: string) => void; signal?: AbortSignal; model?: string; bild?: KiBild };
+
+async function runClaude({ system, user, onDelta, signal, model: override, bild }: Args): Promise<GenResult> {
   const client = new Anthropic();
   const model = override || CLAUDE_MODEL;
   const stream = client.beta.messages.stream(
@@ -57,7 +67,13 @@ async function runClaude({ system, user, onDelta, signal, model: override }: Arg
       betas: ["server-side-fallback-2026-07-01"],
       fallbacks: "default",
       system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
-      messages: [{ role: "user", content: user }],
+      // Ein Bild steht vor dem Text (so empfiehlt es Anthropic)
+      messages: [{
+        role: "user",
+        content: bild
+          ? [{ type: "image", source: { type: "base64", media_type: bild.mime, data: bild.b64 } }, { type: "text", text: user }]
+          : user,
+      }],
     } as never,
     { signal }
   );
@@ -77,7 +93,7 @@ async function runClaude({ system, user, onDelta, signal, model: override }: Arg
 }
 
 /** OpenAI-kompatibler Chat-Endpunkt: Infomaniak (Schweiz) oder OpenAI direkt. */
-async function runCompat(provider: "infomaniak" | "openai", { system, user, onDelta, signal, model: override }: Args): Promise<GenResult> {
+async function runCompat(provider: "infomaniak" | "openai", { system, user, onDelta, signal, model: override, bild }: Args): Promise<GenResult> {
   const model = override || DEFAULT_MODELS[provider];
   const url = provider === "openai"
     ? "https://api.openai.com/v1/chat/completions"
@@ -95,12 +111,20 @@ async function runCompat(provider: "infomaniak" | "openai", { system, user, onDe
       ...(provider === "openai" ? { max_completion_tokens: 16000 } : { max_tokens: 16000, temperature: 0.4 }),
       messages: [
         { role: "system", content: system },
-        { role: "user", content: user },
+        {
+          role: "user",
+          content: bild ? [{ type: "text", text: user }, { type: "image_url", image_url: { url: `data:${bild.mime};base64,${bild.b64}` } }] : user,
+        },
       ],
     }),
   });
   if (!res.ok || !res.body) {
     const body = await res.text();
+    // Mit Bild abgelehnt (kein falscher Modellname): der Aufrufer versucht es ohne Bild nochmals
+    if (bild && [400, 413, 415, 422].includes(res.status) && !/"values":/.test(body)) {
+      console.warn(`${PROVIDER_LABELS[provider]} lehnt die Nachricht mit Bild ab (${res.status}):`, body.slice(0, 500));
+      throw new BildAbgelehnt(`${PROVIDER_LABELS[provider]} nimmt hier kein Bild an.`);
+    }
     // Bei falschem Modellnamen liefert Infomaniak die gültigen Namen mit – vollständig anzeigen
     const plain = body.replace(/\\"/g, '"').replace(/\\\//g, "/");
     const values = plain.match(/"values":\s*(\[[^\]]*\])/)?.[1];

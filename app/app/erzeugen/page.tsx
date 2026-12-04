@@ -3,7 +3,7 @@ import { isSwissOnly } from "@/lib/users";
 import { auth } from "@/auth";
 import { PRESETS } from "@/lib/prompt";
 import { hasSchoolLicense, quotaFor } from "@/lib/quota";
-import { listImages } from "@/lib/images";
+import { getImageMeta, listImages, type ImageMeta } from "@/lib/images";
 import AppShell from "../../AppShell";
 import Form from "./Form";
 import { DESIGNS } from "@/lib/designs";
@@ -15,7 +15,16 @@ export const dynamic = "force-dynamic";
 export default async function ErzeugenPage({ searchParams }: { searchParams: Promise<{ bild?: string; typ?: string; von?: string }> }) {
   const session = await auth();
   const { bild, typ, von } = await searchParams;
-  const bilder = (await listImages(Number(session!.user.id), "mine")).map((b) => ({ id: b.id, title: b.title + (b.instruction ? " (Variante)" : "") }));
+  const isAdmin = session!.user.role === "admin";
+  const eigene = await listImages(Number(session!.user.id), "mine");
+  // «In eine Lernseite einbauen» von einem fremden Bild (nur Admins dürfen das): dieses Bild zusätzlich anbieten
+  const vorgewaehlt = bild && /^\d+$/.test(bild) && !eigene.some((b) => b.id === Number(bild)) && isAdmin
+    ? await getImageMeta(Number(bild), Number(session!.user.id), true)
+    : null;
+  const bildEintrag = (b: ImageMeta) => ({
+    id: b.id, title: b.title + (b.instruction ? " (Variante)" : ""), svg: b.mime === "image/svg+xml", v: b.fassung_id ?? 0, datum: b.created_at.slice(0, 10),
+  });
+  const bilder = [...(vorgewaehlt ? [vorgewaehlt] : []), ...eigene].map(bildEintrag);
   const quota = await quotaFor(Number(session!.user.id), session!.user.role === "admin");
   const swissOnly = await isSwissOnly(Number(session!.user.id));
   // Schullizenz: Infomaniak (Schweiz) zuerst, damit es die Vorauswahl ist
@@ -56,7 +65,7 @@ export default async function ErzeugenPage({ searchParams }: { searchParams: Pro
           {providers.length === 0 ? (
             <div className="msg err">{swissOnly ? "Infomaniak ist gerade nicht eingerichtet. Bitte info@edutecsol.ch melden." : "Noch kein KI-Anbieter konfiguriert (ANTHROPIC_API_KEY, OPENAI_API_KEY oder INFOMANIAK_TOKEN fehlt)."}</div>
           ) : (
-            <Form providers={providers} presets={presets} bilder={bilder} initialBild={bild ? Number(bild) : 0} initialTyp={typ} isAdmin={session!.user.role === "admin"} designs={DESIGNS}
+            <Form providers={providers} presets={presets} bilder={bilder} initialBild={bild ? Number(bild) : 0} initialTyp={typ} isAdmin={isAdmin} designs={DESIGNS}
               laeuft={lauf ? { id: lauf.id, titel: lauf.titel, fortschritt: lauf.fortschritt, sekunden: lauf.sekunden } : null}
               letzte={letzte ? { id: letzte.id, status: letzte.status, titel: letzte.titel, fehler: letzte.fehler, page_id: letzte.page_id } : null}
               vorlage={vorlage} />

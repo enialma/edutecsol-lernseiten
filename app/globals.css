@@ -690,6 +690,18 @@ td .lauf{margin-bottom:.3rem}
 .bnb-wahl .small-note{margin:0}
 .nb-fassungen li .bf-thumb{flex:none;width:72px;height:48px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:var(--cream)}
 
+/* ===== Erzeugen, Schritt 1: Bild als Material (Vorschau im Auswahlfeld, Fenster mit Vorschaubildern) ===== */
+.file-thumb{flex:none;width:48px;height:32px;object-fit:cover;border-radius:4px;border:1px solid var(--line);background:var(--cream);margin-right:.2rem}
+.bild-wahl{list-style:none;margin:0;padding:0 .1rem .1rem 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem;overflow-y:auto;min-height:0;overscroll-behavior:contain}
+.bild-wahl button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:.35rem;width:100%;padding:.4rem;border:1px solid var(--line);border-radius:var(--r);background:var(--card);cursor:pointer}
+.bild-wahl button:hover{border-color:var(--navy)}
+.bild-wahl button:focus-visible{outline:2px solid var(--terra);outline-offset:1px}
+.bild-wahl button.on{border-color:var(--terra);box-shadow:0 0 0 1px var(--terra)}
+.bild-wahl img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:6px;background:var(--cream)}
+.bild-wahl span{display:flex;flex-direction:column;gap:.1rem;font-size:.85rem;min-width:0}
+.bild-wahl b{font-weight:600;overflow-wrap:anywhere}
+.bild-wahl small{color:var(--ink-soft)}
+
 /* ===== Bild erzeugen: Bildart als Karten, Beispiele als kleine Liste, weitere Einstellungen zum Aufklappen ===== */
 .barten{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.6rem;margin:.3rem 0 .4rem}
 .bart{font:inherit;text-align:left;display:flex;flex-direction:column;gap:.2rem;padding:0 0 .7rem;background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-lg);overflow:hidden;cursor:pointer;color:var(--ink)}

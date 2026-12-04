@@ -9,6 +9,12 @@ export type Update = { version: string; von: string; bis: string; titel: string;
 
 export const UPDATES: Update[] = [
   {
+    version: "0.10", von: "30.11.2026", bis: "6.12.2026", titel: "Bilder als Material",
+    punkte: [
+      { art: "besser", text: "Beim Erzeugen lässt sich ein eigenes Bild als Material wählen, neu auch als Beschriftungsaufgabe." },
+    ],
+  },
+  {
     version: "0.9", von: "23.11.2026", bis: "29.11.2026", titel: "Erzeugen im Hintergrund",
     punkte: [
       { art: "neu", text: "Erzeugen und Nachbessern laufen im Hintergrund weiter, auch wenn das Fenster geschlossen wird. In der Sammlung zeigt ein Ladekreis den Stand, bei Fehlern gibt es «Erneut versuchen»." },
