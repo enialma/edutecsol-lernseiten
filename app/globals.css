@@ -764,3 +764,18 @@ main.work .as-head h2{font-family:var(--sans);font-size:.95rem}
   .as-row{flex-direction:column;align-items:stretch}
   .as-row .btn{justify-content:center}
 }
+/* Assistent: Entwurf der Lernseite neben dem Gespräch, auf schmalen Bildschirmen darunter */
+.as-zwei{display:flex;flex-wrap:wrap;gap:1.25rem;align-items:flex-start}
+.as-zwei .as-chat{flex:3 1 min(420px,100%);min-width:0}
+.as-entwurf{flex:2 1 min(320px,100%);min-width:0;box-sizing:border-box;scroll-margin:1.5rem}
+.as-entwurf h2{scroll-margin:3rem}
+.as-entwurf h2:focus{outline:none}
+.as-entwurf p{margin:0}
+.as-entwurf .as-kern{margin-top:.25rem;line-height:1.5;overflow-wrap:anywhere}
+.as-entwurf ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.6rem}
+.as-entwurf li{display:flex;gap:.75rem;align-items:flex-start;padding:.85rem;border-radius:var(--r);background:color-mix(in srgb,var(--card) 8%,transparent)}
+.as-entwurf li > span{flex:none;width:34px;height:34px;border-radius:var(--r);background:var(--paper);color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:700}
+.as-entwurf li b{font-size:.95rem;font-weight:600}
+.as-entwurf li p{font-size:.9rem;line-height:1.45;overflow-wrap:anywhere}
+.as-zu{flex:none;width:44px;height:44px;border:0;border-radius:var(--r);background:color-mix(in srgb,var(--card) 8%,transparent);color:var(--paper);font:inherit;font-size:1.4rem;line-height:1;cursor:pointer}
+.as-zu:hover{background:color-mix(in srgb,var(--card) 18%,transparent)}

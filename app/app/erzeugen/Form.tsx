@@ -5,6 +5,7 @@ import { systemPrompt, userPrompt, type BildBeilage, type GenParams, type Typ } 
 import { DIFFART_WAHL, EIGEN_PREFIX, INFO, MAX_EIGEN_LEN, MAX_EIGENE, SOZIALFORMEN, defaultZugaenge, zugangOptionen, type DiffartWahl, type InfoText } from "@/lib/achsen";
 import { MAX_UPLOAD_BYTES } from "@/lib/limits";
 import type { Design } from "@/lib/designs";
+import { ENTWURF_ZUGAENGE, entwurfAlsAufgaben, type Entwurf } from "@/lib/entwurf";
 import { KOSTEN_SEITE, kontZahl, reicht, restKontingent } from "@/lib/kontingent";
 import AuftragLauf from "../AuftragLauf";
 
@@ -270,9 +271,10 @@ const label = (opts: string[][], v: string) => opts.find(([x]) => x === v)?.[1] 
 /**
  * laeuft: Auftrag, der gerade im Hintergrund läuft (pro Person höchstens einer); dann ist «Erzeugen» gesperrt.
  * letzte: letzte Erzeugung, für «Fertig» oder die Fehlermeldung, wenn man im Formular geblieben ist.
+ * entwurf: Entwurf aus dem Assistenten (?entwurf=<Gespräch>), füllt Thema, Rahmen, Zugänge und Aufgaben vor.
  * vorlage: Angaben eines fehlgeschlagenen Versuchs (nur beim ersten Anzeigen übernommen); das Material bleibt beim Auftrag.
  */
-export default function Form({ providers, presets, bilder, initialBild, initialTyp, isAdmin, designs, laeuft, letzte, vorlage }: { providers: ProviderOpt[]; presets: Preset[]; bilder: Bild[]; initialBild: number; initialTyp?: string; isAdmin: boolean; designs: Design[]; laeuft: Lauf | null; letzte: Letzte | null; vorlage: Vorlage | null }) {
+export default function Form({ providers, presets, bilder, initialBild, initialTyp, isAdmin, designs, laeuft, letzte, vorlage, entwurf }: { providers: ProviderOpt[]; presets: Preset[]; bilder: Bild[]; initialBild: number; initialTyp?: string; isAdmin: boolean; designs: Design[]; laeuft: Lauf | null; letzte: Letzte | null; vorlage: Vorlage | null; entwurf?: Entwurf | null }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const pickRef = useRef<HTMLButtonElement>(null);
@@ -290,7 +292,11 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
     };
     // Angaben aus einem fehlgeschlagenen Versuch übernehmen
     const vp = (vorlage?.params ?? null) as Partial<GenParams> | null;
-    if (!vorlage || !vp) return basis;
+    if (!vorlage || !vp) {
+      return entwurf
+        ? { ...basis, typ: "lernseite", thema: entwurf.thema, fach: entwurf.fach, stufe: entwurf.stufe, zugaenge: ENTWURF_ZUGAENGE.map((z) => z.v), aufgabenText: entwurfAlsAufgaben(entwurf) }
+        : basis;
+    }
     const diffart = (DIFFART_WAHL as string[]).includes(String(vp.diffart)) ? (vp.diffart as DiffartWahl) : basis.diffart;
     const bild = vp.bild?.id && bilder.some((b) => b.id === vp.bild!.id) ? vp.bild.id : basis.bild;
     return {
@@ -310,7 +316,7 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
     };
   });
   // Mit Vorlage gleich zur Übersicht vor dem Erzeugen (die Zusammenfassung zeigt alle Angaben)
-  const [step, setStep] = useState(vorlage ? 4 : 1);
+  const [step, setStep] = useState(vorlage ? 4 : entwurf ? 3 : 1);
   // Fehlgeschlagener Versuch, aus dem diese Angaben stammen (wird beim nächsten Erzeugen ersetzt), und dessen Datei
   const [vonId, setVonId] = useState<number | null>(vorlage?.id ?? null);
   const [vorDatei, setVorDatei] = useState<{ name: string; zeichen: number } | null>(vorlage?.dateiName ? { name: vorlage.dateiName, zeichen: vorlage.dateiZeichen } : null);
@@ -326,7 +332,7 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
   const bildWahlRef = useRef<HTMLDialogElement>(null);
   const bildPickRef = useRef<HTMLButtonElement>(null);
   // Feinsteuerung aufgeklappt: von Hand oder automatisch, sobald «Bild beschriften» gewählt wird (Feld für die Teile)
-  const [feinOffen, setFeinOffen] = useState(() => s.niveau === "beschriften");
+  const [feinOffen, setFeinOffen] = useState(() => s.niveau === "beschriften" || !!entwurf);
   const set = <K extends keyof State>(k: K, v: State[K]) => setS((p) => ({ ...p, [k]: v }));
   const gewaehltesBild = bilder.find((b) => b.id === s.bild) ?? null;
   /** Bild wählen oder entfernen (0); ohne Bild gibt es keine Beschriftungsaufgabe mehr. */
@@ -492,6 +498,12 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
       {!aktiv && !ergebnis && vorlage && vonId === vorlage.id && (
         <div className="msg err" role="status">
           {vorlage.fehler === "Abgebrochen." ? <b>Dieser Versuch wurde abgebrochen.</b> : <><b>Dieser Versuch ist fehlgeschlagen.</b> {vorlage.fehler}</>} Alle Angaben{vorlage.dateiName ? " und die Datei" : ""} sind übernommen: Ändere bei Bedarf etwas und erzeuge nochmals.
+        </div>
+      )}
+
+      {!aktiv && !ergebnis && entwurf && (
+        <div className="msg ok" role="status">
+          <b>Entwurf aus dem Assistenten übernommen.</b> Prüfe Fach und Zielstufe. Kernaufgabe und Zugänge stehen unter «Aufgaben beschreiben», dort kannst du sie ändern.
         </div>
       )}
 
@@ -661,7 +673,7 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
                   <label htmlFor="aufgaben">Anzahl Aufgaben pro Zugang (leer = KI entscheidet)</label>
                   <input id="aufgaben" type="number" min={1} max={12} step={1} inputMode="numeric" value={s.aufgaben} onChange={(e) => set("aufgaben", e.target.value)} disabled={busy} placeholder="automatisch" style={{ maxWidth: "9rem" }} />
                   <label htmlFor="aufgabenText">Aufgaben beschreiben</label>
-                  <textarea id="aufgabenText" rows={3} maxLength={2000} value={s.aufgabenText} onChange={(e) => set("aufgabenText", e.target.value)} disabled={busy} placeholder="z. B. 1. Dichte aus Masse und Volumen berechnen, 2. Stoffe anhand der Dichte bestimmen, 3. Fehler in einer Rechnung finden" />
+                  <textarea id="aufgabenText" rows={entwurf ? 9 : 3} maxLength={2000} value={s.aufgabenText} onChange={(e) => set("aufgabenText", e.target.value)} disabled={busy} placeholder="z. B. 1. Dichte aus Masse und Volumen berechnen, 2. Stoffe anhand der Dichte bestimmen, 3. Fehler in einer Rechnung finden" />
                   <label className="check" style={{ marginTop: ".8rem", fontWeight: 400, minHeight: 44 }}>
                     <input type="checkbox" checked={s.latex} onChange={(e) => set("latex", e.target.checked)} disabled={busy} />
                     Formeln in LaTeX (für Mathematik und Physik)

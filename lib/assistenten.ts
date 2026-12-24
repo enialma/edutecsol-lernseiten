@@ -15,6 +15,8 @@ export type Bot = {
   weiter: string;
   /** Vorschläge unter der letzten Antwort; ein Klick sendet sie. */
   chips: string[];
+  /** Lässt sich aus dem Gespräch der Entwurf einer Lernseite ableiten? */
+  lernseite: boolean;
 };
 
 export const BOTS: Bot[] = [
@@ -26,6 +28,7 @@ export const BOTS: Bot[] = [
     placeholder: "z. B. Prozentrechnen für den Detailhandel, 1. Lehrjahr",
     weiter: "z. B. Mit einem Beispiel aus der Pflege",
     chips: ["Einfacher formulieren", "Anderes Berufsfeld", "Lösung zeigen"],
+    lernseite: true,
   },
   {
     id: "pruef",
@@ -35,6 +38,7 @@ export const BOTS: Bot[] = [
     placeholder: "z. B. Zwei Fragen zu Mittelwert und Median, Berufsmaturität",
     weiter: "z. B. Eine Frage zum Begründen dazu",
     chips: ["Schwieriger", "Zwei weitere Fragen", "Punkte anpassen"],
+    lernseite: true,
   },
   {
     id: "text",
@@ -44,6 +48,7 @@ export const BOTS: Bot[] = [
     placeholder: "z. B. Vereinfache auf B1: …",
     weiter: "z. B. Bitte auf A2",
     chips: ["Noch kürzer", "Fachwörter erklären", "Fragen zum Text"],
+    lernseite: true,
   },
   {
     id: "plan",
@@ -53,6 +58,7 @@ export const BOTS: Bot[] = [
     placeholder: "z. B. 45 Minuten zum Einstieg ins Prozentrechnen, 1. Lehrjahr",
     weiter: "z. B. Mit einer Übung am Computer",
     chips: ["Mehr Partnerarbeit", "Auf 45 Minuten kürzen", "Hausaufgabe ergänzen"],
+    lernseite: true,
   },
   {
     id: "brief",
@@ -62,6 +68,7 @@ export const BOTS: Bot[] = [
     placeholder: "z. B. Kurze Einladung zum Elternabend, freundlich",
     weiter: "z. B. Mit einem Hinweis zur Anmeldung",
     chips: ["Kürzer", "In einfacher Sprache", "Auf Englisch"],
+    lernseite: false,
   },
 ];
 

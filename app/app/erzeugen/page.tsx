@@ -9,12 +9,13 @@ import Form from "./Form";
 import { DESIGNS } from "@/lib/designs";
 import { getAuftragVoll, laufenderAuftrag, letzteErzeugung } from "@/lib/auftraege";
 import AuftragAbgleich from "../AuftragAbgleich";
+import { getGespraech } from "@/lib/assistent";
 
 export const dynamic = "force-dynamic";
 
-export default async function ErzeugenPage({ searchParams }: { searchParams: Promise<{ bild?: string; typ?: string; von?: string }> }) {
+export default async function ErzeugenPage({ searchParams }: { searchParams: Promise<{ bild?: string; typ?: string; von?: string; entwurf?: string }> }) {
   const session = await auth();
-  const { bild, typ, von } = await searchParams;
+  const { bild, typ, von, entwurf: ausGespraech } = await searchParams;
   const isAdmin = session!.user.role === "admin";
   const eigene = await listImages(Number(session!.user.id), "mine");
   // «In eine Lernseite einbauen» von einem fremden Bild (nur Admins dürfen das): dieses Bild zusätzlich anbieten
@@ -51,6 +52,8 @@ export default async function ErzeugenPage({ searchParams }: { searchParams: Pro
         text: alt.material && !alt.material_name ? alt.material : "",
       }
     : null;
+  // ?entwurf=<Gespräch>: Entwurf aus dem Assistenten (nur aus eigenen Gesprächen)
+  const entwurf = !vorlage && ausGespraech && /^\d+$/.test(ausGespraech) ? (await getGespraech(Number(ausGespraech), userId))?.entwurf ?? null : null;
   return (
     <>
       <AppShell active="neu">
@@ -62,13 +65,14 @@ export default async function ErzeugenPage({ searchParams }: { searchParams: Pro
               {swissOnly && <p className="swiss-note">Deine Schule nutzt nur KI mit Standort Schweiz (Infomaniak).</p>}
             </div>
           </header>
+          {ausGespraech && !vorlage && !entwurf && <div className="msg err" role="status">Diesen Entwurf gibt es nicht mehr. Öffne das Gespräch im Assistenten und erstelle ihn neu.</div>}
           {providers.length === 0 ? (
             <div className="msg err">{swissOnly ? "Infomaniak ist gerade nicht eingerichtet. Bitte info@edutecsol.ch melden." : "Noch kein KI-Anbieter konfiguriert (ANTHROPIC_API_KEY, OPENAI_API_KEY oder INFOMANIAK_TOKEN fehlt)."}</div>
           ) : (
             <Form providers={providers} presets={presets} bilder={bilder} initialBild={bild ? Number(bild) : 0} initialTyp={typ} isAdmin={isAdmin} designs={DESIGNS}
               laeuft={lauf ? { id: lauf.id, titel: lauf.titel, fortschritt: lauf.fortschritt, sekunden: lauf.sekunden } : null}
               letzte={letzte ? { id: letzte.id, status: letzte.status, titel: letzte.titel, fehler: letzte.fehler, page_id: letzte.page_id } : null}
-              vorlage={vorlage} />
+              vorlage={vorlage} entwurf={entwurf} />
           )}
               </AppShell>
     </>

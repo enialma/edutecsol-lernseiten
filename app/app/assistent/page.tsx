@@ -24,14 +24,14 @@ export default async function AssistentPage({ searchParams }: { searchParams: Pr
         <header className="page-head as-oben">
           <div>
             <h1>Assistent</h1>
-            <p>Im Gespräch vorbereiten, daraus Unterricht machen.</p>
+            <p>Hier klärst du deine Idee im Gespräch. Die fertige Seite für die Lernenden entsteht danach unter «Neue Seite».</p>
           </div>
           <div className="as-kopf">
             {gespraech && <Loeschen action={loescheGespraechAction} id={gespraech.id} text="Gespräch löschen" was="Dieses Gespräch löschen" />}
             <Link className="btn ghost" href="/app/assistent">Neues Gespräch</Link>
           </div>
         </header>
-        <Chat bot={bot} gespraech={gespraech?.id ?? null} verlauf={gespraech?.nachrichten ?? []} aufgebraucht={quota.limit !== null && quota.used >= quota.limit} />
+        <Chat bot={bot} gespraech={gespraech?.id ?? null} verlauf={gespraech?.nachrichten ?? []} entwurfAlt={gespraech?.entwurf ?? null} aufgebraucht={quota.limit !== null && quota.used >= quota.limit} />
       </AppShell>
     );
   }
@@ -42,7 +42,7 @@ export default async function AssistentPage({ searchParams }: { searchParams: Pr
       <header className="page-head">
         <div>
           <h1>Assistent</h1>
-          <p>Im Gespräch vorbereiten, daraus Unterricht machen.</p>
+          <p>Hier klärst du deine Idee im Gespräch. Die fertige Seite für die Lernenden entsteht danach unter «Neue Seite».</p>
         </div>
       </header>
       {g && <div className="msg err" role="status">Dieses Gespräch gibt es nicht mehr. Gespräche werden {AUFBEWAHRUNG_TAGE} Tage nach der letzten Nachricht gelöscht.</div>}

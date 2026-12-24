@@ -4,6 +4,7 @@
 import type { ChatMsg } from "./ai";
 import { botVon, VERLAUF_NACHRICHTEN, VERLAUF_ZEICHEN, type BotId } from "./assistenten";
 import { db, ready } from "./db";
+import type { Entwurf } from "./entwurf";
 
 const num = (v: string | undefined, fallback: number) => (v && /^\d+$/.test(v.trim()) ? Number(v) : fallback);
 
@@ -49,6 +50,7 @@ function bereit(): Promise<void> {
         output_tokens INTEGER NOT NULL DEFAULT 0,
         PRIMARY KEY (user_id, monat)
       )`);
+      await sql.query(`ALTER TABLE assistent_gespraeche ADD COLUMN IF NOT EXISTS entwurf TEXT`);
       await sql.query(ABGELAUFEN_LOESCHEN);
     })().catch((e) => {
       bereitPromise = null;
@@ -116,22 +118,23 @@ export async function listGespraeche(userId: number): Promise<Gespraech[]> {
   )) as Gespraech[];
 }
 
-export async function getGespraech(id: number, userId: number): Promise<(Gespraech & { nachrichten: ChatMsg[] }) | null> {
+export async function getGespraech(id: number, userId: number): Promise<(Gespraech & { nachrichten: ChatMsg[]; entwurf: Entwurf | null }) | null> {
   if (!Number.isSafeInteger(id) || id < 1 || id > 2147483647) return null;
   const rows = await q(
-    `SELECT id, bot, titel, to_char(updated_at AT TIME ZONE 'Europe/Zurich', 'DD.MM.YYYY') AS datum
+    `SELECT id, bot, titel, entwurf, to_char(updated_at AT TIME ZONE 'Europe/Zurich', 'DD.MM.YYYY') AS datum
      FROM assistent_gespraeche WHERE id = $1 AND user_id = $2 AND updated_at >= ${FRIST}`,
     [id, userId]
   );
   if (!rows[0]) return null;
   const n = await q(`SELECT rolle, inhalt FROM assistent_nachrichten WHERE gespraech_id = $1 ORDER BY id`, [id]);
-  return { ...(rows[0] as Gespraech), nachrichten: n.map((r) => ({ role: r.rolle as ChatMsg["role"], content: String(r.inhalt) })) };
+  const entwurf = rows[0].entwurf ? (JSON.parse(String(rows[0].entwurf)) as Entwurf) : null;
+  return { ...(rows[0] as Gespraech), entwurf, nachrichten: n.map((r) => ({ role: r.rolle as ChatMsg["role"], content: String(r.inhalt) })) };
 }
 
-/** Frage und Antwort zusammen speichern; ohne id entsteht ein neues Gespräch. null = Gespräch inzwischen gelöscht. */
+/** Frage und Antwort zusammen speichern; ohne id entsteht ein neues Gespräch. Ein alter Entwurf passt danach nicht mehr und fällt weg. null = Gespräch inzwischen gelöscht. */
 export async function speichere(v: { id: number | null; userId: number; bot: BotId; frage: string; antwort: string }): Promise<number | null> {
   const kopf = v.id
-    ? `UPDATE assistent_gespraeche SET updated_at = NOW() WHERE id = $1 AND user_id = $2 RETURNING id`
+    ? `UPDATE assistent_gespraeche SET updated_at = NOW(), entwurf = NULL WHERE id = $1 AND user_id = $2 RETURNING id`
     : `INSERT INTO assistent_gespraeche (bot, user_id, titel) VALUES ($1, $2, $5) RETURNING id`;
   const params: unknown[] = [v.id ?? v.bot, v.userId, v.frage, v.antwort];
   if (!v.id) params.push(titelAus(v.frage));
@@ -143,6 +146,12 @@ export async function speichere(v: { id: number | null; userId: number; bot: Bot
     params
   );
   return rows[0] ? Number(rows[0].gespraech_id) : null;
+}
+
+/** Entwurf beim Gespräch ablegen; die Löschfrist ändert sich nicht. false = Gespräch inzwischen gelöscht. */
+export async function speichereEntwurf(id: number, userId: number, e: Entwurf): Promise<boolean> {
+  const rows = await q(`UPDATE assistent_gespraeche SET entwurf = $3 WHERE id = $1 AND user_id = $2 RETURNING id`, [id, userId, JSON.stringify(e)]);
+  return rows.length > 0;
 }
 
 export async function loescheGespraech(id: number, userId: number) {
@@ -237,6 +246,24 @@ SO SIEHT EIN ELTERNBRIEF AUS
 export function assistentSystemPrompt(bot: BotId): string {
   return `${AUFTRAG[bot]}\n\n${REGELN}`;
 }
+
+/** Letzte Nachricht an die KI, wenn aus dem Gespräch ein Entwurf entstehen soll. */
+export const ENTWURF_FRAGE = "Leite aus unserem Gespräch den Entwurf für eine Lernseite ab, genau im verlangten Format. Massgebend ist die neueste Fassung.";
+
+export const ENTWURF_PROMPT = `Du leitest aus einem Gespräch zwischen einer Lehrperson und einem Assistenten den Entwurf für eine Lernseite ab. Eine Lernseite hat eine Kernaufgabe und drei Zugänge zur gleichen Aufgabe.
+
+Antworte genau mit diesen sieben Zeilen, jede beginnt mit dem Wort in Grossbuchstaben und einem Doppelpunkt, ohne weiteren Text:
+THEMA: das Thema in höchstens acht Wörtern
+FACH: das Schulfach, z. B. Mathematik; ist es weder genannt noch eindeutig, schreib -
+STUFE: Stufe, Lehrjahr und Beruf, soweit im Gespräch genannt; sonst schreib -
+KERNAUFGABE: die Aufgabe für alle Lernenden mit allen nötigen Angaben und Zahlen aus dem Gespräch, höchstens 100 Wörter, an die Lernenden gerichtet
+A: Zugang «Mit Unterstützung»: welche Hilfen es gibt (z. B. vorgegebene Schritte, Leitfragen, Satzanfänge), höchstens 25 Wörter
+B: Zugang «Eigenständig»: was die Lernenden selbst machen und womit sie sich prüfen, höchstens 25 Wörter
+C: Zugang «Vertiefung»: welche Begründung, Verallgemeinerung oder Übertragung dazukommt, höchstens 25 Wörter
+
+Die drei Zugänge bearbeiten dieselbe Kernaufgabe, nur Hilfe und Tiefe unterscheiden sich. Verrate die Lösung nicht. Aus Prüfungsfragen, einem Text oder einer Lektionsplanung wählst du die Aufgabe, die das Thema am besten trifft. Erfinde keine Fakten und keine Quellen.
+
+${REGELN}`;
 
 /** Antwort säubern: Denkblöcke, Markdown-Reste, Emojis und ß entfernen. */
 export function saubereAntwort(s: string): string {
