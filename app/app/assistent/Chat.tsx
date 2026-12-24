@@ -122,7 +122,7 @@ export default function Chat({ bot, gespraech, verlauf, aufgebraucht }: { bot: B
         )}
         <label htmlFor="as-input">Deine Nachricht</label>
         <div className="as-row">
-          <textarea id="as-input" ref={inputRef} rows={2} value={input} placeholder={msgs.length ? "z. B. Mit einem Beispiel aus der Pflege" : bot.placeholder} disabled={gesperrt}
+          <textarea id="as-input" ref={inputRef} rows={2} value={input} placeholder={msgs.length ? bot.weiter : bot.placeholder} disabled={gesperrt}
             aria-describedby="as-note" aria-invalid={zuLang || undefined}
             onChange={(e) => setInput(e.target.value)}
             // Am Computer sendet Enter (Umschalt+Enter = neue Zeile), am Handy macht Enter eine neue Zeile

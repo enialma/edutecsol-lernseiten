@@ -723,7 +723,6 @@ td .lauf{margin-bottom:.3rem}
 
 /* ===== Assistent (KI-Chat für Lehrpersonen): Auswahl, letzte Gespräche, Gespräch ===== */
 .as-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:.75rem}
-.as-tiles .type{max-width:360px}
 .as-liste{margin-top:2rem}
 .as-liste ul{list-style:none;margin:0;padding:0}
 .as-liste li{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem;padding:.6rem 1.5rem;border-bottom:1px solid var(--hair)}

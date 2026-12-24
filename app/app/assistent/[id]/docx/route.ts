@@ -36,7 +36,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ id: str
   return new Response(new Uint8Array(buf), {
     headers: {
       "Content-Type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
-      "Content-Disposition": `attachment; filename="${name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}-${g.id}.docx"`,
+      "Content-Disposition": `attachment; filename="${name.toLowerCase().replace(/ü/g, "ue").replace(/[^a-z0-9]+/g, "-")}-${g.id}.docx"`,
       "Cache-Control": "private, no-store",
     },
   });
