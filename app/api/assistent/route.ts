@@ -1,7 +1,8 @@
 // Assistent: eine Antwort auf die Nachricht einer angemeldeten Lehrperson. Der Verlauf kommt aus der Datenbank, nicht vom
 // Browser. KI nur über Infomaniak (Schweiz). Das Monatslimit wird vor dem Aufruf reserviert, Fehlversuche zählen nicht.
 import { auth } from "@/auth";
-import { chat, providerReady } from "@/lib/ai";
+import { providerReady } from "@/lib/ai";
+import { frageInfomaniak } from "@/lib/assistent-ki";
 import {
   ASSISTENT_MODELL, assistentQuotaFor, assistentSystemPrompt, getGespraech, gibZurueck, istBot, LIMIT_ASSISTENT, MAX_ANTWORT_TOKENS,
   reserviere, saubereAntwort, speichere, verlaufFuerKi, zaehleTokens,
@@ -48,17 +49,17 @@ export async function POST(req: Request) {
 
   try {
     // Ohne req.signal: Wer die Seite verlässt, findet die Antwort später im gespeicherten Gespräch
-    const r = await chat("infomaniak", {
+    const r = await frageInfomaniak({
       system: assistentSystemPrompt(bot), messages: verlaufFuerKi(alt?.nachrichten ?? [], text),
       maxTokens: MAX_ANTWORT_TOKENS, model: ASSISTENT_MODELL, signal: AbortSignal.timeout(ZEITLIMIT_MS),
     });
     const antwort = saubereAntwort(r.text);
-    if (!antwort) throw new Error("leere Antwort");
+    if (!antwort) throw new Error(`leere Antwort (${r.outputTokens} Tokens${r.gekuerzt ? ", Budget aufgebraucht" : ""})`);
     const id = await speichere({ id: gespraechId, userId: konto.id, bot, frage: text, antwort });
     await zaehleTokens(konto.id, monat, r.inputTokens, r.outputTokens).catch(() => {});
     if (!id) return json({ error: "Dieses Gespräch wurde inzwischen gelöscht." }, 404);
     const quota = await assistentQuotaFor(konto.id, isAdmin).catch(() => null);
-    return json({ gespraech: id, antwort, gekuerzt: r.outputTokens >= MAX_ANTWORT_TOKENS, rest: quota && quota.limit !== null ? Math.max(0, quota.limit - quota.used) : null });
+    return json({ gespraech: id, antwort, gekuerzt: r.gekuerzt, rest: quota && quota.limit !== null ? Math.max(0, quota.limit - quota.used) : null });
   } catch (e) {
     await gibZurueck(konto.id, monat).catch(() => {});
     // Nur die Fehlermeldung ins Protokoll, keine Inhalte des Gesprächs

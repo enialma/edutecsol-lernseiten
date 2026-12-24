@@ -11,7 +11,7 @@ const num = (v: string | undefined, fallback: number) => (v && /^\d+$/.test(v.tr
 export const LIMIT_ASSISTENT = num(process.env.QUOTA_ASSISTENT, 200);
 /** Tage ab der letzten Nachricht, nach denen ein Gespräch gelöscht wird. */
 export const AUFBEWAHRUNG_TAGE = Math.max(1, num(process.env.ASSISTENT_TAGE, 30));
-/** Optionales Infomaniak-Modell nur für den Assistenten; leer = Standard von chat() in lib/ai.ts. */
+/** Optionales Infomaniak-Modell nur für den Assistenten; leer = Infomaniak-Standard aus lib/ai.ts. */
 export const ASSISTENT_MODELL = (process.env.ASSISTENT_INFOMANIAK_MODEL ?? "").trim() || undefined;
 /** Obergrenze der Antwort (Tokens). */
 export const MAX_ANTWORT_TOKENS = 1500;
