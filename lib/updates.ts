@@ -14,6 +14,8 @@ export const UPDATES: Update[] = [
       { art: "neu", text: "Assistent für Lehrpersonen: Fallbeispiel, Prüfungsfragen, Text vereinfachen, Lektionsplanung und Elternbrief im Gespräch erarbeiten, kopieren oder als Word speichern." },
       { art: "neu", text: "«Daraus eine Lernseite machen» leitet aus dem Gespräch einen Entwurf ab und füllt «Neue Seite» damit aus." },
       { art: "neu", text: "200 Nachrichten pro Monat, getrennt vom Kontingent für Lernseiten." },
+      { art: "besser", text: "Lernseiten mit Claude entstehen mit einem neueren Modell und sind deutlich schneller fertig." },
+      { art: "besser", text: "Neue Abos enthalten pro Monat 5 Lernseiten mit Claude und bis zu 500 Nachrichten mit dem Lerncoach. Bestehende Abos behalten ihre bisherigen Mengen." },
     ],
   },
   {
