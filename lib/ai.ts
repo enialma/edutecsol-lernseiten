@@ -36,7 +36,7 @@ export function providersFor(swissOnly: boolean): Provider[] {
   return availableProviders().filter((p) => !swissOnly || SWISS_PROVIDERS.includes(p));
 }
 
-export const CLAUDE_MODEL = process.env.CLAUDE_MODEL || "claude-opus-5";
+export const CLAUDE_MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-6";
 // Leerzeichen und Anführungszeichen aus dem Env-Wert entfernen (häufige Fehler beim Eintragen im Dashboard)
 const clean = (v: string | undefined) => (v ?? "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
 export const INFOMANIAK_MODEL = clean(process.env.INFOMANIAK_MODEL) || "Qwen/Qwen3.5-397B-A17B-FP8";
