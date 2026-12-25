@@ -1,0 +1,20 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="1440" height="790" viewBox="0 0 1440 790" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Drei Wege" clip-path="url(#clip0_0_68)">
+<g id="Group">
+<path id="Vector" d="M200 716C320 716 360 752 480 752H900C1130 752 1280 690 1440 590" stroke-width="3" stroke-linecap="round" stroke="#4F667C"/>
+<path id="Vector_2" d="M200 716C320 716 360 668 480 668H640C780 668 840 560 1000 440C1160 320 1320 260 1440 200" stroke-width="3" stroke-linecap="round" stroke="#4F667C"/>
+<path id="Vector_3" d="M0 716H700C860 716 900 560 1100 480C1300 400 1320 410 1440 400" stroke-width="3" stroke-linecap="round" stroke="#FF8A33"/>
+</g>
+<g id="Group_2">
+<path id="Vector_4" d="M480 675C483.866 675 487 671.866 487 668C487 664.134 483.866 661 480 661C476.134 661 473 664.134 473 668C473 671.866 476.134 675 480 675Z" fill="#1E3246" stroke-width="3" stroke="#4F667C"/>
+<path id="Vector_5" d="M640 723C643.866 723 647 719.866 647 716C647 712.134 643.866 709 640 709C636.134 709 633 712.134 633 716C633 719.866 636.134 723 640 723Z" fill="#1E3246" stroke-width="3" stroke="#FF8A33"/>
+<path id="Vector_6" d="M820 759C823.866 759 827 755.866 827 752C827 748.134 823.866 745 820 745C816.134 745 813 748.134 813 752C813 755.866 816.134 759 820 759Z" fill="#1E3246" stroke-width="3" stroke="#4F667C"/>
+</g>
+<path id="Vector_7" d="M200 725C204.971 725 209 720.971 209 716C209 711.029 204.971 707 200 707C195.029 707 191 711.029 191 716C191 720.971 195.029 725 200 725Z" fill="#FF8A33"/>
+</g>
+<defs>
+<clipPath id="clip0_0_68">
+<rect width="1440" height="790" fill="white"/>
+</clipPath>
+</defs>
+</svg>

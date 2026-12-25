@@ -21,44 +21,76 @@
 <link rel="icon" type="image/png" href="favicon-32.png" sizes="32x32">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="preload" href="/fonts/source-serif-4-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="/fonts/source-serif-4-latin-display500-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/lw.css">
 <style>
-  /* Hero */
-  .hero{padding:clamp(2.2rem,5vw,4rem) 0 clamp(2rem,4vw,3.5rem)}
-  .hero .wrap{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(1.5rem,4vw,3.5rem);align-items:start}
+  /* Kopfzeile und Hero nach Figma «Lernwege-Startseite-Hero» (25.12.2026) */
+  /* Schnitt für grosse Titel (optische Grösse 60, fett 500), nur für den Haupttitel */
+  @font-face{font-family:"Source Serif 4 Display";font-style:normal;font-weight:500;font-display:swap;src:url("/fonts/source-serif-4-latin-display500-normal.woff2") format("woff2")}
+  @font-face{font-family:"Source Serif 4 Display";font-style:italic;font-weight:500;font-display:swap;src:url("/fonts/source-serif-4-latin-display500-italic.woff2") format("woff2")}
+  :root{--wrap:1248px;--feldrand:#8593A0;--hellblau:#D5DEE7;--grau:#56616D}
+  .lw-header .wrap{min-height:78px}
+  .lw-header .wordmark{gap:.625rem}
+  .lw-header .wordmark .name{font-weight:500;font-size:1.625rem}
+  .lw-header .wordmark .by{font-size:.875rem;letter-spacing:0;text-transform:none;font-weight:400;color:var(--grau)}
+  .lw-nav{gap:1.75rem;font-size:1rem}
+  .lw-header .btn,.hero .btn{font-size:1rem;line-height:22px;padding:13px 23px;border-radius:10px;justify-content:center}
+  .lw-header .btn{border-color:var(--feldrand)}
+  .kopf-rechts{display:none}
+  .hero{background:var(--navy);color:#fff;position:relative;overflow:hidden;padding:88px 0 160px}
+  .hero .wrap{position:relative;display:grid;grid-template-columns:minmax(0,720px) 420px;justify-content:space-between;gap:3rem;align-items:start}
   .hero .wrap > *{min-width:0}
-  .hero .cta{display:flex;gap:.7rem;flex-wrap:wrap;margin-top:.3rem}
-  @media (max-width:900px){.hero .wrap{grid-template-columns:1fr}}
+  .hero .wege{position:absolute;left:50%;bottom:0;transform:translateX(-50%);width:max(100%,1440px);max-width:none;height:auto;pointer-events:none}
+  .hero .wege.mobil{display:none}
+  .hero .display{font-family:"Source Serif 4 Display",var(--serif);color:#fff;font-size:clamp(3.5rem,5.83vw,5.25rem);line-height:1.0714;margin:0 0 28px}
+  .hero .display em{color:inherit;font-weight:500}
+  .hero .lead{color:var(--hellblau);font-size:1.25rem;line-height:1.6;max-width:560px;margin:0 0 28px}
+  .hero .cta{display:flex;gap:14px;flex-wrap:wrap}
+  .hero .btn.ghost{color:#fff;border-color:var(--hellblau)}
+  .hero .btn.ghost:hover{background:rgba(255,255,255,.08);color:#fff;border-color:#fff}
+  .hero .gratis-hinweis{color:var(--hellblau);font-size:.9375rem;line-height:1.6;max-width:560px;margin:28px 0 0}
+  .hero a:focus-visible{outline:2px solid #fff;outline-offset:3px}
 
-  /* Live-Demo: erst Vorschaubild, nach Klick die echte Lernseite */
-  .hero .wrap{align-items:stretch}
-  .hero .right{display:flex;flex-direction:column;min-width:0}
-  .demo{flex:1;display:flex;flex-direction:column;background:#fff;border:1px solid var(--line-strong);border-radius:var(--r-lg);overflow:hidden;box-shadow:var(--shadow)}
-  .demo .bar{display:flex;align-items:center;justify-content:space-between;gap:.6rem;padding:.55rem .6rem .55rem .9rem;border-bottom:1px solid var(--line);background:var(--paper);flex-wrap:wrap}
-  .demo .tabs{display:flex;gap:.25rem;flex-wrap:wrap}
-  .demo .tabs button{font:inherit;font-size:.82rem;font-weight:600;padding:.38rem .75rem;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--ink-soft);cursor:pointer}
-  .demo .tabs button:hover{color:var(--ink)}
-  .demo .tabs button.on{background:#fff;color:var(--ink);border-color:var(--line-strong)}
-  .demo .open{font-size:.8rem;white-space:nowrap}
-  .stage{position:relative;flex:1;min-height:clamp(420px,50vw,640px);background:#fff}
-  .stage iframe,.stage .poster{position:absolute;inset:0;width:100%;height:100%;border:0;display:block}
-  .stage .poster{object-fit:cover;object-position:top;transition:opacity .35s}
-  .stage.live .poster{opacity:0;pointer-events:none}
-  .stage .veil{position:absolute;inset:0;background:linear-gradient(to top,rgba(30,50,70,.42),rgba(30,50,70,0) 55%);transition:opacity .35s}
-  .stage.live .veil{opacity:0;pointer-events:none}
-  .stage .play{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:inherit;font-size:1rem;font-weight:600;background:var(--terra);color:#fff;border:0;border-radius:999px;padding:.85rem 1.5rem .85rem 1.2rem;cursor:pointer;display:inline-flex;align-items:center;gap:.6rem;box-shadow:0 12px 30px -8px rgba(184,72,22,.6);transition:transform .15s,background .15s}
-  .stage .play:hover{transform:translate(-50%,-50%) scale(1.04);background:var(--terra-deep)}
-  .stage .play svg{width:1.1rem;height:1.1rem;fill:currentColor}
-  .stage.live .play{display:none}
-  .stage .hint{position:absolute;left:50%;bottom:.9rem;transform:translateX(-50%);background:var(--navy);color:#fff;font-size:.82rem;font-weight:600;padding:.45rem .9rem;border-radius:999px;box-shadow:var(--shadow);pointer-events:none;opacity:0;transition:opacity .3s;white-space:nowrap}
-  .stage .hint.show{opacity:1}
-  .stage .mobile-open{display:none;position:absolute;left:50%;bottom:1rem;transform:translateX(-50%);white-space:nowrap}
-  .demo-cap{display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;font-size:.82rem;color:var(--ink-soft);margin:.7rem .2rem 0}
-  @media (max-width:700px){
-    .stage{min-height:300px;aspect-ratio:16/10}
-    .stage .play,.stage .hint,.stage iframe{display:none}
-    .stage .mobile-open{display:inline-flex}
-    .demo .open{display:none}
+  /* Anmeldekarte */
+  .anmelden{background:#fff;color:var(--ink);border-radius:20px;padding:32px 36px;box-shadow:0 24px 56px rgba(10,20,33,.35);display:flex;flex-direction:column;gap:20px;scroll-margin-top:98px}
+  .anmelden[hidden],.anmelden [hidden]{display:none}
+  .anmelden h2{font-size:2.125rem;line-height:42px;margin:0}
+  .anmelden form{margin:0;display:flex;flex-direction:column;gap:20px}
+  .anmelden .btn{width:100%}
+  .anmelden .btn.ms{border-color:var(--feldrand);gap:12px}
+  .anmelden .trenner{display:flex;align-items:center;gap:14px;font-size:.875rem;line-height:20px;color:var(--grau)}
+  .anmelden .trenner::before,.anmelden .trenner::after{content:"";flex:1;height:1px;background:var(--line)}
+  .anmelden label{font-size:.9375rem;line-height:20px;margin:0 0 8px}
+  .anmelden input{height:48px;border-color:var(--feldrand);border-radius:10px}
+  .anmelden .fehler{margin:0;font-size:.9375rem;color:var(--err)}
+  .anmelden .zugang{margin:0;font-size:.875rem;line-height:22px;color:var(--grau)}
+  .anmelden .zugang a{font-weight:600}
+  .anmelden a:focus-visible,.anmelden button:focus-visible{outline:2px solid var(--terra);outline-offset:2px}
+
+  @media (max-width:1080px){
+    .kopf-rechts{display:flex;align-items:center;gap:1rem}
+    .kopf-rechts > a{color:var(--ink);font-weight:600;text-decoration:none;padding:.6rem 0}
+    .menu summary{font-size:1rem;line-height:22px;padding:13px 23px;border-color:var(--feldrand);border-radius:10px}
+    .hero .wrap{grid-template-columns:minmax(0,1fr) minmax(0,400px);gap:2rem}
+    .hero .display{font-size:clamp(2.75rem,5.4vw,3.5rem)}
+  }
+  @media (max-width:860px){
+    .lw-header .wrap{min-height:70px}
+    .lw-header .wrap,.hero .wrap{padding-left:20px;padding-right:20px}
+    .lw-header .wordmark .by{display:none}
+    .lw-header .wordmark .name{font-size:1.5rem}
+    .hero{padding:48px 0 160px}
+    .hero .wrap{grid-template-columns:minmax(0,1fr);gap:44px}
+    .hero .display{font-size:2.75rem;line-height:1.1136;margin-bottom:22px}
+    .hero .lead{font-size:1.125rem;line-height:28px;margin-bottom:22px}
+    .hero .gratis-hinweis{margin-top:22px}
+    .anmelden{max-width:440px;padding:32px 24px;scroll-margin-top:90px}
+  }
+  @media (max-width:520px){
+    .hero{padding-bottom:120px}
+    .hero .cta{flex-direction:column;gap:22px}
+    .hero .wege{display:none}
+    .hero .wege.mobil{display:block;left:0;transform:none;width:100%;height:120px;object-fit:cover;object-position:left}
   }
 
   /* Zitat-Band */
@@ -68,9 +100,6 @@
   .quote blockquote span{color:var(--ochre-hell);font-style:normal}
   .quote p{margin:0;color:#C9D2DC;font-size:1.02rem}
   @media (max-width:820px){.quote .wrap{grid-template-columns:1fr}}
-
-  .free-note{font-size:.88rem;color:var(--ink-soft);margin:.9rem 0 0;max-width:46ch}
-  .free-note b{color:var(--terra)}
 
   /* Band Lehrmittel «KI einfach erklärt» (27.11.2026) */
   .kiband{border-bottom:1px solid var(--line)}
@@ -89,25 +118,6 @@
   @media (max-width:900px){.kiband .wrap{grid-template-columns:1fr}}
   @media (max-width:520px){.kiband .route span.n{display:none}}
 
-  /* Hero navy (27.11.2026), seit 28.11.2026 ohne animiertes Netz */
-  .hero{background:var(--navy);color:#fff;position:relative;overflow:hidden}
-  .hero .wrap{position:relative}
-  .hero .kicker{color:var(--ochre-hell)}
-  .hero .display{color:#fff}
-  .hero .display em{color:var(--ochre-hell)}
-  .hero .lead{color:#D6E1EC}
-  .hero .btn.ghost{color:#fff;border-color:rgba(255,255,255,.45)}
-  .hero .btn.ghost:hover{background:rgba(255,255,255,.08);color:#fff;border-color:#fff}
-  .hero .free-note{color:#C9D2DC}
-  .hero .free-note b{color:var(--ochre-hell)}
-  .hero .facts{border-top-color:rgba(255,255,255,.25)}
-  .hero .facts b{color:#fff}
-  .hero .facts span{color:#C9D2DC}
-  .hero .demo{border-color:rgba(255,255,255,.2);box-shadow:0 24px 60px -20px rgba(0,0,0,.55)}
-  .hero .demo-cap{color:#C9D2DC}
-  .hero .demo-cap a{color:var(--ochre-hell)}
-  .hero .demo-academy{margin:.9rem .2rem 0;font-size:.9rem;color:#C9D2DC}
-  .hero .demo-academy a{color:#fff;font-weight:600;text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--ochre)}
   /* Datenschutz-Band */
   .trust{background:var(--cream);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:1.3rem 0}
   .trust .wrap{display:flex;align-items:center;gap:1.5rem}
@@ -259,9 +269,10 @@
     <a class="wordmark" href="/"><span class="name">Lernwege</span><span class="by">von EDUTECSOL</span></a>
     <nav class="lw-nav" aria-label="Hauptnavigation">
       <a href="#was-entsteht">Seitentypen</a><a href="#coach">Lerncoach</a><a href="#beispiele">Beispiele</a><a href="/zugang">Preise</a><a href="#fragen">Fragen</a>
-      <a class="btn small ghost" href="#werkzeuge">Kostenlos starten</a>
-      <a class="btn small terra" href="/app">Anmelden</a>
+      <a class="btn ghost" href="#werkzeuge">Kostenlos starten</a>
     </nav>
+    <div class="kopf-rechts">
+    <a href="#anmelden">Anmelden</a>
     <details class="menu">
       <summary>Menü</summary>
       <div class="panel">
@@ -270,48 +281,40 @@
         <a href="/app"><b>Anmelden</b></a>
       </div>
     </details>
+    </div>
   </div>
 </header>
 
 <section class="hero" id="top">
+  <img class="wege" src="/img/hero/drei-wege.svg" alt="" width="1440" height="790">
+  <img class="wege mobil" src="/img/hero/drei-wege-mobil.svg" alt="" width="390" height="120">
   <div class="wrap">
     <div>
-      <p class="kicker">Für Lehrpersonen</p>
       <h1 class="display">Lernseiten, die eine <em>Lernaufgabe</em> tragen.</h1>
-      <p class="lead">Lade Skript, Folien oder PDF hoch. In wenigen Minuten entsteht eine interaktive Lernseite mit mehreren Zugängen zur gleichen Aufgabe, Selbstkontrolle für die Lernenden und Lösungen für dich. Dazu Prüfungsvorbereitung, Lernspiel und Lernhilfe. Ohne Programmieren, ohne Konto für Lernende, auf Wunsch mit KI aus der Schweiz.</p>
+      <p class="lead">Lade Skript, Folien oder PDF hoch. In wenigen Minuten entsteht eine interaktive Lernseite mit mehreren Zugängen zur gleichen Aufgabe und Selbstkontrolle für die Lernenden.</p>
       <div class="cta">
-        <a class="btn terra arrow" href="#werkzeuge">Kostenlos ausprobieren</a>
-        <a class="btn ghost" href="/zugang">Zugang &amp; Preise</a>
+        <a class="btn terra" href="#werkzeuge">Kostenlos ausprobieren</a>
+        <a class="btn ghost" href="#beispiele">Beispiele ansehen</a>
       </div>
-      <p class="free-note"><b>Gratis und ohne Anmeldung:</b> Prompt-Generator und Bildprompt-Generator für deinen eigenen KI-Chat. Direkt erzeugen, sammeln und teilen ab CHF 8 im Monat.</p>
-      <div class="facts">
-        <div><b>5 Typen</b><span>Lernseite, Arbeitsblatt, Prüfung, Spiel, Lernhilfe</span></div>
-        <div><b>Eine Datei</b><span>Offline, Link, PDF und Moodle</span></div>
-        <div><b>KI nach Wahl</b><span>Claude, ChatGPT oder Infomaniak, Schweiz</span></div>
-      </div>
+      <p class="gratis-hinweis">Gratis und ohne Anmeldung: Prompt-Generator und Bildprompt-Generator.</p>
     </div>
-    <div class="right">
-      <div class="demo">
-        <div class="bar">
-          <div class="tabs" role="tablist" aria-label="Beispiel wählen">
-            <button type="button" class="on" role="tab" aria-selected="true" data-src="ki-geschichte.html" data-img="img/poster/ki-geschichte.jpg" data-title="Lernseite: Geschichte der KI">Lernseite</button>
-            <button type="button" role="tab" aria-selected="false" data-src="beispiel-pruefung.html" data-img="img/poster/beispiel-pruefung.jpg" data-title="Prüfungsvorbereitung: Lineare Ungleichungen">Prüfungsvorbereitung</button>
-            <button type="button" role="tab" aria-selected="false" data-src="beispiel-lernhilfe.html" data-img="img/poster/beispiel-lernhilfe.jpg" data-title="Lernhilfe: Lineare Optimierung">Lernhilfe</button>
-            <button type="button" role="tab" aria-selected="false" data-src="beispiel-lernspiel.html" data-img="img/poster/beispiel-lernspiel.jpg" data-title="Lernspiel: Lineare Optimierung">Lernspiel</button>
-          </div>
-          <a class="link open" id="demo-open" href="ki-geschichte.html" target="_blank" rel="noopener">In neuem Fenster öffnen ↗</a>
-        </div>
-        <div class="stage" id="demo-stage">
-          <img class="poster" id="demo-poster" src="img/poster/ki-geschichte.jpg" alt="Lernseite: Geschichte der KI" width="880" height="960" fetchpriority="high">
-          <div class="veil"></div>
-          <iframe id="demo-frame" title="Beispiel einer Lernseite, bedienbar" data-src="ki-geschichte.html"></iframe>
-          <button type="button" class="play" id="demo-play"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>Ausprobieren</button>
-          <div class="hint" id="demo-hint">Wähle Zugang A, B oder C</div>
-          <a class="btn terra mobile-open" id="demo-mobile" href="ki-geschichte.html" target="_blank" rel="noopener">Beispiel öffnen ↗</a>
-        </div>
-      </div>
-      <div class="demo-cap"><span>Vier echte Seiten aus Lernwege, direkt bedienbar: eine Lernseite zur Geschichte der KI und drei Seiten aus dem Mathematik-Stoff der Berufsmaturität. Weitere Fächer unter <a class="link" href="#beispiele">Beispiele</a>.</span><span>Reiter wechseln, Aufgaben lösen.</span></div>
-      <p class="demo-academy">Neu von der EDUTECSOL Academy®: <a href="https://ki.edutecsol.ch/ki-einfach" target="_blank" rel="noopener">Lehrmittel «KI einfach erklärt» für die Sekundarstufe&nbsp;II&nbsp;→</a></p>
+    <div class="anmelden" id="anmelden">
+      <h2>Anmelden</h2>
+      <form method="post" action="/api/auth/signin/microsoft-entra-id" data-anmelden>
+        <button class="btn ms"><img src="/img/hero/microsoft.svg" alt="" width="18" height="18">Mit Microsoft 365 anmelden</button>
+      </form>
+      <div class="trenner">oder mit Passwort</div>
+      <form method="post" action="/api/auth/callback/credentials" data-anmelden>
+        <div><label for="email">E-Mail</label><input id="email" name="email" type="email" autocomplete="username" required></div>
+        <div><label for="password">Passwort</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
+        <p class="fehler" id="anmelde-fehler" role="alert" hidden></p>
+        <button class="btn">Anmelden</button>
+      </form>
+      <p class="zugang">Noch keinen Zugang?<br><a href="/zugang">Zugang lösen</a>, ab CHF 8 im Monat</p>
+    </div>
+    <div class="anmelden" id="angemeldet" hidden>
+      <h2>Du bist angemeldet</h2>
+      <a class="btn" href="/app">Mein Bereich</a>
     </div>
   </div>
 </section>
@@ -560,39 +563,35 @@
 
 <script>
 (function(){
-  var stage=document.getElementById('demo-stage'), frame=document.getElementById('demo-frame'),
-      poster=document.getElementById('demo-poster'), open=document.getElementById('demo-open'),
-      mobile=document.getElementById('demo-mobile'), play=document.getElementById('demo-play'),
-      hint=document.getElementById('demo-hint'), tabs=[].slice.call(document.querySelectorAll('.demo .tabs button'));
-  var live=false, hintTimer=null, current=tabs[0];
-  function tidy(){
-    /* Gleiche Domain: Störendes in der eingebetteten Lernseite ausblenden (Rücklink, grosser Rand oben). */
-    try{
-      var d=frame.contentDocument; if(!d) return;
-      var st=d.createElement('style');
-      st.textContent='a.back,.back,a[href="index.html"],a[href="lernseiten-beispiele.html"]{display:none!important}body{padding-top:.75rem!important}';
-      d.head.appendChild(st);
-      d.addEventListener('pointerdown',function(){hint.classList.remove('show');},{once:true});
-    }catch(e){}
-  }
-  function showHint(){
-    hint.textContent=current.getAttribute('data-hint')||'Wähle Zugang A, B oder C';
-    hint.classList.add('show'); clearTimeout(hintTimer);
-    hintTimer=setTimeout(function(){hint.classList.remove('show');},7000);
-  }
-  frame.addEventListener('load',function(){ if(!frame.src) return; tidy(); stage.classList.add('live'); showHint(); });
-  function goLive(){ live=true; frame.src=current.getAttribute('data-src'); }
-  play.addEventListener('click',goLive);
-  tabs.forEach(function(b){
-    b.addEventListener('click',function(){
-      tabs.forEach(function(x){x.classList.remove('on');x.setAttribute('aria-selected','false');});
-      b.classList.add('on'); b.setAttribute('aria-selected','true'); current=b;
-      var src=b.getAttribute('data-src');
-      open.href=src; mobile.href=src;
-      poster.src=b.getAttribute('data-img'); poster.alt=b.getAttribute('data-title');
-      if(live){ stage.classList.remove('live'); frame.src=src; }
+  /* Anmeldekarte: gleiche Anmeldung wie /login (Auth.js). Das Schutz-Token wird erst beim Absenden geholt, vorher entsteht kein Cookie. */
+  var fehler=document.getElementById('anmelde-fehler');
+  [].slice.call(document.querySelectorAll('form[data-anmelden]')).forEach(function(form){
+    form.addEventListener('submit',function(e){
+      e.preventDefault();
+      var knopf=form.querySelector('button'); if(knopf.disabled) return;
+      knopf.disabled=true; fehler.hidden=true;
+      fetch('/api/auth/csrf',{cache:'no-store'}).then(function(r){return r.json();}).then(function(t){
+        var daten=new URLSearchParams(new FormData(form));
+        daten.set('csrfToken',t.csrfToken); daten.set('callbackUrl','/app');
+        return fetch(form.action,{method:'POST',headers:{'X-Auth-Return-Redirect':'1'},body:daten});
+      }).then(function(r){return r.json();}).then(function(a){
+        if(!a.url) throw new Error('keine Adresse');
+        if(new URL(a.url,location.href).searchParams.get('error')==='CredentialsSignin'){
+          fehler.textContent='E-Mail oder Passwort stimmt nicht.'; fehler.hidden=false; knopf.disabled=false;
+          document.getElementById('password').select();
+        } else location.href=a.url;
+      }).catch(function(){ location.href='/login'; });
     });
   });
+  /* Nach «Zurück» aus dem Browser-Speicher sind die Knöpfe wieder frei. */
+  window.addEventListener('pageshow',function(){[].slice.call(document.querySelectorAll('form[data-anmelden] button')).forEach(function(b){b.disabled=false;});});
+  /* Schon angemeldet? Nur fragen, wenn dieser Browser den geschützten Bereich schon benutzt hat (Zeitstempel aus IdleLogout). */
+  var war=null; try{war=localStorage.getItem('lw-last-activity');}catch(e){}
+  if(war) fetch('/api/auth/session',{cache:'no-store'}).then(function(r){return r.json();}).then(function(a){
+    if(!a||!a.user) return;
+    document.getElementById('anmelden').hidden=true; document.getElementById('angemeldet').hidden=false;
+    var oben=document.querySelector('.kopf-rechts > a'); oben.textContent='Mein Bereich'; oben.href='/app';
+  }).catch(function(){});
   var menu=document.querySelector('.menu');
   if(menu){[].slice.call(menu.querySelectorAll('a')).forEach(function(a){a.addEventListener('click',function(){menu.removeAttribute('open');});});}
 })();
