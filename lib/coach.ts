@@ -19,7 +19,9 @@ export const COACH_STIL_LABELS: Record<CoachStil, string> = {
 };
 export type CoachProvider = "infomaniak" | "claude";
 /** Nachrichten pro Lehrperson und Monat (Zusatzoption); Admins ohne Limit. */
-export const COACH_LIMIT_MONTH = Number(process.env.COACH_LIMIT_MONTH ?? 1000);
+export const COACH_LIMIT_MONTH = Number(process.env.COACH_LIMIT_MONTH ?? 500);
+/** Abos von vor der Umstellung im Dezember 2026 behalten 1000 Nachrichten (users.mengen_alt). */
+export const COACH_LIMIT_MONTH_ALT = Math.max(1000, COACH_LIMIT_MONTH);
 /** Nachrichten pro Seite und Tag (Schutz vor Missbrauch über einen geteilten Link). */
 export const COACH_LIMIT_PAGE_DAY = Number(process.env.COACH_LIMIT_PAGE_DAY ?? 400);
 export const COACH_MAX_INPUT = 600;
@@ -110,15 +112,16 @@ export async function logCoachUsage(pageId: number, inputTokens: number, outputT
 }
 
 /** Verbrauch: heute auf dieser Seite und diesen Monat über alle Seiten der Lehrperson. */
-export async function coachUsage(pageId: number, ownerId: number): Promise<{ today: number; month: number }> {
+export async function coachUsage(pageId: number, ownerId: number): Promise<{ today: number; month: number; limit: number }> {
   const rows = await q(
     `SELECT
        COALESCE((SELECT messages FROM coach_usage WHERE page_id = $1 AND day = CURRENT_DATE), 0)::int AS today,
        COALESCE((SELECT SUM(cu.messages) FROM coach_usage cu JOIN pages p ON p.id = cu.page_id
-                 WHERE p.user_id = $2 AND cu.day >= date_trunc('month', CURRENT_DATE)), 0)::int AS month`,
+                 WHERE p.user_id = $2 AND cu.day >= date_trunc('month', CURRENT_DATE)), 0)::int AS month,
+       (SELECT mengen_alt FROM users WHERE id = $2) AS alt`,
     [pageId, ownerId]
   );
-  return { today: Number(rows[0]?.today ?? 0), month: Number(rows[0]?.month ?? 0) };
+  return { today: Number(rows[0]?.today ?? 0), month: Number(rows[0]?.month ?? 0), limit: rows[0]?.alt === true ? COACH_LIMIT_MONTH_ALT : COACH_LIMIT_MONTH };
 }
 
 /** Anonyme Auswertung: Zähler je Reiter/Zugang (kein Inhalt). */

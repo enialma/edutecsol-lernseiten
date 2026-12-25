@@ -4,7 +4,7 @@ import { chat, providerReady, type ChatMsg } from "@/lib/ai";
 import { getPageByToken } from "@/lib/pages";
 import {
   cleanReply, coachAllowedFor, coachSystemPrompt, coachUsage, logCoachTopic, logCoachUsage, rateLimited,
-  COACH_LIMIT_MONTH, COACH_LIMIT_PAGE_DAY, COACH_MAX_INPUT, COACH_MAX_TURNS, COACH_DER_GROSS, type CoachStil, type Kontext,
+  COACH_LIMIT_PAGE_DAY, COACH_MAX_INPUT, COACH_MAX_TURNS, COACH_DER_GROSS, type CoachStil, type Kontext,
 } from "@/lib/coach";
 
 export const runtime = "nodejs";
@@ -25,7 +25,7 @@ export async function POST(req: Request) {
   if (rateLimited(`${ip}:${page.id}`)) return json({ error: "Kurze Pause: Du hast in der letzten Stunde sehr viele Fragen gestellt. Versuch es später nochmals." }, 429);
   const usage = await coachUsage(page.id, page.user_id);
   if (usage.today >= COACH_LIMIT_PAGE_DAY) return json({ error: `${COACH_DER_GROSS} hat für heute auf dieser Seite genug geholfen. Morgen geht es weiter.` }, 429);
-  if (usage.month >= COACH_LIMIT_MONTH) return json({ error: `Das Monatskontingent des Coachs ist aufgebraucht. Bitte der Lehrperson melden.` }, 429);
+  if (usage.month >= usage.limit) return json({ error: `Das Monatskontingent des Coachs ist aufgebraucht. Bitte der Lehrperson melden.` }, 429);
 
   const raw = Array.isArray(body.messages) ? body.messages : [];
   const messages: ChatMsg[] = raw

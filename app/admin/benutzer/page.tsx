@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { LIMIT_BILDER, LIMITS, LIMITS_SCHULE, usageByUser } from "@/lib/quota";
+import { LIMIT_BILDER, LIMITS, LIMITS_ALT, LIMITS_SCHULE, usageByUser } from "@/lib/quota";
 import { LICENSE_PLANS, listInstitutions, listUsers } from "@/lib/users";
 import AppShell from "../../AppShell";
 import {
@@ -269,7 +269,7 @@ export default async function BenutzerPage({ searchParams }: { searchParams: Pro
             Mit KI erzeugte Lernseiten pro Person ({total.pages} Seiten, {nf(total.input_tokens)} Eingabe- und{" "}
             {nf(total.output_tokens)} Ausgabe-Tokens). Gelöschte Seiten zählen weiter mit; die Tokens enthalten auch
             misslungene Versuche. Monatskontingent pro Person: {LIMITS.claude} mit Claude, {LIMITS.openai} mit ChatGPT, {LIMITS.infomaniak} mit
-            Infomaniak, {LIMIT_BILDER} Bilder (Admins ohne Limit). «Monat» zeigt den Verbrauch im Kontingent, eine Nachbesserung zählt 0.2;
+            Infomaniak, {LIMIT_BILDER} Bilder (Admins ohne Limit; Abos von vor der Umstellung im Dezember 2026: {LIMITS_ALT.claude} mit Claude). «Monat» zeigt den Verbrauch im Kontingent, eine Nachbesserung zählt 0.2;
             «Seiten» und «Total» zählen nur neu erzeugte Seiten.
           </p>
           <div className="ltable-wrap">

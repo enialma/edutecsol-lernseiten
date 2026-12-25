@@ -1,11 +1,11 @@
 import Link from "next/link";
-import { LIMIT_BILDER, LIMITS, LIMITS_SCHULE } from "@/lib/quota";
+import { LIMIT_BILDER, LIMITS, LIMITS_ALT, LIMITS_SCHULE } from "@/lib/quota";
 import { CHF_REGULAER } from "@/lib/payrexx";
-import { COACH_LIMIT_MONTH } from "@/lib/coach";
+import { COACH_LIMIT_MONTH, COACH_LIMIT_MONTH_ALT } from "@/lib/coach";
 import Topbar from "../Topbar";
 import Footer from "../Footer";
 
-const STAND = "29. November 2026";
+const STAND = "25. Dezember 2026";
 // MWST-Nummer der EDUTECSOL GmbH (Format CHE-123.456.789 MWST); leer = wird nicht angezeigt
 const MWST_NR = "CHE-484.488.885 MWST";
 
@@ -35,6 +35,7 @@ export default function AgbPage() {
           <h2>2. Leistung</h2>
           <ul>
             <li>Erzeugen differenzierter, interaktiver Lernseiten mit KI, pro Kalendermonat bis zu {LIMITS.claude} Lernseiten mit Claude, {LIMITS.openai} mit ChatGPT und {LIMITS.infomaniak} mit Infomaniak. Nicht genutzte Kontingente verfallen am Monatsende.</li>
+            <li>Abos, die vor der Anpassung der Kontingente im Dezember 2026 abgeschlossen wurden, behalten die bisherigen Mengen ({LIMITS_ALT.claude} Lernseiten mit Claude, {COACH_LIMIT_MONTH_ALT} Nachrichten mit dem Lerncoach), solange das Abo ohne Unterbruch läuft.</li>
             <li>Schullizenz (auf Rechnung): pro Lehrperson und Kalendermonat bis zu {LIMITS_SCHULE.infomaniak} Lernseiten mit Infomaniak (Schweiz), {LIMITS_SCHULE.claude} mit Claude und {LIMITS_SCHULE.openai} mit ChatGPT; Anzahl Lehrpersonen gemäss Paket.</li>
             <li>Erzeugen von Bildern für Lernaufgaben mit KI, pro Kalendermonat bis zu {LIMIT_BILDER} Bilder (Erzeugen und Nachbessern zählen je einmal).</li>
             <li>Eigene Sammlung, Freigabelinks und Klassenlinks für Lernende, Teilen mit Kolleginnen und Kollegen. Das Abo ist personenbezogen für eine Lehrperson. Lernende nutzen freigegebene Lernseiten und Klassenlinks ohne eigenes Konto und ohne Kosten.</li>

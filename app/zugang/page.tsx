@@ -2,9 +2,10 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { prepareSignup } from "@/lib/billing";
-import { LIMITS, LIMITS_SCHULE } from "@/lib/quota";
+import { LIMIT_BILDER, LIMITS, LIMITS_SCHULE } from "@/lib/quota";
 import { CHF, CHF_REGULAER, createCheckout, isIntro, payrexxReady, PLANS, type Plan } from "@/lib/payrexx";
 import { COACH_LIMIT_MONTH, COACH_NAME, IS_GENERIC } from "@/lib/coach";
+import { LIMIT_ASSISTENT } from "@/lib/assistent";
 import Topbar from "../Topbar";
 import Footer from "../Footer";
 
@@ -69,6 +70,8 @@ export default async function ZugangPage({ searchParams }: { searchParams: Promi
               <ul>
                 <li><b>Das Abo gilt für eine Lehrperson.</b> Lernende brauchen kein Konto und zahlen nichts, sie öffnen die Seiten über den Freigabelink oder den Klassenlink</li>
                 <li>Pro Monat {LIMITS.claude} Lernseiten mit Claude, {LIMITS.openai} mit ChatGPT und {LIMITS.infomaniak} mit Infomaniak (Schweiz)</li>
+                <li>Assistent für Fallbeispiele, Prüfungsfragen, Lektionsplanung und mehr: {LIMIT_ASSISTENT} Nachrichten pro Monat</li>
+                <li>{LIMIT_BILDER} Bilder pro Monat für deine Lernaufgaben, mit KI erzeugt</li>
                 <li>Eigene Sammlung, Freigabelink mit QR-Code, gemeinsamer Pool</li>
                 <li>PDF zum Drucken, SCORM-Paket und Moodle-Anbindung</li>
                 <li>Verlängert sich automatisch, jederzeit auf das Ende der Laufzeit kündbar</li>
@@ -119,6 +122,7 @@ export default async function ZugangPage({ searchParams }: { searchParams: Promi
               <ul>
                 <li>Zugang für alle Lehrpersonen mit der Schul-Adresse, ohne einzelne Abos</li>
                 <li>Pro Lehrperson und Monat {LIMITS_SCHULE.infomaniak} Lernseiten mit KI aus der Schweiz (Infomaniak), dazu {LIMITS_SCHULE.claude} mit Claude</li>
+                <li>Ebenfalls pro Lehrperson und Monat: {LIMIT_ASSISTENT} Nachrichten mit dem Assistenten und {LIMIT_BILDER} Bilder</li>
                 <li>60 Minuten Online-Einführung fürs Kollegium inbegriffen</li>
                 <li>Lernseiten nur innerhalb der eigenen Schule teilen</li>
                 <li>Anmeldung mit dem Microsoft-365-Schulkonto, auf Wunsch KI nur aus der Schweiz</li>

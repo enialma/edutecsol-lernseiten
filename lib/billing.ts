@@ -48,7 +48,9 @@ export async function activateSubscription(userId: number, subscriptionId: strin
        valid_until = CASE WHEN NOT pending AND valid_until IS NULL THEN NULL
                           ELSE GREATEST(COALESCE(valid_until, CURRENT_DATE), to_timestamp($3)::date + ${GRACE_DAYS}) END,
        active = (active OR pending), pending = FALSE,
-       coach = (coach OR $4::boolean), coach_paid = $4::boolean
+       coach = (coach OR $4::boolean), coach_paid = $4::boolean,
+       -- bisherige Mengen bleiben, solange der Zugang ohne Unterbruch läuft; danach gelten die aktuellen
+       mengen_alt = (mengen_alt AND (payrexx_subscription_id IS NOT DISTINCT FROM $2 OR valid_until IS NULL OR valid_until >= CURRENT_DATE))
      WHERE id = $1`,
     [userId, subscriptionId, periodEnd, coach]
   );

@@ -11,10 +11,12 @@ const num = (v: string | undefined, fallback: number) => (v && /^\d+$/.test(v) ?
 
 /** Inklusive Lernseiten pro Kalendermonat; über Umgebungsvariablen anpassbar. Admins haben kein Limit. */
 export const LIMITS: Record<Provider, number> = {
-  claude: num(process.env.QUOTA_CLAUDE, 10),
+  claude: num(process.env.QUOTA_CLAUDE, 5),
   infomaniak: num(process.env.QUOTA_INFOMANIAK, 30),
   openai: num(process.env.QUOTA_OPENAI, 10),
 };
+/** Abos von vor der Umstellung im Dezember 2026 behalten 10 Seiten mit Claude (users.mengen_alt). */
+export const LIMITS_ALT: Record<Provider, number> = { ...LIMITS, claude: Math.max(10, LIMITS.claude) };
 /**
  * Schullizenz (Modell A, Entscheid 28.11.2026): Infomaniak (Schweiz) ist Standard, die teureren Anbieter
  * Claude und ChatGPT sind auf wenige Seiten pro Person und Monat begrenzt.
@@ -33,6 +35,12 @@ export async function hasSchoolLicense(userId: number): Promise<boolean> {
     [userId]
   );
   return rows.length > 0;
+}
+
+/** Hat das Konto ein Abo von vor der Umstellung (bisherige Mengen)? */
+export async function hatAlteMengen(userId: number): Promise<boolean> {
+  const rows = await q(`SELECT mengen_alt FROM users WHERE id = $1`, [userId]);
+  return rows[0]?.mengen_alt === true;
 }
 
 /** Inklusive Bilder pro Kalendermonat (Erzeugen und Nachbessern zählen je einmal). */
@@ -72,7 +80,7 @@ export async function quotaFor(userId: number, isAdmin: boolean): Promise<Quota>
     [userId]
   );
   const used = (p: Provider) => Number(rows.find((r) => r.provider === p)?.z ?? 0) / 10;
-  const L = !isAdmin && (await hasSchoolLicense(userId)) ? LIMITS_SCHULE : LIMITS;
+  const L = !isAdmin && (await hasSchoolLicense(userId)) ? LIMITS_SCHULE : !isAdmin && (await hatAlteMengen(userId)) ? LIMITS_ALT : LIMITS;
   return {
     claude: { used: used("claude"), limit: isAdmin ? null : L.claude },
     infomaniak: { used: used("infomaniak"), limit: isAdmin ? null : L.infomaniak },

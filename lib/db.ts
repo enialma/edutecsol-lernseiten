@@ -135,6 +135,16 @@ export function ready(): Promise<void> {
       // KI-Lerncoach (Zusatzoption pro Lehrperson; pro Seite ein-/ausschaltbar; Zähler ohne Gesprächsinhalte)
       await sql.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS coach BOOLEAN NOT NULL DEFAULT FALSE`);
       await sql.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS coach_paid BOOLEAN NOT NULL DEFAULT FALSE`);
+      // Kontingente ab Dezember 2026 (Claude 5 statt 10, Coach 500 statt 1000): Wer beim Einführen dieser Spalte schon ein Abo hatte
+      // (auch gekündigt, aber noch bezahlt), behält die bisherigen Mengen. Läuft nur einmal, zusammen mit dem Anlegen der Spalte.
+      await sql.query(`DO $$ BEGIN
+        IF NOT EXISTS (SELECT 1 FROM information_schema.columns WHERE table_schema = current_schema() AND table_name = 'users' AND column_name = 'mengen_alt') THEN
+          ALTER TABLE users ADD COLUMN mengen_alt BOOLEAN NOT NULL DEFAULT FALSE;
+          UPDATE users SET mengen_alt = TRUE WHERE payrexx_subscription_id IS NOT NULL
+            OR (NOT pending AND institution_id IS NULL AND valid_until >= CURRENT_DATE);
+        END IF;
+      EXCEPTION WHEN duplicate_column THEN NULL;
+      END $$`);
       // Anonyme Auswertung: Anzahl Coach-Fragen je Seite, Tag und Reiter/Zugang (keine Inhalte)
       await sql.query(`CREATE TABLE IF NOT EXISTS coach_topics (
         page_id  INTEGER NOT NULL REFERENCES pages(id) ON DELETE CASCADE,
