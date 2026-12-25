@@ -1,4 +1,17 @@
 {
+  "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "nextjs",
-  "regions": ["fra1"]
+  "regions": ["fra1"],
+  "functions": {
+    "app/api/aufraeumen/route.ts": {
+      "experimentalTriggers": [{ "type": "schedule/v1beta" }]
+    }
+  },
+  "schedules": {
+    "aufraeumen": {
+      "schedule": "30 3 * * *",
+      "timezone": "Europe/Zurich",
+      "function": "api/aufraeumen"
+    }
+  }
 }

@@ -18,7 +18,7 @@ export const ASSISTENT_MODELL = (process.env.ASSISTENT_INFOMANIAK_MODEL ?? "").t
 export const MAX_ANTWORT_TOKENS = 2500;
 
 let bereitPromise: Promise<void> | null = null;
-/** Eigene Tabellen beim ersten Zugriff anlegen (idempotent, wie in lib/db.ts) und abgelaufene Gespräche löschen. */
+/** Eigene Tabellen beim ersten Zugriff anlegen (idempotent, wie in lib/db.ts). */
 function bereit(): Promise<void> {
   if (!bereitPromise) {
     bereitPromise = (async () => {
@@ -51,7 +51,6 @@ function bereit(): Promise<void> {
         PRIMARY KEY (user_id, monat)
       )`);
       await sql.query(`ALTER TABLE assistent_gespraeche ADD COLUMN IF NOT EXISTS entwurf TEXT`);
-      await sql.query(ABGELAUFEN_LOESCHEN);
     })().catch((e) => {
       bereitPromise = null;
       throw e;
@@ -156,6 +155,11 @@ export async function speichereEntwurf(id: number, userId: number, e: Entwurf): 
 
 export async function loescheGespraech(id: number, userId: number) {
   await q(`DELETE FROM assistent_gespraeche WHERE id = $1 AND user_id = $2`, [id, userId]);
+}
+
+/** Für das tägliche Aufräumen: alle abgelaufenen Gespräche löschen, liefert die Anzahl. */
+export async function loescheAbgelaufene(): Promise<number> {
+  return (await q(`${ABGELAUFEN_LOESCHEN} RETURNING id`)).length;
 }
 
 export async function loescheAlleGespraeche(userId: number) {
