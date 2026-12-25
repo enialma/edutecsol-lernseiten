@@ -465,7 +465,8 @@ export default async function SeitePage({ params }: { params: Promise<{ id: stri
               {p.aufgaben && <tr><th>Aufgaben</th><td>{p.aufgaben} pro Zugang</td></tr>}
               {p.aufgabenText && <tr><th>Aufgabenvorgaben</th><td style={{ whiteSpace: "pre-wrap" }}>{p.aufgabenText}</td></tr>}
               {p.latex && <tr><th>Formeln</th><td>LaTeX (als MathML gesetzt)</td></tr>}
-              {p.bild && <tr><th>Bild</th><td><Link href={`/app/bilder/${p.bild.id}`}>{p.bild.title}</Link> (als Bildaufgabe eingebunden)</td></tr>}
+              {p.bild && <tr><th>Bild</th><td><Link href={`/app/bilder/${p.bild.id}`}>{p.bild.title}</Link> ({!p.bild.url ? "als Material, nicht eingebunden" : p.niveau === "beschriften" ? "als Beschriftungsaufgabe eingebunden" : "als Bildaufgabe eingebunden"})</td></tr>}
+              {p.beschriftenTeile && <tr><th>Teile beschriften</th><td>{p.beschriftenTeile}</td></tr>}
               <tr><th>Modell</th><td>{page.provider === "beispiel" ? "Beispielseite von der Startseite" : `${page.provider} · ${page.model}`}</td></tr>
               <tr><th>Tokens</th><td>{page.input_tokens.toLocaleString("de-CH")} ein / {page.output_tokens.toLocaleString("de-CH")} aus{page.duration_ms ? ` · ${Math.round(page.duration_ms / 1000)} s` : ""}</td></tr>
               <tr><th>Grösse</th><td>{Math.round(page.html_bytes / 1024)} KB</td></tr>

@@ -690,6 +690,18 @@ td .lauf{margin-bottom:.3rem}
 .bnb-wahl .small-note{margin:0}
 .nb-fassungen li .bf-thumb{flex:none;width:72px;height:48px;object-fit:cover;border-radius:6px;border:1px solid var(--line);background:var(--cream)}
 
+/* ===== Erzeugen, Schritt 1: Bild als Material (Vorschau im Auswahlfeld, Fenster mit Vorschaubildern) ===== */
+.file-thumb{flex:none;width:48px;height:32px;object-fit:cover;border-radius:4px;border:1px solid var(--line);background:var(--cream);margin-right:.2rem}
+.bild-wahl{list-style:none;margin:0;padding:0 .1rem .1rem 0;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem;overflow-y:auto;min-height:0;overscroll-behavior:contain}
+.bild-wahl button{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:.35rem;width:100%;padding:.4rem;border:1px solid var(--line);border-radius:var(--r);background:var(--card);cursor:pointer}
+.bild-wahl button:hover{border-color:var(--navy)}
+.bild-wahl button:focus-visible{outline:2px solid var(--terra);outline-offset:1px}
+.bild-wahl button.on{border-color:var(--terra);box-shadow:0 0 0 1px var(--terra)}
+.bild-wahl img{width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:6px;background:var(--cream)}
+.bild-wahl span{display:flex;flex-direction:column;gap:.1rem;font-size:.85rem;min-width:0}
+.bild-wahl b{font-weight:600;overflow-wrap:anywhere}
+.bild-wahl small{color:var(--ink-soft)}
+
 /* ===== Bild erzeugen: Bildart als Karten, Beispiele als kleine Liste, weitere Einstellungen zum Aufklappen ===== */
 .barten{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:.6rem;margin:.3rem 0 .4rem}
 .bart{font:inherit;text-align:left;display:flex;flex-direction:column;gap:.2rem;padding:0 0 .7rem;background:var(--card);border:1px solid var(--line-strong);border-radius:var(--r-lg);overflow:hidden;cursor:pointer;color:var(--ink)}
@@ -708,3 +720,62 @@ td .lauf{margin-bottom:.3rem}
 .bmehr > summary{cursor:pointer;font-weight:600;font-size:.92rem;color:var(--navy)}
 .bmehr[open] > summary{margin-bottom:.5rem}
 .bmehr .small-note{margin:0 0 .5rem}
+
+/* ===== Assistent (KI-Chat für Lehrpersonen): Auswahl, letzte Gespräche, Gespräch ===== */
+.as-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:.75rem}
+.as-liste{margin-top:2rem}
+.as-liste ul{list-style:none;margin:0;padding:0}
+.as-liste li{display:flex;flex-wrap:wrap;align-items:center;gap:.25rem 1rem;padding:.6rem 1.5rem;border-bottom:1px solid var(--hair)}
+.as-liste li .lrow-main{color:var(--ink);text-decoration:none;justify-content:center;min-height:44px;overflow-wrap:anywhere}
+.as-liste li .lrow-main:hover b{color:var(--terra)}
+.as-fuss{margin:0;padding:1rem 1.5rem;font-size:.82rem;color:var(--ink-soft)}
+.as-frage{display:flex;flex-wrap:wrap;gap:.5rem;margin:0}
+.as-ja,.as-ja:hover{color:var(--err);border-color:var(--err)}
+.as-kopf{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem}
+.page-head.as-oben{margin-bottom:1.5rem}
+.as-kopf .btn{font-size:.93rem;padding:.7rem 1.25rem}
+.as-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.35rem .75rem;padding:.85rem 1.5rem;border-bottom:1px solid var(--hair);background:var(--cream)}
+main.work .as-head h2{font-family:var(--sans);font-size:.95rem}
+.as-head span{font-size:.82rem;color:var(--ink-soft)}
+.as-log{padding:1.5rem;display:flex;flex-direction:column;gap:1.25rem}
+.as-start,.as-warten{margin:0;color:var(--ink-soft)}
+.as-warten{font-size:.9rem}
+.as-msg{display:flex;flex-direction:column;gap:.35rem;scroll-margin:1.5rem}
+.as-msg.ich{align-self:flex-end;align-items:flex-end;max-width:85%}
+.as-wer{font-size:.82rem;font-weight:600;color:var(--ink-soft)}
+.as-text{max-width:75ch;line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+.as-msg.ich .as-text{background:var(--cream);border-radius:var(--r-lg);padding:.75rem 1rem}
+.as-acts,.as-chips{display:flex;flex-wrap:wrap;gap:.5rem}
+.as-form{padding:1.25rem 1.5rem 1.5rem;border-top:1px solid var(--hair);display:flex;flex-direction:column;gap:.75rem}
+.as-form .msg{margin:0}
+.as-form label{margin:0;font-size:.9rem;font-weight:500}
+.as-chips button{font:inherit;font-size:.9rem;min-height:44px;padding:.6rem .9rem;border-radius:var(--r);border:1px solid var(--line);background:var(--cream);color:var(--ink);cursor:pointer}
+.as-chips button:hover:not(:disabled){border-color:var(--navy)}
+.as-chips button:disabled{opacity:.6;cursor:default}
+.as-row{display:flex;gap:.6rem;align-items:flex-end}
+.as-row textarea{flex:1;min-width:0;min-height:72px;font-size:1rem;line-height:1.4}
+.as-row .btn{min-height:48px}
+.as-note{margin:0;font-size:.82rem;line-height:1.5;color:var(--ink-soft)}
+.as-note.zu{color:var(--err)}
+@media (max-width:860px){
+  .as-log{padding:1.25rem 1rem}
+  .as-head,.as-liste li,.as-fuss{padding-left:1rem;padding-right:1rem}
+  .as-form{padding:1rem}
+  .as-row{flex-direction:column;align-items:stretch}
+  .as-row .btn{justify-content:center}
+}
+/* Assistent: Entwurf der Lernseite neben dem Gespräch, auf schmalen Bildschirmen darunter */
+.as-zwei{display:flex;flex-wrap:wrap;gap:1.25rem;align-items:flex-start}
+.as-zwei .as-chat{flex:3 1 min(420px,100%);min-width:0}
+.as-entwurf{flex:2 1 min(320px,100%);min-width:0;box-sizing:border-box;scroll-margin:1.5rem}
+.as-entwurf h2{scroll-margin:3rem}
+.as-entwurf h2:focus{outline:none}
+.as-entwurf p{margin:0}
+.as-entwurf .as-kern{margin-top:.25rem;line-height:1.5;overflow-wrap:anywhere}
+.as-entwurf ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.6rem}
+.as-entwurf li{display:flex;gap:.75rem;align-items:flex-start;padding:.85rem;border-radius:var(--r);background:color-mix(in srgb,var(--card) 8%,transparent)}
+.as-entwurf li > span{flex:none;width:34px;height:34px;border-radius:var(--r);background:var(--paper);color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:700}
+.as-entwurf li b{font-size:.95rem;font-weight:600}
+.as-entwurf li p{font-size:.9rem;line-height:1.45;overflow-wrap:anywhere}
+.as-zu{flex:none;width:44px;height:44px;border:0;border-radius:var(--r);background:color-mix(in srgb,var(--card) 8%,transparent);color:var(--paper);font:inherit;font-size:1.4rem;line-height:1;cursor:pointer}
+.as-zu:hover{background:color-mix(in srgb,var(--card) 18%,transparent)}

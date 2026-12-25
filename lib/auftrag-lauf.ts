@@ -1,9 +1,10 @@
 // Die eigentliche KI-Arbeit der Aufträge, aufgerufen in after() der API-Routen: läuft weiter, wenn der Browser
 // geschlossen wird oder sich die Lehrperson abmeldet. Wirft nie, sondern trägt Erfolg oder Fehler im Auftrag ein.
-import { generate, type GenResult, type Provider } from "./ai";
+import { BildAbgelehnt, generate, kannBildMitschicken, type GenResult, type KiBild, type Provider } from "./ai";
 import { createPage, anzahlNachbesserungen, saveNachbesserung, type PageFull } from "./pages";
 import { logGeneration } from "./quota";
-import { extractHtml, systemPrompt, titleFromHtml, userPrompt, type GenParams } from "./prompt";
+import { bildSicherstellen, extractHtml, systemPrompt, titleFromHtml, userPrompt, type BildBeilage, type GenParams } from "./prompt";
+import { getImageDaten } from "./images";
 import { injectDesignBasis } from "./design-basis";
 import { STANDARD_DESIGN, designWechselbar, type DesignId } from "./designs";
 import { NACHBESSERN_SYSTEM, einsetzen, nachbessernRetryUser, nachbessernUser, parseAntwort, pruefeErgebnis } from "./nachbessern";
@@ -50,6 +51,19 @@ export function steuerung(auftragId: number, start: number, budgetMs = LAUF_BUDG
   };
 }
 
+/**
+ * Gewähltes Bild für die KI vorbereiten: Pixelbilder gehen als Bild mit, exakte Zeichnungen als SVG-Quelltext im Prompt.
+ * Die Daten kommen aus der Datenbank (nicht vom Browser), deshalb zählen sie nicht zur Grenze für hochgeladene Dateien.
+ */
+async function bildFuerKi(p: GenParams): Promise<{ bild?: KiBild; beilage?: BildBeilage }> {
+  if (!p.bild?.id) return {};
+  const d = await getImageDaten(p.bild.id).catch(() => null);
+  if (!d) return { beilage: { beigelegt: false } };
+  if (d.mime === "image/svg+xml") return { beilage: { beigelegt: false, quelle: Buffer.from(d.data_b64, "base64").toString("utf8") } };
+  if (!kannBildMitschicken(d.mime, d.data_b64.length)) return { beilage: { beigelegt: false } };
+  return { bild: { mime: d.mime, b64: d.data_b64 }, beilage: { beigelegt: true } };
+}
+
 export async function erzeugenLauf(v: {
   auftragId: number; userId: number; provider: Provider; modell: string; params: GenParams;
   material: { name: string; text: string } | null; design: DesignId | null; start: number;
@@ -59,12 +73,19 @@ export async function erzeugenLauf(v: {
   const st = steuerung(v.auftragId, v.start);
   const tKi = Date.now();
   try {
-    const result = await generate(v.provider, {
+    const { bild, beilage } = await bildFuerKi(v.params);
+    const rufen = (mitBild: boolean) => generate(v.provider, {
       system: systemPrompt(v.params.typ),
-      user: userPrompt(v.params, v.material),
+      user: userPrompt(v.params, v.material, mitBild || !beilage ? beilage : { ...beilage, beigelegt: false }),
       onDelta: (chunk) => z.plus(chunk.length),
       signal: st.signal,
       model: v.modell || undefined,
+      bild: mitBild ? bild : undefined,
+    });
+    // Nimmt der Anbieter kein Bild an (z. B. ein Modell ohne Bildverständnis), ohne Bild nochmals; der Bildprompt geht dann als Text mit
+    const result = await rufen(!!bild).catch((e) => {
+      if (e instanceof BildAbgelehnt) return rufen(false);
+      throw e;
     }).catch((e) => {
       if (st.abgebrochen()) throw new Abgebrochen();
       if (st.zuLang()) {
@@ -75,7 +96,8 @@ export async function erzeugenLauf(v: {
     });
     spent = result;
     if (result.stopReason === "refusal") throw new Error("Das Modell hat die Anfrage abgelehnt.");
-    const html = injectDesignBasis(extractHtml(result.text), v.design ?? STANDARD_DESIGN);
+    // Fehlt das eingebundene Bild in der Antwort, setzt bildSicherstellen es vor den Zugängen ein
+    const html = bildSicherstellen(injectDesignBasis(extractHtml(result.text), v.design ?? STANDARD_DESIGN), v.params);
     if (!/<html[\s>]/i.test(html) || !/<\/html>/i.test(html)) {
       throw new Error(result.stopReason === "max_tokens" ? "Die Antwort wurde abgeschnitten (zu lang). Bitte das Thema enger fassen." : "Die Antwort enthielt keine vollständige HTML-Seite.");
     }

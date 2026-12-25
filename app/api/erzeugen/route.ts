@@ -126,7 +126,7 @@ export async function POST(req: Request) {
     sprache: pick(fd.get("sprache"), ["standard", "einfach", "glossar", "zweisprachig"] as const, "standard"),
     zweitsprache: String(fd.get("zweitsprache") ?? "").trim(),
     twist: pick(fd.get("twist"), ["auto", "ausreisser", "vergleich", "grenzfall", "fehler", "methoden", "transfer"] as const, "auto"),
-    niveau: pick(fd.get("niveau"), ["reproduzieren", "anwenden", "beurteilen"] as const, "anwenden"),
+    niveau: pick(fd.get("niveau"), ["reproduzieren", "anwenden", "beurteilen", "beschriften"] as const, "anwenden"),
   };
   if (!params.fach || !params.stufe) return new Response("Fach und Zielstufe sind Pflicht.", { status: 400 });
   // Design wählbar (vorerst nur Lernseite); andere Typen bekommen das Standarddesign ohne gespeicherte Wahl
@@ -168,16 +168,38 @@ export async function POST(req: Request) {
     if (fd.get("latex") === "true") params.latex = true;
   }
 
-  // Optional: eigenes Bild als Bildaufgabe einbinden (braucht einen öffentlichen Bildlink)
+  // Optional: Bild als Material. Lernseite und Arbeitsblatt binden es als Bildaufgabe ein (braucht einen öffentlichen Bildlink),
+  // die anderen Typen nutzen nur seinen Inhalt. Die Bilddaten lädt erst der Hintergrundlauf aus der Datenbank: sie gehen nicht
+  // durch diese Anfrage und zählen deshalb nicht zur Grenze für hochgeladene Dateien (MAX_UPLOAD_BYTES).
   const bildId = Number(fd.get("bild") ?? 0);
+  const einbinden = params.typ === "lernseite" || params.typ === "arbeitsblatt";
   if (bildId > 0) {
     const img = await getImageMeta(bildId, userId, isAdmin);
     if (!img) return new Response("Das gewählte Bild wurde nicht gefunden.", { status: 400 });
-    const token = img.share_token ?? (img.user_id === userId || isAdmin ? await setImageShare(img.id, userId, isAdmin, true) : null);
-    if (!token) return new Response("Für fremde Bilder zuerst «In meine Sammlung kopieren».", { status: 400 });
-    const origin = `${req.headers.get("x-forwarded-proto") ?? "https"}://${req.headers.get("x-forwarded-host") ?? req.headers.get("host")}`;
+    let url = "";
+    if (einbinden) {
+      const token = img.share_token ?? (img.user_id === userId || isAdmin ? await setImageShare(img.id, userId, isAdmin, true) : null);
+      if (!token) return new Response("Für fremde Bilder zuerst «In meine Sammlung kopieren».", { status: 400 });
+      const origin = `${req.headers.get("x-forwarded-proto") ?? "https"}://${req.headers.get("x-forwarded-host") ?? req.headers.get("host")}`;
+      url = `${origin}/b/${token}`;
+    }
     const e = (img.einsatz ?? "beschreiben") as Einsatz;
-    params.bild = { id: img.id, url: `${origin}/b/${token}`, title: img.title, auftrag: TASKS[e] ?? TASKS.beschreiben, alt: `KI-generierte Illustration: ${img.title}` };
+    const svg = img.mime === "image/svg+xml";
+    params.bild = {
+      id: img.id, url, title: img.title, auftrag: TASKS[e] ?? TASKS.beschreiben, alt: `KI-generierte Illustration: ${img.title}`,
+      svg, size: img.size,
+      // Bildprompt als Orientierung bzw. Ersatz, falls der Anbieter kein Bild annimmt (bei SVG steht der Quelltext im Prompt)
+      ...(svg ? {} : { beschreibung: img.prompt.slice(0, 1500) }),
+    };
+  }
+  // Beschriftungsaufgabe nur mit eingebundenem Bild; sonst wie bisher «anwenden»
+  if (params.niveau === "beschriften") {
+    if (!einbinden || !params.bild) params.niveau = "anwenden";
+    else {
+      const teile = String(fd.get("teile") ?? "").trim();
+      if (teile.length > 500) return new Response("Die Teile zum Beschriften sind zu lang (max. 500 Zeichen).", { status: 400 });
+      if (teile) params.beschriftenTeile = teile;
+    }
   }
 
   // Material vor dem Antworten auslesen: Fehler (z. B. unlesbare Datei) kommen so direkt zurück,

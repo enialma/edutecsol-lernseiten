@@ -89,6 +89,15 @@ export async function getImage(id: number, userId: number, isAdmin: boolean): Pr
   return (rows[0] as ImageFull) ?? null;
 }
 
+/**
+ * Bilddaten (aktuelle Fassung) für das Erzeugen einer Lernseite im Hintergrund. Ohne Rechteprüfung: Die Route
+ * /api/erzeugen hat das Bild beim Start des Auftrags schon geprüft (getImageMeta).
+ */
+export async function getImageDaten(id: number): Promise<{ mime: string; data_b64: string } | null> {
+  const rows = await q(`SELECT mime, data_b64 FROM images WHERE id = $1`, [id]);
+  return (rows[0] as { mime: string; data_b64: string }) ?? null;
+}
+
 export async function getImageByToken(token: string): Promise<{ mime: string; data_b64: string; title: string; size: string | null } | null> {
   if (!/^[A-Za-z0-9_-]{16,64}$/.test(token)) return null;
   const rows = await q(`SELECT mime, data_b64, title, size FROM images WHERE share_token = $1`, [token]);
