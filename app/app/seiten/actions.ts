@@ -67,9 +67,9 @@ export async function designAction(fd: FormData) {
   const { userId, isAdmin } = await who();
   const id = Number(fd.get("id"));
   const design = fd.get("design");
-  if (!istDesign(design) || istSchritte(design)) throw new Error("Unbekanntes Design.");
+  if (!istDesign(design)) throw new Error("Unbekanntes Design.");
   const page = await getPage(id, userId, isAdmin);
-  if (!page || !designWaehlbar(page)) throw new Error("Für diese Seite lässt sich das Design nicht wechseln.");
+  if (!page || !designWaehlbar(page) || istSchritte(design) !== istSchritte(page.design)) throw new Error("Für diese Seite lässt sich das Design nicht wechseln.");
   await setDesign(id, userId, isAdmin, design);
   revalidatePath(`/app/seiten/${id}`);
 }

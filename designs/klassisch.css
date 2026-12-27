@@ -2,7 +2,7 @@
   @name Klassisch
   @beschreibung Wie die Plattform: Navy, Terra und Ocker, Titel mit Serifen, ruhige Karten.
   @farben #1E3246 #B84816 #DB6400 #F2F3F5
-  @reihenfolge 1
+  @reihenfolge 11
 */
 :root{--paper:#F2F3F5;--card:#FFFFFF;--ink:#1E3246;--ink-soft:#5B6572;--line:#E1E4E8;--line-strong:#C9CED5;--navy:#1E3246;--terra:#B84816;--terra-deep:#9A3A10;--ochre:#DB6400;--cream:#F8F9FA;--ok:#2F8F6F;--ok-soft:#DFF3EA;--err:#B8321A;--err-soft:#FBE6E1;--serif:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;--r:8px;--r-lg:12px}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.55;padding:clamp(1rem,4vw,2.5rem) 1rem 4rem}

@@ -38,3 +38,13 @@ gleich; ein Design bestimmt nur das Aussehen.
    - keine `display`-Regeln für `.panel`, `.score` und `.loesung`.
 4. `npm run dev` oder `node scripts/build-designs.mjs` ausführen; das erzeugt `lib/designs.generated.ts`.
    Diese Datei mit committen.
+
+## Designs mit Aufbau in Schritten
+
+`schritte.css`, `arbeitsheft.css`, `lernpfad.css` und `buehne.css` haben `@format schritte`: Die Seite hat eine
+eigene Struktur, das Skript `_schritte.js` baut den Ablauf. Diese vier stehen im Formular zur Auswahl und lassen
+sich an einer fertigen Seite untereinander wechseln. Klassisch, Frisch und Dunkel gelten nur noch für Seiten, die
+schon damit erzeugt wurden.
+
+Neues Design in dieser Gruppe: Kopf mit `@format schritte` und `@basis schritte`, darunter nur die Abweichungen
+von `schritte.css` (am Bildschirm). Dazu ein Vorschaubild `public/img/designs/<id>.jpg` (480 × 360).

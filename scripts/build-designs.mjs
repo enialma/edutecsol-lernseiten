@@ -23,7 +23,9 @@ export function ladeDesigns() {
       const tag = (k) => kopf.match(new RegExp(`@${k}\\s+(.+)`))?.[1].trim();
       const name = tag("name");
       if (!name) throw new Error(`designs/${f}: im Kopfkommentar fehlt @name`);
-      const css = strip(roh);
+      const basis = tag("basis");
+      // Mit @basis: Datei enthält nur Abweichungen und gilt nur am Bildschirm (gedruckt wird wie die Basis)
+      const css = basis ? `${strip(readFileSync(new URL(`${basis}.css`, DIR), "utf8"))}\n@media screen{\n${strip(roh)}\n}` : strip(roh);
       if (!css.startsWith(":root{")) throw new Error(`designs/${f}: das CSS muss mit :root{ beginnen (Variablen)`);
       return {
         id, name,
@@ -31,7 +33,7 @@ export function ladeDesigns() {
         farben: (tag("farben") ?? "").split(/\s+/).filter(Boolean),
         reihenfolge: Number(tag("reihenfolge") ?? 99),
         dunkel: tag("dunkel") === "ja",
-        // eigenes Format = eigene Seitenstruktur (z. B. «schritte»); solche Designs sind nur beim Erzeugen wählbar
+        // eigenes Format = eigene Seitenstruktur (z. B. «schritte»); solche Designs lassen sich nur untereinander wechseln
         format: tag("format") ?? "",
         css,
       };

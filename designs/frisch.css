@@ -2,7 +2,7 @@
   @name Frisch
   @beschreibung Hell und freundlich: Blau und Petrol, runde Knöpfe und Reiter, Titel ohne Serifen.
   @farben #1D4E89 #0F7C80 #E8A317 #F4F7FB
-  @reihenfolge 2
+  @reihenfolge 12
 */
 :root{--paper:#F4F7FB;--card:#FFFFFF;--ink:#1B2B3A;--ink-soft:#536273;--line:#E2E8F0;--line-strong:#C5D0DD;--navy:#1D4E89;--terra:#0F7C80;--terra-deep:#0B5F62;--ochre:#E8A317;--cream:#EEF4FA;--ok:#2F8F6F;--ok-soft:#DFF3EA;--err:#B8321A;--err-soft:#FBE6E1;--serif:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;--sans:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;--r:10px;--r-lg:18px}
 body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);line-height:1.55;padding:clamp(1rem,4vw,2.5rem) 1rem 4rem}

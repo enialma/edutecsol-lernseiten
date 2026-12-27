@@ -1,0 +1,45 @@
+/*
+  @name Arbeitsheft
+  @beschreibung Ein Blatt mit Registern und Schreiblinien, das Gespräch steht wie im Drehbuch. Ruhig, gut für Sprachen und Texte.
+  @farben #1E3246 #B84816 #DB6400 #F2F3F5
+  @reihenfolge 1
+  @format schritte
+  @basis schritte
+  Farben aus Bálints Designs. Nur Abweichungen von schritte.css; der Build setzt beides zusammen und
+  schliesst diese Datei in @media screen ein, gedruckt wird also wie bei «Schritt für Schritt».
+*/
+:root{--paper:#F2F3F5;--cream:#F8F9FA;--blau:#F8F9FA;--ink-soft:#5B6572;--line:#D9DDE3;--line-strong:#8D97A3;--r:6px;--r-lg:8px}
+.held,.lw-oben,main{padding-left:max(1rem,calc((100% - 900px)/2));padding-right:max(1rem,calc((100% - 900px)/2))}
+.lw-oben{background:none;color:var(--ink)}.lw-oben .btn{background:#fff;color:var(--ink);border-color:var(--line-strong)}.lw-oben .btn:hover{border-color:var(--navy)}
+.zurueck{color:var(--ink);left:max(1rem,calc((100% - 900px)/2))}
+.held{background:none;color:var(--ink);grid-template-columns:minmax(0,1fr) minmax(0,300px);gap:2.5rem;padding-top:1.6rem;padding-bottom:2rem;align-items:start}
+.fach{color:var(--terra)}.sit{color:var(--ink-soft)}h1{font-size:clamp(2rem,4.2vw,2.9rem)}
+.held-bild img{border-radius:4px;border:8px solid #fff;box-shadow:0 2px 10px rgba(30,50,70,.18);aspect-ratio:4/3}.held-bild figcaption{color:var(--ink-soft)}
+.held-ziel{border:0;border-left:4px solid var(--ochre);border-radius:0;padding:.2rem 0 .2rem 1.2rem}.held-ziel li{border-color:var(--line)}
+.wahl-kopf{color:var(--ink-soft);margin:0 0 .5rem;font-weight:400}
+.tabs{display:flex;gap:.35rem;margin:0;align-items:flex-end}
+.tab{flex:1;box-shadow:none;border:1px solid var(--line-strong);border-bottom:0;border-radius:10px 10px 0 0;background:#E3E7EC;padding:.7rem .9rem;column-gap:.7rem}.tab:hover{transform:none;background:#EDF0F3}
+.tab:before{width:auto;height:auto;border:0;font:500 1.7rem var(--serif);color:var(--ink-soft)}.tab.active:before{background:none;color:var(--terra)}
+.tname{font-size:1.12rem}.tsub{font-size:.85rem}.tab.active{background:#fff;border-color:var(--navy);border-top:4px solid var(--terra);position:relative;margin-bottom:-1px;padding-bottom:1rem}
+.core,.karte,.begleit{border:0;border-radius:0;background:#fff}
+.core{border:1px solid var(--navy);border-bottom:0;margin:0;padding:2rem clamp(1.2rem,5vw,3.4rem) 1.6rem}
+.panel{border:1px solid var(--navy);border-top:0;background:#fff;box-shadow:0 10px 30px rgba(30,50,70,.09)}
+.data{background:none;border:0;border-left:3px solid var(--line);border-radius:0;padding:.2rem 0 .2rem 1.1rem}
+.zwei{display:flex;flex-direction:column;align-items:stretch;gap:0}
+.begleit{position:static;order:-1;margin:0 clamp(1.2rem,5vw,3.4rem);padding:1.2rem 0 1.4rem;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.karte{padding:1.6rem clamp(1.2rem,5vw,3.4rem) 2.4rem}
+.bl,.bl.ich{background:none;color:var(--ink);border-radius:0;margin:0;padding:.3rem 0 .3rem 9.5rem;position:relative;line-height:1.6}
+.bl small,.bl.ich:before{position:absolute;left:0;top:.42rem;width:8.8rem;font-size:.92rem;font-weight:700;opacity:1;color:var(--ink-soft);line-height:1.45}.bl.ich:before{content:"Du";color:var(--terra)}.bl.ich .lu.da{color:var(--terra)}
+.spur{gap:0;border-bottom:1px solid var(--line);counter-reset:s}.spur li{counter-increment:s}.spur li:before{display:none}
+.spur button{padding:.4rem .4rem .7rem 0;border-bottom:3px solid transparent;margin-bottom:-2px}.spur button:after{display:none}.spur button:before{content:counter(s) ". ";font-weight:700}
+.spur .jetzt button{border-color:var(--terra)}.spur .fertig button{color:var(--ok)}.spur .fertig button:before{content:"✓ "}.spur .jetzt.fertig button{border-color:var(--ok)}
+.field{border:0;border-radius:0;padding:.6rem 0;margin:0 0 .6rem}.field.ok,.field.err{background:none}
+input:not([type=checkbox]):not([type=radio]),select{border:0;border-bottom:2px solid var(--line-strong);border-radius:0;background:#FAFBFC;padding-left:.4rem}
+textarea{border:0;border-radius:0;padding:0 .4rem;line-height:2.3rem;min-height:9.2rem;background:repeating-linear-gradient(#fff 0 calc(2.3rem - 1px),var(--line-strong) calc(2.3rem - 1px) 2.3rem) local}
+.hint{border:1px solid var(--line);border-left:4px solid var(--ochre);border-radius:0;background:var(--cream)}
+.choices{grid-template-columns:1fr;gap:.45rem;counter-reset:c}.choice{text-align:left;min-height:48px;border-width:1px;border-radius:6px;font-weight:400}
+.bausteine{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:0 1.6rem}.bausteine li,.bausteine li:first-child{border:0;padding:.35rem 0}.bausteine li:before{border-radius:4px}
+.diagramm{max-width:560px}.diagramm svg{border:1px solid var(--line);border-radius:4px}
+.aha{background:#fff;color:var(--ink);border:2px solid var(--navy);border-radius:4px}.aha h3{color:var(--terra)}
+@media(max-width:860px){.held{grid-template-columns:minmax(0,1fr);gap:1.2rem}.held-bild img{aspect-ratio:16/9}}
+@media(max-width:560px){.tab{display:block;padding:.6rem .5rem;text-align:center}.tab .tsub{display:none}.tab:before{display:block}.tname{font-size:.92rem;overflow-wrap:break-word;hyphens:auto}.bl,.bl.ich{padding-left:0;padding-bottom:.6rem}.bl small,.bl.ich:before{position:static;display:block;width:auto}.spur button{padding:.4rem 0 .7rem;text-align:center}.spur button:before{font-size:1.1rem}.spur .jetzt button:before{font-size:.86rem}}

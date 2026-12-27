@@ -34,5 +34,5 @@ export function ohneFestes(html: string): string {
 
 /** HTML für Vorschau, Freigabelink, Download und SCORM: aktuelles Design der Seite einsetzen. */
 export function ausgeliefert(html: string, design: string | null): string {
-  return istSchritte(design) ? setze(html, SCHRIFT_CSS + designCss("schritte"), SCHRITTE_JS) : mitSeitenDesign(html, design);
+  return design && istSchritte(design) ? setze(html, SCHRIFT_CSS + designCss(design), SCHRITTE_JS) : mitSeitenDesign(html, design);
 }

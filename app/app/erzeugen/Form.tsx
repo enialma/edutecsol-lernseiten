@@ -88,12 +88,13 @@ function InfoKreis({ id, title, items, note }: { id: string; title: string; item
   );
 }
 
-/** Designauswahl als Vorschaukarten (Farbtupfer, Name, ein Satz); gleiche Klassen wie auf der Detailseite. */
+/** Designauswahl als Vorschaukarten (Bild, Farbtupfer, Name, ein Satz); gleiche Klassen wie auf der Detailseite. */
 function DesignWahl({ designs, value, onPick, disabled }: { designs: Design[]; value: string; onPick: (v: string) => void; disabled: boolean }) {
   return (
     <div className="designs" role="radiogroup" aria-label="Design">
       {designs.map((d) => (
         <button type="button" key={d.id} role="radio" aria-checked={value === d.id} className={`design-opt${value === d.id ? " on" : ""}`} onClick={() => onPick(d.id)} disabled={disabled}>
+          <img className="design-bild" src={`/img/designs/${d.id}.jpg`} alt="" width={480} height={360} loading="lazy" />
           <span className="design-dots" aria-hidden="true">{d.farben.map((f) => <i key={f} style={{ background: f }} />)}</span>
           <b>{d.name}</b>
           <span>{d.beschreibung}</span>
@@ -594,9 +595,7 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
                 <>
                   <FieldHead label="Design" />
                   <DesignWahl designs={designs} value={s.design} onPick={(v) => set("design", v)} disabled={busy} />
-                  <p className="fs-note">{istSchritte(s.design)
-                    ? "Hat einen eigenen Aufbau: Die Lernenden arbeiten Schritt für Schritt. Ein gewähltes Bild steht gross im Einstieg. Dieses Design lässt sich später auf der Seite nicht wechseln."
-                    : "Bestimmt Farben, Schriften und die Form von Knöpfen und Reitern. Inhalt und Aufbau bleiben gleich, und du kannst das Design später auf der Seite noch wechseln (ausser zu «Schritt für Schritt»)."}</p>
+                  <p className="fs-note">Bestimmt Farben und Aufbau. Der Inhalt bleibt gleich, und du kannst das Design später auf der Seite jederzeit wechseln, ohne neu zu erzeugen. Ein gewähltes Bild steht im Einstieg.</p>
                 </>
               )}
               {pruefung && (

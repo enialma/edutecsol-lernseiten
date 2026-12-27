@@ -1,0 +1,37 @@
+/*
+  @name Bühne
+  @beschreibung Das Bild füllt den Einstieg, Gespräch oder Diagramm steht gross neben der Aufgabe. Dunkel, gut für den Beamer.
+  @farben #1F2226 #8DB4E2 #F2A07B #F1B63A
+  @reihenfolge 3
+  @format schritte
+  @basis schritte
+  Farben aus Bálints Designs. Nur Abweichungen von schritte.css; der Build setzt beides zusammen und
+  schliesst diese Datei in @media screen ein, gedruckt wird also wie bei «Schritt für Schritt».
+*/
+:root{--navy:#8DB4E2;--terra:#F2A07B;--terra-deep:#F5B596;--ochre:#F1B63A;--hell:#F1B63A;--paper:#1F2226;--card:#2A2E33;--cream:#33383E;--blau:#33383E;--ink:#E8EAED;--ink-soft:#B4BBC3;--line:#3F454C;--line-strong:#78818B;--ok:#5CC9A1;--ok-soft:#1C3A30;--err:#F5A08F;--err-soft:#47241E;color-scheme:dark}
+.held,.lw-oben,main{padding-left:max(1rem,calc((100% - 1240px)/2));padding-right:max(1rem,calc((100% - 1240px)/2))}
+.lw-oben{background:none;position:absolute;left:0;right:0;top:0;z-index:3}.zurueck{z-index:4;left:max(1rem,calc((100% - 1240px)/2));color:#fff;background:rgba(31,34,38,.75);padding:.45rem .9rem;border-radius:8px}.lw-oben .btn{background:rgba(31,34,38,.75);color:#fff;border-color:#9AA3AD}
+.btn{background:var(--card);color:var(--ink);border-color:var(--line-strong)}.btn.haupt{color:#1B1512}
+.held{position:relative;display:block;background:#17191C;min-height:min(74vh,620px);padding-top:0;padding-bottom:0;overflow:hidden}
+.held:has(.held-bild){display:flex;align-items:flex-end}
+.held-text{position:relative;z-index:2;max-width:46rem;padding:7rem 0 2.6rem}
+.held-bild,.held .held-bild{position:absolute;inset:0;margin:0}.held-bild img{width:100%;height:100%;object-fit:cover;object-position:50% 30%;border-radius:0;aspect-ratio:auto}
+.held-bild:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(18,20,23,.94) 0,rgba(18,20,23,.78) 38%,rgba(18,20,23,.1) 72%),linear-gradient(0deg,#1F2226 0,rgba(31,34,38,0) 30%)}
+.held-bild figcaption{position:absolute;right:max(1rem,calc((100% - 1240px)/2));bottom:.8rem;z-index:2;color:#fff;text-shadow:0 1px 3px #000}
+.held:has(.held-ziel){display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);min-height:0}.held-ziel{border-color:#59616A;background:#24282D}.held-ziel li{border-color:#444B53}
+h1{font-size:clamp(2.3rem,5.4vw,4rem);color:#fff}.fach{color:var(--ochre)}
+.wahl-kopf{color:var(--ink);margin:1.4rem 0 .7rem}
+.tab,.core,.karte,details,.choice,.bl,.field{background:var(--card);color:var(--ink)}
+.tabs{gap:.8rem;margin-bottom:1.2rem}.tab{border:1px solid var(--line);border-radius:10px;box-shadow:none;padding:.85rem 1.1rem}.tab:before{border:0;width:auto;height:auto;font:500 2rem var(--serif);color:var(--navy)}
+.tab.active{border-color:var(--ochre);background:#353B42}.tab.active:before{background:none;color:var(--ochre)}
+.core{border:0;border-left:4px solid var(--navy);border-radius:0 12px 12px 0}
+.zwei{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1.2rem}
+.begleit{order:-1;background:#17191C;border:1px solid var(--line);border-radius:14px;padding:1.8rem;min-height:26rem}.begleit>h3{font-size:1.6rem}
+.bl{font-size:1.14rem;padding:.9rem 1.2rem;background:#33383E}.bl.ich{background:#2F4A69;color:#fff}.bl.ich .lu.da,.lu.da{color:var(--ochre)}
+.karte{border-radius:14px;border-color:var(--line)}
+.spur li:before{height:6px;top:0;border-radius:3px;right:.4rem}.spur li:last-child:before{display:block}.spur button{padding-top:16px}.spur button:after{display:none}.spur .jetzt:before{background:var(--navy)}
+input:not([type=checkbox]):not([type=radio]),select,textarea{background:#1A1D21;color:var(--ink)}::placeholder{color:#9AA3AD}
+.field.ok{background:#1C3A30;border-color:#3E8E72}.field.err{border-color:#8C4A3D}.choice.on{background:#3B4B5E}.schritt details{background:var(--cream)}
+.bausteine li{border-color:var(--line)}.bausteine li:before{background:none}.bausteine li.ok:before{color:#10241C}
+.aha{background:#2C3E54;color:#fff}.diagramm svg{border-radius:10px}
+@media (max-width:860px){.held:has(.held-bild){display:block;min-height:0}.held .held-bild{position:relative;inset:auto;margin:0 -1rem}.held-bild img{aspect-ratio:16/10}.held-bild:after{background:linear-gradient(0deg,#17191C 0,rgba(23,25,28,0) 35%)}.held-text{padding:1.2rem 0 1.6rem}.held:has(.held-bild) .held-text{padding-top:0}.held{display:flex!important;flex-direction:column}.held:has(.held-ziel){padding-top:4.5rem;padding-bottom:1.4rem}.held .held-text{order:2;padding-top:.6rem}.held .held-ziel{order:3}.zwei{grid-template-columns:minmax(0,1fr)}.begleit{order:0;min-height:0;padding:1.2rem}}

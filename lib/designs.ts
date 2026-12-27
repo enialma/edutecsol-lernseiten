@@ -20,8 +20,15 @@ export function istSchritte(id: unknown): boolean {
   return DESIGN_DATEIEN.some((d) => d.id === id && d.format === "schritte");
 }
 
-/** Designs, die sich an einer fertigen Seite austauschen lassen (nur CSS, gleiche Struktur). */
+/** Designs mit dem Aufbau in Schritten: im Formular wählbar, an der fertigen Seite untereinander austauschbar. */
+export const SCHRITTE_DESIGNS: Design[] = DESIGNS.filter((d) => istSchritte(d.id));
+/** Bisherige Designs (Klassisch, Frisch, Dunkel): nur noch für bestehende Seiten, untereinander austauschbar. */
 export const TAUSCH_DESIGNS: Design[] = DESIGNS.filter((d) => !istSchritte(d.id));
+
+/** Designs, zu denen eine fertige Seite wechseln kann (gleiche Seitenstruktur). */
+export function wechselDesigns(design: string | null | undefined): Design[] {
+  return istSchritte(design) ? SCHRITTE_DESIGNS : TAUSCH_DESIGNS;
+}
 
 /** CSS für den Block lw-basis: Design zuerst, Funktionsregeln danach (gewinnen bei Gleichstand). */
 export function designCss(id: string = STANDARD_DESIGN): string {
@@ -38,9 +45,8 @@ export function designWechselbar(html: string): boolean {
 
 /** Design-Karte anbieten: vorerst nur Lernseiten (params.typ fehlt oder «lernseite») mit austauschbarem Block. */
 export function designWaehlbar(page: { html: string; params: Record<string, unknown>; design?: string | null }): boolean {
-  if (istSchritte(page.design)) return false;
   const typ = (page.params as { typ?: string })?.typ ?? "lernseite";
-  return typ === "lernseite" && designWechselbar(page.html) && TAUSCH_DESIGNS.length > 1;
+  return typ === "lernseite" && designWechselbar(page.html) && wechselDesigns(page.design).length > 1;
 }
 
 /** Für die Auslieferung: Design der Seite einsetzen (pages.design); ohne Design oder Block unverändert. */

@@ -6,7 +6,7 @@ import { hasSchoolLicense, quotaFor } from "@/lib/quota";
 import { getImageMeta, listImages, type ImageMeta } from "@/lib/images";
 import AppShell from "../../AppShell";
 import Form from "./Form";
-import { DESIGNS } from "@/lib/designs";
+import { SCHRITTE_DESIGNS } from "@/lib/designs";
 import { getAuftragVoll, laufenderAuftrag, letzteErzeugung } from "@/lib/auftraege";
 import AuftragAbgleich from "../AuftragAbgleich";
 import { getGespraech } from "@/lib/assistent";
@@ -69,7 +69,7 @@ export default async function ErzeugenPage({ searchParams }: { searchParams: Pro
           {providers.length === 0 ? (
             <div className="msg err">{swissOnly ? "Infomaniak ist gerade nicht eingerichtet. Bitte info@edutecsol.ch melden." : "Noch kein KI-Anbieter konfiguriert (ANTHROPIC_API_KEY, OPENAI_API_KEY oder INFOMANIAK_TOKEN fehlt)."}</div>
           ) : (
-            <Form providers={providers} presets={presets} bilder={bilder} initialBild={bild ? Number(bild) : 0} initialTyp={typ} isAdmin={isAdmin} designs={DESIGNS}
+            <Form providers={providers} presets={presets} bilder={bilder} initialBild={bild ? Number(bild) : 0} initialTyp={typ} isAdmin={isAdmin} designs={SCHRITTE_DESIGNS}
               laeuft={lauf ? { id: lauf.id, titel: lauf.titel, fortschritt: lauf.fortschritt, sekunden: lauf.sekunden } : null}
               letzte={letzte ? { id: letzte.id, status: letzte.status, titel: letzte.titel, fehler: letzte.fehler, page_id: letzte.page_id } : null}
               vorlage={vorlage} entwurf={entwurf} />

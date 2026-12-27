@@ -170,7 +170,7 @@ panels.forEach(p => {
     S.forEach((s, i) => { const l = el("li"), b = el("button", "", s.dataset.titel || "Schritt " + (i + 1)); b.setAttribute("aria-label", `Schritt ${i + 1}: ${b.textContent}`); b.addEventListener("click", () => gehe(i)); l.append(b); ol.append(l); });
     karte.prepend(ol); L.spur = $$("li", ol);
   }
-  const gehe = n => { L.akt = n; stand(); const h = S[n].querySelector("h2,h3"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } if (karte.getBoundingClientRect().top < 0) karte.scrollIntoView(); };
+  const gehe = n => { L.akt = n; stand(); const h = S[n].querySelector("h2,h3"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } if (S.some((x, k) => k !== n && x.offsetParent)) S[n].scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); else if (karte.getBoundingClientRect().top < 0) karte.scrollIntoView(); };
   S.forEach((s, i) => {
     const fuss = el("div", "lw-fuss"), m = el("p", "lw-meldung"), letzter = i === S.length - 1; m.setAttribute("aria-live", "polite");
     const zur = el("button", "btn", "Zurück"), haupt = el("button", "btn haupt"); zur.addEventListener("click", () => gehe(i - 1));
@@ -199,6 +199,7 @@ panels.forEach(p => {
     $$("textarea", s).forEach(t => t.addEventListener("input", () => { L.zu = false; stand(); }));
     s.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.type === "text") { e.preventDefault(); haupt.click(); if (!s.querySelector(".err")) haupt.focus(); } });
     s.addEventListener("input", () => s.leere());
+    s.addEventListener("focusin", () => { if (L.akt !== i) { L.akt = i; stand(); } }); /* Designs, die alle Schritte zugleich zeigen */
   });
 });
 
@@ -211,7 +212,7 @@ const luecken = $$(".lu[data-fuer]"), verborgen = $$("[data-zeigt]").map(e => [e
 function stand() {
   luecken.forEach(l => { const da = geloest(l.dataset.fuer); if (da !== l.classList.contains("da") || (da && l.textContent !== inhalt(l))) { l.classList.toggle("da", da); l.textContent = da ? inhalt(l) : ""; } });
   verborgen.forEach(([e, ids]) => e.classList.toggle("lw-zu", !ids.every(geloest)));
-  lauf.forEach(L => { L.S.forEach((s, i) => { s.classList.toggle("an", i === L.akt); s.beschrifte?.(); if (L.spur) { const n = L.spur[i], leer = !pruefbar(s).length && !texte(s).length; n.classList.toggle("jetzt", i === L.akt); n.classList.toggle("fertig", leer ? i < L.akt || !!L.zu : fertig(s)); i === L.akt ? n.firstChild.setAttribute("aria-current", "step") : n.firstChild.removeAttribute("aria-current"); } }); });
+  lauf.forEach(L => { L.S.forEach((s, i) => { const leer = !pruefbar(s).length && !texte(s).length, erledigt = leer ? i < L.akt || !!L.zu : fertig(s); s.classList.toggle("an", i === L.akt); s.classList.toggle("fertig", erledigt); s.beschrifte?.(); if (L.spur) { const n = L.spur[i]; n.classList.toggle("jetzt", i === L.akt); n.classList.toggle("fertig", erledigt); i === L.akt ? n.firstChild.setAttribute("aria-current", "step") : n.firstChild.removeAttribute("aria-current"); } }); });
 }
 
 /* ---------- Aha, Sozialformen, PDF ---------- */

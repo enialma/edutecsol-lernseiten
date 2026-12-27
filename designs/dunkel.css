@@ -2,7 +2,7 @@
   @name Dunkel
   @beschreibung Dunkelgrauer Hintergrund mit hellen Akzenten, schont die Augen am Bildschirm. Gedruckt wird hell.
   @farben #1F2226 #8DB4E2 #F2A07B #F1B63A
-  @reihenfolge 3
+  @reihenfolge 13
   @dunkel ja
 */
 :root{--paper:#1F2226;--card:#2A2E33;--ink:#E8EAED;--ink-soft:#AEB5BD;--line:#3A3F46;--line-strong:#4F565E;--navy:#8DB4E2;--terra:#F2A07B;--terra-deep:#E8875A;--ochre:#F1B63A;--cream:#33383E;--ok:#5CC9A1;--ok-soft:#1C3A30;--err:#F28C78;--err-soft:#47241E;--on-navy:#14191F;--field:#1A1D21;--tab-on:#353B42;--aha:#2C3E54;--on-aha:#E8EAED;--aha-soft:#B9C6D4;--aha-line:#45607E;--serif:Georgia,"Iowan Old Style","Palatino Linotype",Palatino,"Times New Roman",serif;--sans:system-ui,-apple-system,"Segoe UI",Arial,sans-serif;--r:8px;--r-lg:12px;color-scheme:dark}

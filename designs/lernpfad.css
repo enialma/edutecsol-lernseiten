@@ -1,0 +1,39 @@
+/*
+  @name Lernpfad
+  @beschreibung Alle Schritte untereinander auf einem Weg, Gelöstes wird abgehakt. Hell und freundlich, gut am Handy.
+  @farben #1D4E89 #0F7C80 #E8A317 #F4F7FB
+  @reihenfolge 2
+  @format schritte
+  @basis schritte
+  Farben aus Bálints Designs. Nur Abweichungen von schritte.css; der Build setzt beides zusammen und
+  schliesst diese Datei in @media screen ein, gedruckt wird also wie bei «Schritt für Schritt».
+*/
+:root{--navy:#1D4E89;--terra:#0F7C80;--terra-deep:#0B5F62;--ochre:#E8A317;--hell:#FFC94D;--paper:#F4F7FB;--cream:#EEF4FA;--blau:#E1EDF8;--ink:#1B2B3A;--ink-soft:#536273;--line:#D8E1EB;--line-strong:#8496A8;--serif:Arial,Helvetica,sans-serif;--r:12px;--r-lg:22px}
+h1,h2,h3{font-weight:700;letter-spacing:-.01em}h2{font-size:clamp(1.35rem,2.3vw,1.65rem)}h1{font-size:clamp(2rem,4vw,2.9rem)}
+.held,.lw-oben,main{padding-left:max(1rem,calc((100% - 1140px)/2));padding-right:max(1rem,calc((100% - 1140px)/2))}
+.lw-oben{background:none;color:var(--ink);padding-bottom:.9rem}.lw-oben .btn{background:#fff;color:var(--navy);border-color:var(--line-strong)}.lw-oben .btn:hover{border-color:var(--navy)}.zurueck{color:var(--navy);left:max(1rem,calc((100% - 1140px)/2))}
+.btn{border-radius:999px}
+.held{margin:0 max(1rem,calc((100% - 1140px)/2));padding:0 0 0 clamp(1.3rem,4vw,3rem);border-radius:28px;overflow:hidden;align-items:stretch;gap:2rem;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}
+.held-text{padding:clamp(1.6rem,4vw,3rem) 0;align-self:center}.sit{color:#E4EDF7}
+.held-bild{position:relative}.held-bild img{height:100%;min-height:330px;border-radius:0;aspect-ratio:auto;object-position:78% 50%}.held-bild figcaption{position:absolute;right:.8rem;bottom:.6rem;margin:0;background:rgba(20,40,65,.8);color:#fff;padding:.2rem .6rem;border-radius:999px;font-size:.74rem}
+.held-ziel{border:0;border-radius:0;background:#17406F;padding:clamp(1.6rem,3vw,2.6rem)}.held-ziel li{border-color:#3A639A}
+.wahl-kopf{color:var(--ink);margin:1.8rem 0 .7rem}
+.tabs{display:flex;background:var(--blau);border-radius:999px;padding:.4rem;gap:.3rem;margin-bottom:1.6rem}
+.tab{flex:1;border:0;box-shadow:none;background:none;border-radius:999px;padding:.6rem 1.1rem;column-gap:.8rem}.tab:hover{transform:none;background:#CFE0F1}
+.tab:before{width:36px;height:36px;font-size:1rem;border:0;background:#fff;color:var(--navy)}.tname{font-size:1.05rem;font-weight:700}.tsub{font-size:.82rem}
+.tab.active{background:var(--navy);color:#fff}.tab.active .tsub{color:#DCE8F5}.tab.active:before{background:var(--ochre);color:#1B2B3A}
+.core{border:0;border-radius:22px;padding:1.6rem 1.9rem}.data{border-radius:14px}
+.zwei{grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:1.6rem}
+.karte{background:none;border:0;padding:0 0 0 58px;position:relative;counter-reset:st}.spur{display:none}
+.schritt{display:block;animation:none!important;position:relative;background:#fff;border:2px solid transparent;border-radius:22px;padding:1.5rem 1.7rem;margin:0 0 1.3rem;counter-increment:st;scroll-margin-top:1rem}
+.schritt.an{border-color:var(--navy)}
+.schritt:before{content:counter(st);position:absolute;left:-60px;top:1.2rem;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;background:#fff;border:3px solid var(--line-strong);font-weight:700;font-size:1.1rem;z-index:1;color:var(--ink)}
+.schritt:after{content:"";position:absolute;left:-39px;top:1.4rem;bottom:-3rem;width:5px;background:var(--line);border-radius:3px}.schritt:last-child:after{display:none}
+.schritt.an:before{border-color:var(--navy);background:var(--navy);color:#fff}.schritt.fertig:before{content:"✓";background:var(--terra);border-color:var(--terra);color:#fff}.schritt.fertig:after{background:var(--terra)}
+.lw-fuss>:first-child{display:none}.lw-fuss{justify-content:flex-start}
+.schritt:not(.an) .btn.haupt{background:#fff;color:var(--terra)}
+.field{border:0;background:var(--paper);border-radius:14px}.choice{border-radius:14px;font-weight:400}.hint{border:0;background:#FFF6DF;border-radius:14px}
+.begleit{border-radius:22px}.bl{border-radius:18px 18px 18px 4px}.bl.ich{border-radius:18px 18px 4px 18px}
+details{border:0;border-radius:18px}
+@media(max-width:860px){.held{grid-template-columns:minmax(0,1fr);padding:0;gap:0}.held-text{padding:1.5rem 1.3rem}.held-bild img{min-height:0;aspect-ratio:16/9}.zwei{grid-template-columns:minmax(0,1fr)}.tabs{border-radius:26px;flex-direction:column}.tab{border-radius:20px}}
+@media(max-width:560px){.karte{padding-left:0}.schritt{padding:1.2rem 1.1rem 1.2rem}.schritt:before{position:static;margin-bottom:.7rem;width:36px;height:36px}.schritt:after{left:50%;top:auto;height:1.3rem;bottom:-1.4rem}.core{padding:1.2rem}}
