@@ -594,7 +594,9 @@ export default function Form({ providers, presets, bilder, initialBild, initialT
                 <>
                   <FieldHead label="Design" />
                   <DesignWahl designs={designs} value={s.design} onPick={(v) => set("design", v)} disabled={busy} />
-                  <p className="fs-note">Bestimmt Farben, Schriften und die Form von Knöpfen und Reitern. Inhalt und Aufbau bleiben gleich, und du kannst das Design später auf der Seite noch wechseln.</p>
+                  <p className="fs-note">{istSchritte(s.design)
+                    ? "Hat einen eigenen Aufbau: Die Lernenden arbeiten Schritt für Schritt. Ein gewähltes Bild steht gross im Einstieg. Dieses Design lässt sich später auf der Seite nicht wechseln."
+                    : "Bestimmt Farben, Schriften und die Form von Knöpfen und Reitern. Inhalt und Aufbau bleiben gleich, und du kannst das Design später auf der Seite noch wechseln (ausser zu «Schritt für Schritt»)."}</p>
                 </>
               )}
               {pruefung && (
