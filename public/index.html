@@ -261,6 +261,15 @@
   .gratis-plus{margin:1.6rem 0 0;color:#3A4654}
   .gratis-plus .link{color:var(--gruen);font-weight:600}
   @media (max-width:900px){.stempel{margin-top:.8rem}}
+  /* Kurzvideo */
+  .kurzvideo .wrap{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:clamp(1.5rem,4vw,3.5rem);align-items:center}
+  .kurzvideo h2{margin-bottom:.8rem}
+  .kurzvideo p{color:var(--ink-soft);margin:0 0 1rem}
+  .kurzvideo video{display:block;width:100%;height:auto;border-radius:var(--r-lg);background:var(--navy);box-shadow:var(--shadow)}
+  .kurzvideo .quer{aspect-ratio:16/9}
+  .kurzvideo .hoch{aspect-ratio:4/5;display:none}
+  @media (max-width:820px){.kurzvideo .wrap{grid-template-columns:minmax(0,1fr)}}
+  @media (max-width:600px){.kurzvideo .quer{display:none}.kurzvideo .hoch{display:block}}
 </style>
 </head>
 <body>
@@ -327,6 +336,21 @@
     <span><b>Schulmodus «KI nur Schweiz»</b> · für die ganze Schule</span>
     <span><b>Daten in Europa</b> · Frankfurt</span>
     <a class="link arrow" href="/datenschutz">Datenschutz</a>
+  </div>
+</section>
+
+<section class="sec kurzvideo" id="video">
+  <div class="wrap">
+    <div>
+      <h2>So entsteht eine Lernseite</h2>
+      <p id="video-text">Du lädst dein Material hoch, die KI baut daraus eine Seite mit mehreren Zugängen. Deine Lernenden erhalten sofort Rückmeldung. Du prüfst, passt an und teilst.</p>
+      <p>31 Sekunden, mit Musik, ohne Sprecherstimme.</p>
+      <a class="link arrow" href="franzoesisch-hoeflich-klaeren.html">Beispiel aus dem Video öffnen</a>
+    </div>
+    <div>
+      <video class="quer" controls playsinline preload="none" poster="/video/lernwege_16x9.jpg" aria-label="Kurzvideo: So entsteht eine Lernseite" aria-describedby="video-text"><source src="/video/lernwege_16x9.mp4" type="video/mp4"></video>
+      <video class="hoch" controls playsinline preload="none" poster="/video/lernwege_4x5.jpg" aria-label="Kurzvideo: So entsteht eine Lernseite" aria-describedby="video-text"><source src="/video/lernwege_4x5.mp4" type="video/mp4"></video>
+    </div>
   </div>
 </section>
 
