@@ -1,272 +1,459 @@
 <!DOCTYPE html>
-<html lang="de-CH">
-<head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Rechnen mit der Dichte – Pharma-Assistentinnen</title>
-<style>
-  :root{
-    --paper:#f7f6f2;--ink:#1e2422;--ink-soft:#5c625d;--line:#dcd7cb;--line-strong:#b7b0a0;
-    --pharma:#3a6ea5;--pharma-soft:#e6eef6;--fit:#2f8f6f;--nofit:#c25a3a;--nofit-soft:#f6e6df;
-    --liquid:#c9a24b;--glass:#dce6ea;--card:#ffffff;--shadow:0 1px 2px rgba(30,36,34,.06),0 8px 24px rgba(30,36,34,.05);
-  }
-  *{box-sizing:border-box;}html{-webkit-text-size-adjust:100%;}
-  body{margin:0;background:var(--paper);color:var(--ink);font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;line-height:1.55;padding:clamp(1rem,4vw,3rem) 1rem 5rem;}
-  .wrap{max-width:800px;margin:0 auto;}
-  .eyebrow{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.78rem;color:var(--ink-soft);margin:0 0 .4rem;}
-  h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.1;margin:0 0 .6rem;font-weight:600;}
-  .lead{font-size:1.06rem;color:var(--ink-soft);margin:0 0 1.6rem;max-width:62ch;}
-  .core{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.4rem 1.5rem;box-shadow:var(--shadow);margin-bottom:1.8rem;}
-  .core h2{margin:.1rem 0 .7rem;font-size:1.15rem;}
-  .formula{font-family:ui-monospace,monospace;font-size:1.05rem;background:var(--pharma-soft);border:1px solid var(--line);border-radius:9px;padding:.7rem 1rem;margin:.4rem 0 1rem;text-align:center;letter-spacing:.02em;}
-  .tasklist{margin:0;padding-left:1.2rem;}.tasklist li{margin:.25rem 0;}
-  .pick-label{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.85rem;color:var(--ink-soft);margin:0 0 .6rem;}
-  .tabs{display:flex;gap:.6rem;flex-wrap:wrap;margin-bottom:1.4rem;}
-  .tab{flex:1 1 210px;text-align:left;cursor:pointer;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.85rem 1rem;font-family:inherit;color:var(--ink);transition:border-color .2s,box-shadow .2s;}
-  .tab:hover{border-color:var(--line-strong);}.tab:focus-visible{outline:2px solid var(--pharma);outline-offset:2px;}
-  .tab .tname{font-size:1.05rem;font-weight:600;display:block;}
-  .tab .tsub{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.8rem;color:var(--ink-soft);}
-  .tab.active{border-color:var(--pharma);box-shadow:0 0 0 1px var(--pharma),var(--shadow);}
-  .tab.active .tname{color:var(--pharma);}
-  .panel{display:none;animation:rise .35s ease;}.panel.show{display:block;}
-  @keyframes rise{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:none;}}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.4rem 1.5rem;box-shadow:var(--shadow);margin-bottom:1.2rem;}
-  .card h3{margin:.1rem 0 .5rem;font-size:1.2rem;}
-  .card h4{font-family:ui-sans-serif,system-ui,sans-serif;font-size:.82rem;color:var(--ink-soft);margin:1.3rem 0 .5rem;font-weight:600;}
-  .defs{margin:.4rem 0;padding:0;list-style:none;}.defs li{margin:.45rem 0;}.defs b{color:var(--pharma);}
-  .calc{font-family:ui-monospace,monospace;background:var(--pharma-soft);border:1px solid var(--line);border-radius:10px;padding:1rem 1.1rem;margin:.6rem 0;display:grid;gap:.55rem;}
-  .calc-row{display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;}
-  .calc-row label{min-width:230px;color:var(--ink-soft);font-size:.92rem;}
-  .calc-row .unit{font-size:.85rem;color:var(--ink-soft);}
-  input[type=number]{font-family:inherit;font-size:1rem;width:6rem;padding:.35rem .5rem;border:1px solid var(--line-strong);border-radius:7px;background:#fff;color:var(--ink);text-align:center;}
-  input[type=number]:focus-visible{outline:2px solid var(--pharma);outline-offset:1px;}
-  .verdict{font-family:ui-sans-serif,sans-serif;font-size:.85rem;min-width:1.4rem;font-weight:600;}
-  .verdict.ok{color:var(--fit);}.verdict.no{color:var(--nofit);}
-  .hint{font-family:ui-sans-serif,sans-serif;font-size:.82rem;color:var(--nofit);min-height:1.1rem;margin:.2rem 0 0;}
-  .qlist{margin:.3rem 0;padding-left:1.2rem;}.qlist li{margin:.3rem 0;}
-  .starter{font-style:italic;color:var(--ink-soft);border-left:3px solid var(--line-strong);padding-left:.9rem;margin:.6rem 0;}
-  .impulse{background:var(--pharma-soft);border-radius:10px;padding:.8rem 1rem;font-size:.95rem;margin:.6rem 0;}
-  .check{list-style:none;margin:.4rem 0;padding:0;}.check li{margin:.4rem 0;}
-  .check label{display:flex;gap:.6rem;align-items:flex-start;cursor:pointer;font-family:ui-sans-serif,sans-serif;font-size:.95rem;}
-  .check input{margin-top:.25rem;width:1.05rem;height:1.05rem;accent-color:var(--pharma);}
-  .check input:checked + span{color:var(--ink-soft);text-decoration:line-through;}
-  /* Substanz-Zeilen Zugang C */
-  .sub{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;padding:.6rem .3rem;border-bottom:1px solid var(--line);}
-  .sub .sname{flex:1 1 170px;font-size:1rem;}
-  .sub .sd{font-family:ui-monospace,monospace;font-size:.85rem;color:var(--ink-soft);min-width:110px;}
-  .sub .opts{display:flex;gap:.35rem;}
-  .sub .opt{font-family:ui-sans-serif,sans-serif;font-size:.82rem;border:1px solid var(--line-strong);background:#fff;color:var(--ink);border-radius:7px;padding:.35rem .7rem;cursor:pointer;}
-  .sub .opt:hover{border-color:var(--pharma);}
-  .sub .opt.fit{background:var(--fit);color:#fff;border-color:var(--fit);}
-  .sub .opt.nofit{background:var(--nofit);color:#fff;border-color:var(--nofit);}
-  .reveal-btn{font-family:ui-sans-serif,sans-serif;font-size:.9rem;background:var(--pharma);color:#fff;border:none;border-radius:8px;padding:.55rem 1rem;cursor:pointer;margin-top:.6rem;}
-  .reveal-btn:hover{background:#2f5a87;}
-  .aha{display:none;margin-top:.8rem;font-size:.98rem;background:var(--pharma-soft);border-radius:10px;padding:.9rem 1.1rem;}
-  .aha.show{display:block;animation:rise .35s ease;}
-  .flasche{display:flex;gap:1rem;align-items:flex-end;margin:.8rem 0;flex-wrap:wrap;}
-  .teacher{margin-top:2.4rem;border-top:1px solid var(--line);padding-top:1.4rem;}
-  details{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:.2rem 1.2rem;box-shadow:var(--shadow);}
-  summary{cursor:pointer;font-family:ui-sans-serif,sans-serif;font-weight:600;padding:.9rem 0;list-style:none;}
-  summary::-webkit-details-marker{display:none;}summary::before{content:"▸ ";color:var(--pharma);}details[open] summary::before{content:"▾ ";}
-  .teacher h4{margin:1.1rem 0 .3rem;font-family:inherit;font-size:1.02rem;color:var(--ink);}
-  .teacher p,.teacher ul{margin:.3rem 0;}
-  .teacher table{border-collapse:collapse;font-size:.9rem;margin:.4rem 0;}
-  .teacher td,.teacher th{border:1px solid var(--line);padding:.3rem .6rem;text-align:left;}
-  .teacher code{font-family:ui-monospace,monospace;background:var(--pharma-soft);padding:.1rem .35rem;border-radius:5px;font-size:.92em;}
-  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
+<html lang="de-CH"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Passt das in die Flasche?</title><meta name="description" content="Interaktive Lernseite Fachrechnen, Pharma-Assistenz: mit der Dichte von Gramm auf Milliliter umrechnen und die passende Flasche wählen.">
+<link rel="icon" href="/favicon.ico" sizes="any">
+<link rel="icon" type="image/png" href="/favicon-32.png" sizes="32x32">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style id="lw-basis">
+@font-face{font-family:"Source Serif 4";src:url(data:font/woff2;base64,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) format("woff2");font-weight:500;font-display:swap}
+:root{--navy:#1E3246;--terra:#B84816;--terra-deep:#9A3A10;--ochre:#DB6400;--hell:#FF8A33;--paper:#F1F6F9;--card:#FFFFFF;--cream:#F1F6F9;--blau:#E3ECF2;--ink:#1E3246;--ink-soft:#55616E;--line:#D5DDE4;--line-strong:#8B9AA8;--ok:#1F7A5C;--ok-soft:#EAF6F1;--err:#A5341A;--err-soft:#FDF4F1;--r:9px;--r-lg:14px;--serif:"Source Serif 4",Georgia,"Times New Roman",serif;--sans:Arial,Helvetica,sans-serif}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 var(--sans)}
+h1,h2,h3{font-family:var(--serif);font-weight:500;line-height:1.18;margin:0;text-wrap:balance}
+h2{font-size:clamp(1.5rem,2.6vw,1.95rem)}h3{font-size:1.3rem}h4{margin:0 0 .3rem;font-size:1rem}
+p{margin:0}p+p{margin-top:.7rem}button,input,textarea,select{font:inherit;color:inherit}
+img,svg{max-width:100%}
+:focus-visible{outline:3px solid var(--hell);outline-offset:2px}
+.held,.lw-oben,main{padding-left:max(clamp(1rem,3vw,1.5rem),calc((100% - 1072px)/2));padding-right:max(clamp(1rem,3vw,1.5rem),calc((100% - 1072px)/2))}
+.lw-oben{background:var(--navy);color:#fff;display:flex;justify-content:flex-end;padding-top:.9rem}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:48px;padding:.6rem 1.4rem;border-radius:8px;border:1px solid var(--line);background:#fff;color:var(--navy);font-weight:700;cursor:pointer}
+.btn:hover{border-color:var(--navy)}
+.btn.haupt{background:var(--terra);border-color:var(--terra);color:#fff}.btn.haupt:hover{background:var(--terra-deep)}
+.lw-oben .btn{min-height:42px;padding:.35rem 1rem;font-size:.9rem;background:transparent;color:#fff;border-color:#6F8193}.lw-oben .btn:hover{border-color:#fff}
+.held{background:var(--navy);color:#fff;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:clamp(1.5rem,4vw,3.5rem);align-items:center;padding-top:clamp(1rem,2.5vw,1.8rem);padding-bottom:clamp(5.4rem,8vw,6.8rem)}
+.held.nur-text{grid-template-columns:minmax(0,1fr)}
+.fach{color:var(--hell);font-weight:700;font-size:.95rem;margin-bottom:.9rem}
+h1{font-size:clamp(2.1rem,4.4vw,3.3rem);overflow-wrap:break-word;hyphens:auto}
+.sit{margin-top:1.1rem;font-size:1.13rem;color:#DDE4EB;max-width:34em}
+.held figure,.held-bild{margin:0}.held-bild img{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;border-radius:var(--r-lg)}
+.held-bild figcaption{font-size:.8rem;color:#B9C5D0;margin-top:.45rem}
+.held-ziel{border:1px solid #4A6076;border-radius:var(--r-lg);padding:1.4rem 1.6rem}
+.held-ziel h2{font-size:1.35rem;margin-bottom:.6rem}.held-ziel ul{list-style:none;margin:0;padding:0}
+.held-ziel li{position:relative;padding:.6rem 0 .6rem 2rem;border-top:1px solid #3A5068;line-height:1.45}.held-ziel li:first-child{border:0}
+.held-ziel li:before{content:"";position:absolute;left:0;top:.95rem;width:13px;height:13px;border:3px solid var(--hell);border-radius:50%}
+main{display:block;padding-bottom:2rem}
+.wahl-kopf{color:#fff;font-weight:700;margin:-4.1rem 0 .7rem;position:relative}
+.tabs{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:1rem;counter-reset:weg;position:relative;margin:0 0 2.2rem}
+.tab{counter-increment:weg;display:grid;grid-template-columns:auto 1fr;column-gap:1rem;align-content:center;text-align:left;background:#fff;border:2px solid #fff;border-radius:var(--r-lg);padding:1.1rem 1.2rem;cursor:pointer;box-shadow:0 8px 28px rgba(30,50,70,.13);transition:transform .2s}
+.tab:hover{transform:translateY(-3px)}
+.tab:before{content:counter(weg,upper-alpha);grid-row:span 2;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:3px solid var(--navy);font-size:1.15rem;font-weight:700;align-self:center}
+.tname{font-family:var(--serif);font-size:1.32rem;line-height:1.2;align-self:end}.tsub{color:var(--ink-soft);font-size:.95rem;line-height:1.4}
+.tab.active{border-color:var(--ochre)}.tab.active:before{background:var(--ochre);border-color:var(--ochre);color:#fff}
+.core,.karte{background:#fff;border:1px solid var(--line);border-radius:16px;padding:clamp(1.2rem,3vw,2.1rem)}
+.core{margin:0 0 1.4rem}.core h2{margin-bottom:.5rem}.core>*+*{margin-top:.8rem}
+.task{font-size:1.08rem}
+.data{background:var(--paper);border-radius:var(--r);padding:.9rem 1.1rem;overflow-x:auto}
+.schritt>.data{margin:0 0 1rem}
+.zwei{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1.4rem;align-items:start}
+.spur{display:flex;list-style:none;margin:0 0 1.7rem;padding:0}
+.spur li{flex:1;position:relative}
+.spur li:before{content:"";position:absolute;left:0;right:0;top:11px;height:3px;background:var(--line)}.spur li:last-child:before{display:none}
+.spur button{position:relative;display:block;width:100%;border:0;background:none;text-align:left;cursor:pointer;font-size:.9rem;color:var(--ink-soft);padding:34px .6rem 0 0;line-height:1.3;overflow-wrap:break-word;hyphens:auto}
+.spur button:after{content:"";position:absolute;left:0;top:1px;width:22px;height:22px;border-radius:50%;background:#fff;border:3px solid var(--line)}
+.spur .jetzt button{color:var(--ink);font-weight:700}.spur .jetzt button:after{border-color:var(--ochre)}
+.spur .fertig:before{background:var(--ochre)}.spur .fertig button:after{background:var(--ochre);border-color:var(--ochre)}
+.schritt{display:none}.schritt.an{display:block;animation:rein .35s ease}
+@keyframes rein{from{opacity:0;transform:translateY(8px)}}
+.schritt>h2{margin-bottom:.45rem;outline:0}.aufgabe{color:var(--ink-soft);margin-bottom:1.1rem}
+.field{border:1px solid var(--line);border-radius:12px;padding:.9rem 1rem;margin:0 0 .9rem;display:grid;grid-template-columns:minmax(0,1fr) auto 34px;gap:.5rem .8rem;align-items:center;transition:background .25s,border-color .25s}
+.field>*{grid-column:1/-1}.field label{font-weight:700}.field>input,.field>select{grid-column:1}.field>.einheit{grid-column:2}.field>.lw-status{grid-column:3}
+input:not([type=checkbox]):not([type=radio]),select,textarea{width:100%;min-width:0;min-height:50px;padding:.5rem .9rem;border:1px solid var(--line-strong);border-radius:var(--r);background:#fff;font-size:1.05rem}
+textarea{min-height:120px;line-height:1.6;resize:vertical;padding:.8rem 1rem}::placeholder{color:#66727E;opacity:1}
+.einheit{font-weight:700;color:var(--ink-soft)}
+.lw-status{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;color:transparent;font-weight:700}
+.feedback{font-size:.97rem;line-height:1.45}.feedback:empty{display:none}
+.field.ok{background:#FAFEFC;border-color:#8CC8B0}.field.ok .lw-status{background:var(--ok-soft);border-color:#8CC8B0;color:var(--ok)}.feedback.ok{color:var(--ok)}
+.field.err{background:var(--err-soft);border-color:#E3B1A3}.feedback.err{color:var(--err)}
+.choices{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.7rem;margin:.2rem 0}
+.frage{font-weight:700;margin:1.1rem 0 .5rem}.choices+.feedback{margin:.5rem 0 1rem}
+.choice{min-height:56px;border:2px solid var(--line);border-radius:12px;background:#fff;cursor:pointer;font-weight:700;padding:.6rem .9rem;line-height:1.35}
+.choice:hover{border-color:var(--navy)}.choice.on{border-color:var(--navy);background:var(--blau)}
+.choice.ok{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}.choice.err{background:var(--err-soft);border-color:var(--err);color:var(--err)}
+.hint{border-left:4px solid var(--ochre);background:var(--paper);border-radius:0 10px 10px 0;padding:.85rem 1.1rem;margin:0 0 1.1rem}
+.hint ul,.hint ol{margin:.3rem 0 0;padding-left:1.2rem}
+.lw-fuss{display:flex;justify-content:space-between;gap:.8rem;flex-wrap:wrap;margin-top:1.3rem}
+.lw-meldung{margin-top:1rem;font-weight:700}.lw-meldung:empty{display:none}.lw-meldung.ok{color:var(--ok)}.lw-meldung.err{color:var(--err)}
+.check{list-style:none;margin:.4rem 0;padding:0}.check li{display:flex;gap:.8rem;padding:.55rem 0;align-items:flex-start}
+.check input{width:22px;height:22px;margin:.15rem 0 0;accent-color:var(--navy);flex:none}
+.begleit{position:sticky;top:1rem;background:var(--blau);border-radius:16px;padding:1.3rem}
+.begleit>h3{margin-bottom:.2rem}.begleit>h3+p{font-size:.93rem;color:var(--ink-soft);margin-bottom:1rem}
+.bl{background:#fff;border-radius:14px 14px 14px 4px;padding:.75rem 1rem;margin:0 1.6rem .8rem 0;line-height:1.75}
+.bl.ich{background:var(--navy);color:#fff;border-radius:14px 14px 4px 14px;margin:0 0 .8rem 1.6rem}
+.bl small{display:block;font-size:.8rem;opacity:.85;line-height:1.4}
+.lw-druckkopf{display:none}
+.lu{display:inline-block;min-width:4.6em;min-height:1.25em;border-bottom:2px dashed #8FA3B5;line-height:1.25;vertical-align:baseline}
+.lu.da{min-width:0;min-height:0;display:inline;color:var(--terra);border:0;font-weight:700;animation:rein .5s ease}.bl.ich .lu.da{color:var(--hell)}
+.lw-zu{visibility:hidden;opacity:0}.bl.lw-zu,.bausteine li.lw-zu{display:none}.bl[data-zeigt]{animation:rein .45s ease}[data-zeigt]{transition:opacity .5s}
+.bausteine{list-style:none;margin:0;padding:0}
+.bausteine li{display:grid;grid-template-columns:30px 1fr;gap:.7rem;padding:.65rem 0;border-top:1px solid #C9D6DF}.bausteine li:first-child{border:0}
+.bausteine li:before{content:"✓";width:28px;height:28px;border-radius:50%;border:2px solid #8FA3B5;display:grid;place-items:center;font-weight:700;color:transparent;background:#fff}
+.bausteine li.ok:before{background:var(--ok);border-color:var(--ok);color:#fff}.bausteine li.err:before{border-color:var(--err)}
+.diagramm,.viz{margin:0}.diagramm+.diagramm{margin-top:1.2rem}.diagramm figcaption{font-weight:700;margin-bottom:.5rem}
+.diagramm svg{display:block;width:100%;height:auto;background:#fff;border-radius:12px}
+.aha{background:var(--navy);color:#fff;border-radius:var(--r-lg);padding:1.3rem 1.5rem;margin-top:1.1rem}.aha h3{color:var(--hell);margin-bottom:.4rem}
+.aha[hidden]{display:none}
+details{background:#fff;border:1px solid var(--line);border-radius:var(--r-lg);margin:.9rem 0}
+main>details:first-of-type{margin-top:1.8rem}
+summary{cursor:pointer;padding:1rem 1.3rem;font-weight:700}details>:not(summary){margin-left:1.3rem;margin-right:1.3rem;margin-bottom:1.2rem;max-width:74ch}
+details h3{margin:1.3rem 0 .4rem}details ul,details ol{padding-left:1.2rem;margin:.4rem 0}
+.schritt details{background:var(--paper);border:0}
+table+p,table+ul,.data>*+p,.diagramm+p,.data>p+table,.data>p+div{margin-top:.8rem}
+table{width:100%;border-collapse:collapse;font-size:.95rem}th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--ink-soft);font-size:.88rem}
+.foot{color:var(--ink-soft);font-size:.9rem;margin-top:1.4rem}
+.lw-versionen{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.8rem}.lw-versionen .choice{min-height:44px;padding:.35rem 1rem}
+@media(max-width:860px){.held,.zwei{grid-template-columns:minmax(0,1fr)}.held-bild{order:-1}.tabs{grid-template-columns:1fr;gap:.7rem}.tab{padding:.85rem 1rem}.begleit{position:static}}
+@media(max-width:560px){.spur li{flex:1}.spur button{font-size:0;padding-right:0;min-height:44px}.spur .jetzt{flex:2.4}.spur .jetzt button{font-size:.86rem}.lw-fuss .btn{flex:1}.bl{margin-right:.8rem}.bl.ich{margin-left:.8rem}table{font-size:.86rem}th{font-size:.8rem}th,td{padding:.5rem .25rem;overflow-wrap:break-word;hyphens:auto}th:first-child,td:first-child{padding-left:0}th:last-child,td:last-child{padding-right:0}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
+@media print{.held{display:block;color:var(--ink)!important}.held .held-bild img{width:9cm}.sit,.fach,.held-bild figcaption,.held-ziel h2{color:var(--ink)!important}.held-ziel{margin-top:8pt}.wahl-kopf,.lw-oben,.spur,.lw-fuss,.lw-meldung,.lw-status{display:none!important}main{padding:0}.schritt{display:block!important;margin-bottom:12pt}.zwei{display:block}.lw-druckkopf{display:block}.karte{border:0!important;padding:0!important}.begleit{position:static;background:none}.choices .choice{display:block!important;border:1px solid #8B9AA8!important;background:#fff!important;color:#111!important}.bl.ich{background:#fff!important;color:#111!important;border:1px solid #1E3246}.bl.ich .lu.da{color:#111!important}.lw-versionen{display:none}.aha{background:none!important}.bl,.field,.schritt h2{break-inside:avoid}textarea{min-height:3cm}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+.panel{display:none}
+.panel.show{display:block}
+.sr{position:absolute;left:-9999px}
+.score{display:none}
+.score.show{display:block}
+.loesung{display:none}
+.loesung.show{display:block}
+.choice.done{pointer-events:none}
+.fc{perspective:1000px;cursor:pointer}
+.fc .in{position:relative;height:100%;transition:transform .4s;transform-style:preserve-3d}
+.fc.flipped .in{transform:rotateY(180deg)}
+.fc .f,.fc .b{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.fc .b{transform:rotateY(180deg)}
+@media print{.fc .in{transform:none!important}.fc .f,.fc .b{position:static;transform:none;backface-visibility:visible}.fc .b{margin-top:.3rem}.cards{grid-template-columns:1fr 1fr}.fc{break-inside:avoid}.fc-actions,.search{display:none}}
 </style>
-</head>
-<body>
-<div class="wrap">
-  <a href="index.html" style="display:inline-block;font-family:ui-sans-serif,system-ui,sans-serif;font-size:.88rem;color:#B84816;text-decoration:none;font-weight:600;margin-bottom:1rem;">← Übersicht</a>
-
-
-  <p class="eyebrow">Fachrechnen · Pharma-Assistentinnen · Dichte</p>
-  <h1>Rechnen mit der Dichte</h1>
-  <p class="lead">Aus Masse und Volumen die Dichte bestimmen – und umgekehrt beurteilen, ob eine Menge in ein gegebenes Gefäss passt. Die Dichte verbindet Gewicht und Rauminhalt. Wähle deinen Zugang.</p>
-
-  <div class="core">
-    <h2>Die Kernaufgabe</h2>
-    <p>In der Apotheke sollen <b>100 g Glycerin</b> in eine <b>100-ml-Veral-Flasche</b> abgefüllt werden. Glycerin hat eine Dichte von <b>1,26 g/ml</b>.</p>
-    <div class="formula">Dichte D = Masse m ÷ Volumen V &nbsp;→&nbsp; V = m ÷ D</div>
-    <ol class="tasklist">
-      <li>Berechne, welches Volumen 100 g Glycerin einnehmen.</li>
-      <li>Zeige deinen Rechenweg mit Einheiten.</li>
-      <li>Beurteile in einem Satz, ob die Menge in die 100-ml-Flasche passt.</li>
-    </ol>
-  </div>
-
-  <p class="pick-label">Wähle deinen Zugang:</p>
-  <div class="tabs" role="tablist">
-    <button class="tab active" role="tab" data-tab="A"><span class="tname">A · Mit Unterstützung</span><span class="tsub">Formel, Rechenrahmen, Leitfragen</span></button>
-    <button class="tab" role="tab" data-tab="B"><span class="tname">B · Eigenständig</span><span class="tsub">Aufgabe ohne Hilfen + Selbstcheck</span></button>
-    <button class="tab" role="tab" data-tab="C"><span class="tname">C · Vertiefung</span><span class="tsub">Mehrere Substanzen beurteilen</span></button>
-  </div>
-
-  <!-- A -->
-  <section class="panel show" id="panel-A">
-    <div class="card">
-      <h3>Zugang A – Mit Unterstützung</h3>
-      <p>Die Hilfen führen dich von der Masse zum Volumen und zur Beurteilung.</p>
-      <h4>Merke</h4>
-      <ul class="defs">
-        <li><b>Dichte</b> sagt, wie viel Gramm ein Milliliter wiegt (Einheit g/ml).</li>
-        <li>Gesucht ist hier das <b>Volumen</b>: Du stellst die Formel nach V um → <b>V = m ÷ D</b>.</li>
-        <li><b>Beurteilung:</b> Passt V in die Flasche, wenn das berechnete Volumen kleiner oder gleich 100 ml ist?</li>
-      </ul>
-      <h4>Rechenrahmen – trag die Werte ein</h4>
-      <div class="calc">
-        <div class="calc-row"><label>Masse m =</label><input type="number" id="aM"><span class="unit">g</span><span class="verdict" id="vM"></span></div>
-        <div class="calc-row"><label>Dichte D =</label><input type="number" id="aD" step="0.01"><span class="unit">g/ml</span><span class="verdict" id="vD"></span></div>
-        <div class="calc-row"><label>Volumen V = m ÷ D =</label><input type="number" id="aV" step="0.1"><span class="unit">ml</span><span class="verdict" id="vV"></span></div>
-      </div>
-      <p class="hint" id="aHint"></p>
-      <h4>Leitfragen</h4>
-      <ol class="qlist">
-        <li>Welche Grösse ist gegeben, welche gesucht?</li>
-        <li>Wie stellst du D = m ÷ V nach V um?</li>
-        <li>Ist das berechnete Volumen grösser oder kleiner als 100 ml?</li>
-      </ol>
-      <h4>Satzanfang für dein Ergebnis</h4>
-      <p class="starter">«100 g Glycerin nehmen ______ ml ein; die Menge passt / passt nicht in die 100-ml-Flasche, weil …»</p>
-      <h4>Selbstcheck</h4>
-      <ul class="check">
-        <li><label><input type="checkbox"><span>Ich habe die Formel korrekt nach V umgestellt.</span></label></li>
-        <li><label><input type="checkbox"><span>Ich habe die Einheiten mitgeführt (g, g/ml, ml).</span></label></li>
-        <li><label><input type="checkbox"><span>Meine Beurteilung folgt logisch aus dem Volumen.</span></label></li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- B -->
-  <section class="panel" id="panel-B">
-    <div class="card">
-      <h3>Zugang B – Eigenständig</h3>
-      <p>Löse die Aufgabe ohne Hilfen. Zum Prüfen kannst du dein Ergebnis eintragen.</p>
-      <h4>Ergebnis prüfen (freiwillig)</h4>
-      <div class="calc">
-        <div class="calc-row"><label>Volumen V =</label><input type="number" id="bV" step="0.1"><span class="unit">ml</span><span class="verdict" id="vBV"></span></div>
-      </div>
-      <p class="hint" id="bHint"></p>
-      <h4>Selbstcheck</h4>
-      <ul class="check">
-        <li><label><input type="checkbox"><span>Ich habe erkannt, dass das Volumen gesucht ist.</span></label></li>
-        <li><label><input type="checkbox"><span>Ich habe V = m ÷ D korrekt angewendet.</span></label></li>
-        <li><label><input type="checkbox"><span>Ich habe das Ergebnis mit 100 ml verglichen.</span></label></li>
-        <li><label><input type="checkbox"><span>Mein Beurteilungssatz ist sachlich und richtig.</span></label></li>
-      </ul>
-    </div>
-  </section>
-
-  <!-- C -->
-  <section class="panel" id="panel-C">
-    <div class="card">
-      <h3>Zugang C – Vertiefung</h3>
-      <p>Von jeder Substanz sollen <b>100 g</b> in eine <b>100-ml-Veral-Flasche</b>. Entscheide für jede, ob die Menge Platz hat – rechne dazu das Volumen im Kopf oder auf Papier.</p>
-      <div class="impulse">💡 <b>Denkimpuls:</b> Du musst nicht immer rechnen. Überlege: Bei welcher Dichte nehmen 100 g <em>mehr</em> als 100 ml ein – bei hoher oder bei niedriger Dichte?</div>
-      <h4>Passt 100 g in die 100-ml-Flasche?</h4>
-      <div id="listC"></div>
-      <p class="hint" id="cHint"></p>
-      <h4>Deine Denkaufgabe</h4>
-      <ol class="qlist">
-        <li>Bei welchen Substanzen passt die Menge – und was haben deren Dichten gemeinsam?</li>
-        <li><b>Begründungsfrage:</b> Warum passen 100 g Wasser (D = 1,0 g/ml) genau in eine 100-ml-Flasche, 100 g Wundbenzin (D = 0,68 g/ml) aber nicht?</li>
-        <li><b>Transferfrage:</b> Formuliere die Faustregel: Ab welcher Dichte passen 100 g sicher in 100 ml?</li>
-      </ol>
-      <button class="reveal-btn" id="revealAha">Faustregel und Rechnungen zeigen</button>
-      <div class="aha" id="aha">
-        100 g nehmen genau dann <b>100 ml oder weniger</b> ein, wenn die Dichte <b>≥ 1,0 g/ml</b> ist – dann drängt sich die Masse auf ein kleineres Volumen zusammen. Ist die Dichte <b>kleiner als 1,0</b>, brauchen 100 g <em>mehr</em> als 100 ml und passen nicht. Deshalb passen Sorbitol-Lsg. (1,29) und Wasser (1,0) knapp, während Erdnussöl (0,915) und Wundbenzin (0,68) übervoll wären. Die Faustregel lautet: <b>Dichte ≥ 1,0 g/ml → passt.</b>
-      </div>
-      <h4>Selbstcheck</h4>
-      <ul class="check">
-        <li><label><input type="checkbox"><span>Ich habe für jede Substanz das Volumen bestimmt oder abgeschätzt.</span></label></li>
-        <li><label><input type="checkbox"><span>Ich habe die passenden von den nicht passenden getrennt.</span></label></li>
-        <li><label><input type="checkbox"><span>Ich erkläre den Zusammenhang von Dichte und Volumen.</span></label></li>
-        <li><label><input type="checkbox"><span>Ich kann die Faustregel formulieren.</span></label></li>
-      </ul>
-    </div>
-  </section>
-
-  <div class="teacher">
-    <details>
-      <summary>Lösungen und Rechenwege – für die Lehrperson</summary>
-      <h4>Kernaufgabe: 100 g Glycerin, D = 1,26 g/ml, 100-ml-Flasche</h4>
-      <ul>
-        <li><b>Volumen</b>: <code>V = m ÷ D = 100 g ÷ 1,26 g/ml ≈ 79,4 ml</code>.</li>
-        <li><b>Beurteilung</b>: 79,4 ml &lt; 100 ml → die Menge passt problemlos.</li>
-      </ul>
-      <p>Beispielsatz: «100 g Glycerin nehmen rund 79 ml ein und passen damit gut in die 100-ml-Flasche.»</p>
-      <h4>Zugang C: je 100 g in 100-ml-Flasche (V = 100 ÷ D)</h4>
-      <table>
-        <tr><th>Substanz</th><th>Dichte</th><th>Volumen von 100 g</th><th>Passt?</th></tr>
-        <tr><td>Erdnussöl</td><td>0,915 g/ml</td><td><code>≈ 109,3 ml</code></td><td>nein</td></tr>
-        <tr><td>Sorbitol-Lsg. 70 %</td><td>1,29 g/ml</td><td><code>≈ 77,5 ml</code></td><td>ja</td></tr>
-        <tr><td>Wundbenzin</td><td>0,68 g/ml</td><td><code>≈ 147,1 ml</code></td><td>nein</td></tr>
-        <tr><td>Wasser</td><td>1,0 g/ml</td><td><code>100 ml</code></td><td>ja (genau)</td></tr>
-      </table>
-      <p><b>Erwartungshorizont:</b> 100 g passen genau dann in 100 ml, wenn die Dichte ≥ 1,0 g/ml ist. Substanzen leichter als Wasser (Dichte &lt; 1,0) brauchen mehr Volumen und laufen über. Faustregel: Dichte ≥ 1,0 g/ml → 100 g passen in 100 ml.</p>
-      <p style="font-size:.9rem;color:var(--ink-soft)">Anschluss an das Lehrmittel: Diese Aufgabe entspricht direkt den Aufgaben 12 und 13 (Kapitel 2) und verbindet die Umstellung der Dichteformel mit der praktischen Beurteilung einer Einwaage.</p>
-    </details>
-  </div>
-</div>
-
-<script>
-  const mark=(el,ok)=>{el.textContent=ok?'✓':'✗';el.className='verdict '+(ok?'ok':'no');};
-  const clear=el=>{el.textContent='';el.className='verdict';};
-  const near=(a,b,tol)=>Math.abs(a-b)<(tol||0.05);
-
-  const tabs=document.querySelectorAll('.tab');
-  const panels={A:document.getElementById('panel-A'),B:document.getElementById('panel-B'),C:document.getElementById('panel-C')};
-  tabs.forEach(t=>t.addEventListener('click',()=>{tabs.forEach(x=>x.classList.remove('active'));t.classList.add('active');Object.values(panels).forEach(p=>p.classList.remove('show'));panels[t.dataset.tab].classList.add('show');}));
-
-  // A – Volumen 100/1.26 ≈ 79.37; Toleranz grosszügig
-  const aM=document.getElementById('aM'),aD=document.getElementById('aD'),aV=document.getElementById('aV');
-  const vM=document.getElementById('vM'),vD=document.getElementById('vD'),vV=document.getElementById('vV'),aHint=document.getElementById('aHint');
-  function checkA(){
-    aM.value===''?clear(vM):mark(vM,+aM.value===100);
-    aD.value===''?clear(vD):mark(vD,near(+aD.value,1.26,0.001));
-    if(aV.value===''){clear(vV);aHint.textContent='';}
-    else{const ok=near(+aV.value,79.37,0.6);mark(vV,ok);
-      aHint.textContent=ok?'':'Rechne 100 g ÷ 1,26 g/ml. Ergebnis auf ml runden.';}
+<!-- lernwege-print -->
+<style media="print" id="lernwege-print">
+@page { size: A4 portrait; margin: 14mm 16mm; }
+@media print {
+  html, body { background: #fff !important; color: #111 !important; font-size: 11pt !important; line-height: 1.4 !important; }
+  * { box-shadow: none !important; text-shadow: none !important; animation: none !important; transition: none !important; }
+  body { max-width: none !important; margin: 0 !important; padding: 0 !important; }
+  /* Bedienelemente weg */
+  button, [role="tablist"], [role="tab"], nav, .tabs, .tab-bar, .tabbar, .reiter, .toolbar, .no-print { display: none !important; }
+  input[type="button"], input[type="submit"] { display: none !important; }
+  a[href^="http"]::after { content: ""; }
+  /* Verborgene Inhalte sichtbar (alle Zugänge, Lösungen) */
+  [hidden], .hidden, [aria-hidden="true"]:not(svg):not(span) { display: block !important; }
+  [role="tabpanel"], .panel, .tab-panel, .zugang { display: block !important; }
+  details { display: block !important; }
+  details > summary { list-style: none; font-weight: 600; }
+  details > :not(summary) { display: block !important; }
+  /* Grosse Abschnitte je auf neuer Seite, nichts mittendrin brechen */
+  [role="tabpanel"], .panel, .tab-panel, .zugang, section.zugang, .teacher, .lehrperson, .fuer-lehrperson { break-before: page; page-break-before: always; }
+  [role="tabpanel"]:first-of-type, .panel:first-of-type, .tab-panel:first-of-type { break-before: auto; page-break-before: auto; }
+  h1, h2, h3 { break-after: avoid; page-break-after: avoid; }
+  p, li, tr, .card, .box, .aufgabe, .frage, figure, svg, table, pre { break-inside: avoid; page-break-inside: avoid; }
+  /* Eingabefelder als Linien, Häkchen und Hinweise ausblenden */
+  input[type="text"], input[type="number"], textarea, select { border: none !important; border-bottom: 1px solid #333 !important; background: #fff !important; box-shadow: none !important; }
+  input[type="checkbox"], input[type="radio"] { -webkit-appearance: checkbox; appearance: auto; }
+  .feedback, .hint, .ok, .check-ok, .correct { color: #111 !important; }
+  /* CI-Farben: Navy #1E3246, Terra #B84816, Orange #DB6400, Grau #F2F3F5, Hellgrau #F8F9FA */
+  h1, h2, h3, h4 { color: #1E3246 !important; }
+  h1 { font-size: 20pt !important; border-bottom: 2pt solid #B84816 !important; padding-bottom: 4pt !important; }
+  h2 { font-size: 15pt !important; margin-top: 14pt !important; }
+  h3 { font-size: 12.5pt !important; }
+  header, .hero { background: transparent !important; color: #1E3246 !important; padding: 0 0 .6rem !important; margin: 0 0 1rem !important; border: 0 !important; box-shadow: none !important; }
+  .card, .box, section, article, aside, [role="tabpanel"], .panel, .tab-panel, .zugang, details {
+    background: transparent !important; color: #111 !important;
+    border: 1pt solid #1E3246 !important; border-radius: 4pt !important; padding: 8pt 10pt !important; margin: 0 0 10pt !important;
   }
-  [aM,aD,aV].forEach(i=>i.addEventListener('input',checkA));
+  [role="tabpanel"] > .card, .panel > .card, section > section, section > .card { border-color: #C9CED5 !important; }
+  details.lehrperson, .lehrperson, .teacher { border-color: #B84816 !important; }
+  details > summary { color: #B84816 !important; }
+  blockquote, .hinweis, .tipp, .info { border-left: 3pt solid #DB6400 !important; border-top: 0 !important; border-right: 0 !important; border-bottom: 0 !important; padding-left: 8pt !important; background: transparent !important; }
+  table { border-collapse: collapse !important; }
+  td, th { border: 1pt solid #1E3246 !important; padding: .25rem .5rem !important; }
+  th { background: #EEF0F3 !important; color: #1E3246 !important; }
+  a { color: #B84816 !important; text-decoration: none !important; }
+  svg { max-width: 100% !important; height: auto !important; }
+  img { max-width: 100% !important; }
+}
+</style>
+<style>.zurueck{position:absolute;top:1.1rem;left:max(clamp(1rem,3vw,1.5rem),calc((100% - 1072px)/2));color:#fff;font-size:.9rem;font-weight:700;text-decoration:none;padding:.35rem 0}.zurueck:hover{text-decoration:underline}@media print{.zurueck{display:none}}</style>
+</head><body>
+<a class="zurueck" href="/lernseiten-beispiele.html">← Alle Beispiele</a>
+<header class="held">
+<div class="held-text"><p class="fach">Fachrechnen · Pharma-Assistenz</p><h1>Passt das in die Flasche?</h1><p class="sit">Du sollst 100 g Glycerin abfüllen. Vor dir steht eine Flasche für 100 ml. Gramm und Milliliter sind nicht dasselbe. Finde heraus, ob die Flasche reicht, bevor etwas überläuft.</p></div>
+<div class="held-ziel"><h2>Das kannst du danach</h2><ul><li>Masse, Volumen und Dichte unterscheiden</li><li>Gramm in Milliliter umrechnen</li><li>Die passende Flasche wählen</li></ul></div>
+</header>
+<main>
+<div class="tabs" role="tablist"><button class="tab" role="tab"><span class="tname">Mit Unterstützung</span><span class="tsub">Formel umstellen und einsetzen</span></button><button class="tab" role="tab"><span class="tname">Eigenständig</span><span class="tsub">Rechne in beide Richtungen</span></button><button class="tab" role="tab"><span class="tname">Vertiefung</span><span class="tsub">Vier Stoffe, eine Faustregel</span></button></div>
+<section class="core"><h2>Der Auftrag</h2><div class="data"><table><thead><tr><th>Angabe</th><th>Wert</th></tr></thead><tbody><tr><td>Masse Glycerin</td><td>100 g</td></tr><tr><td>Dichte Glycerin</td><td>1,26 g/ml</td></tr><tr><td>Flasche</td><td>100 ml</td></tr></tbody></table><p>Dichte = Masse ÷ Volumen</p></div></section>
+<section class="panel" role="tabpanel" data-geschafft="Geschafft! Schätze vor der nächsten Rechnung zuerst: Ist das Volumen kleiner oder grösser als 100 ml?">
+<div class="schritt" data-titel="Verstehen"><h2>Was sagt die Dichte aus?</h2><p class="aufgabe">Glycerin hat eine Dichte von 1,26 g/ml.</p>
+<p class="frage">Was bedeutet das?</p><div class="choices" id="a1"><button class="choice" data-tipp="Lies die Einheit genau: Gramm pro Milliliter.">1 g Glycerin nimmt 1,26 ml ein.</button><button class="choice" data-ok data-tipp="Richtig. Die Dichte sagt, wie viel Gramm in einem Milliliter stecken.">1 ml Glycerin wiegt 1,26 g.</button><button class="choice" data-tipp="1 ml Wasser wiegt rund 1 g. Vergleiche.">Glycerin ist leichter als Wasser.</button></div></div>
+<div class="schritt" data-titel="Umstellen"><h2>Welche Formel brauchst du?</h2><p class="aufgabe">Gesucht ist das Volumen. Masse und Dichte kennst du.</p>
+<p class="frage">Welche Formel passt?</p><div class="choices" id="a2"><button class="choice" data-ok data-tipp="Richtig. So bleibt als Einheit ml übrig.">Volumen = Masse ÷ Dichte</button><button class="choice" data-tipp="Prüfe die Einheiten: g mal g/ml ergibt nicht ml.">Volumen = Masse · Dichte</button><button class="choice" data-tipp="Teste mit Wasser: 100 g bei 1 g/ml müssen 100 ml ergeben.">Volumen = Dichte ÷ Masse</button></div></div>
+<div class="schritt" data-titel="Berechnen"><h2>Welches Volumen haben 100 g?</h2><p class="aufgabe">Setze ein und runde auf eine Stelle nach dem Komma.</p>
+<div class="field"><label for="a3">Volumen Glycerin</label><input id="a3" data-zahl="79.4" data-tol="0.06" data-tipp="Teile die Masse durch die Dichte." placeholder="Zahl"><span class="einheit">ml</span></div></div>
+<div class="schritt" data-titel="Beurteilen"><h2>Reicht die Flasche?</h2><p class="aufgabe">Vergleiche dein Ergebnis mit dem Volumen der Flasche.</p>
+<div class="field"><label for="a4">Schreibe einen Satz mit Ergebnis und Begründung.</label><textarea id="a4" placeholder="Ein Satz"></textarea></div>
+<ul class="check"><li><input type="checkbox" id="ac1"><label for="ac1">Mein Satz nennt das Volumen mit Einheit.</label></li><li><input type="checkbox" id="ac2"><label for="ac2">Mein Satz vergleicht mit der Flasche.</label></li></ul></div>
+<aside class="begleit"><h3>Volumen im Vergleich</h3><p>Dein Ergebnis erscheint neben der Flasche.</p>
+<figure class="diagramm"><figcaption>Platzbedarf in ml</figcaption><script type="application/json">{"y":{"name":"ml","min":0,"max":120},"balken":[{"name":"Flasche","wert":100},{"name":"100 g Glycerin","wert":79.4,"zeigt":"a3","betont":true}]}</script></figure></aside>
+</section>
+<section class="panel" role="tabpanel" data-geschafft="Geschafft! Prüfe deinen Bericht: Steht hinter jeder Zahl die richtige Einheit?">
+<div class="schritt" data-titel="Volumen"><h2>Welchen Platz brauchen 100 g?</h2><p class="aufgabe">Runde auf eine Stelle nach dem Komma.</p>
+<div class="field"><label for="b1">Volumen Glycerin</label><input id="b1" data-zahl="79.4" data-tol="0.06" data-tipp="Stelle die Formel nach dem Volumen um." placeholder="Zahl"><span class="einheit">ml</span></div>
+<div class="field"><label for="b2">Freier Platz in der Flasche</label><input id="b2" data-zahl="20.6" data-tol="0.06" data-tipp="Vergleiche mit dem Volumen der Flasche." placeholder="Zahl"><span class="einheit">ml</span></div></div>
+<div class="schritt" data-titel="Umgekehrt"><h2>Wie viel Glycerin füllt die Flasche?</h2><p class="aufgabe">Jetzt ist das Volumen gegeben: Die Flasche wird bis zur Marke von 100 ml gefüllt.</p>
+<div class="field"><label for="b3">Masse Glycerin</label><input id="b3" data-zahl="126" data-tol="0" data-tipp="Stelle die Formel nach der Masse um." placeholder="Zahl"><span class="einheit">g</span></div></div>
+<div class="schritt" data-titel="Bericht"><h2>Was meldest du im Team?</h2><p class="aufgabe">Schreibe zwei bis drei Sätze: Volumen, Vergleich mit der Flasche und was die Dichte damit zu tun hat.</p>
+<div class="field"><label for="b4">Dein Bericht</label><textarea id="b4" placeholder="Zwei bis drei Sätze"></textarea></div></div>
+<aside class="begleit"><h3>Bausteine deines Berichts</h3><p>Beim Prüfen siehst du, was in deinem Text schon vorkommt.</p>
+<ul class="bausteine" data-fuer="b4"><li data-wort="79,4 ml|79.4 ml|79 ml|79,4 milliliter">Volumen mit Einheit</li><li data-wort="passt|reicht|genug platz|hat platz">Urteil zur Flasche</li><li data-wort="dichte|1,26|1.26|schwerer als wasser">Bezug zur Dichte</li></ul>
+<figure class="diagramm"><figcaption>Platzbedarf in ml</figcaption><script type="application/json">{"y":{"name":"ml","min":0,"max":120},"balken":[{"name":"Flasche","wert":100},{"name":"100 g Glycerin","wert":79.4,"zeigt":"b1","betont":true}]}</script></figure></aside>
+</section>
+<section class="panel" role="tabpanel" data-geschafft="Geschafft! Teste deine Faustregel an einem Stoff aus deinem Betrieb.">
+<div class="schritt" data-titel="Schätzen"><h2>Welche Stoffe laufen über?</h2><p class="aufgabe">Von jedem Stoff sollen 100 g in eine 100-ml-Flasche. Erdnussöl 0,915 g/ml, Sorbitol-Lösung 1,29 g/ml, Wundbenzin 0,68 g/ml, Wasser 1,0 g/ml.</p>
+<p class="frage">Bei welchen Stoffen reicht die Flasche nicht? Mehrere Antworten sind richtig.</p><div class="choices" id="c1" data-mehrere data-tipp="Überlege: Braucht ein leichter Stoff für 100 g mehr oder weniger Platz als Wasser?" data-gut="Richtig. Beide Stoffe sind leichter als Wasser und brauchen mehr Platz."><button class="choice" data-ok>Erdnussöl</button><button class="choice">Sorbitol-Lösung</button><button class="choice" data-ok>Wundbenzin</button><button class="choice">Wasser</button></div></div>
+<div class="schritt" data-titel="Nachrechnen"><h2>Wie viel Platz brauchen sie?</h2><p class="aufgabe">Runde auf ganze Milliliter.</p>
+<div class="field"><label for="c2">100 g Erdnussöl</label><input id="c2" data-zahl="109" data-tol="0.5" data-tipp="Teile die Masse durch die Dichte." placeholder="Zahl"><span class="einheit">ml</span></div>
+<div class="field"><label for="c3">100 g Wundbenzin</label><input id="c3" data-zahl="147" data-tol="0.5" data-tipp="Teile die Masse durch die Dichte." placeholder="Zahl"><span class="einheit">ml</span></div>
+<div class="field"><label for="c4">100 g Sorbitol-Lösung</label><input id="c4" data-zahl="78" data-tol="0.5" data-tipp="Teile die Masse durch die Dichte. Achte aufs Runden." placeholder="Zahl"><span class="einheit">ml</span></div>
+<div class="aha"><h3>Wasser ist die Grenze</h3><p>Bei 1,0 g/ml sind Gramm und Milliliter gleich viel. Ist ein Stoff dichter, braucht er weniger Platz. Ist er weniger dicht, braucht er mehr. Deshalb genügt oft ein Blick auf die Dichte.</p></div></div>
+<div class="schritt" data-titel="Faustregel"><h2>Wie lautet deine Regel?</h2><p class="aufgabe">Die Regel soll auch für 250 g in einer 250-ml-Flasche gelten.</p>
+<div class="field"><label for="c5">Formuliere die Faustregel mit Begründung.</label><textarea id="c5" placeholder="Zwei Sätze"></textarea></div>
+<div class="field"><label for="c6">Warum füllst du eine Flasche in der Praxis trotzdem nicht randvoll?</label><textarea id="c6" placeholder="Ein bis zwei Sätze"></textarea></div></div>
+<aside class="begleit"><h3>Platzbedarf von 100 g</h3><p>Alles über 100 ml läuft über.</p>
+<figure class="diagramm"><figcaption>Volumen in ml</figcaption><script type="application/json">{"y":{"name":"ml","min":0,"max":160},"balken":[{"name":"Wasser","wert":100},{"name":"Erdnussöl","wert":109,"zeigt":"c2","betont":true},{"name":"Wundbenzin","wert":147,"zeigt":"c3","betont":true},{"name":"Sorbitol","wert":78,"zeigt":"c4"}]}</script></figure></aside>
+</section>
+<details class="ziele"><summary>Ziel und Erfolgskriterien</summary><div><p>Ich rechne mit der Dichte zwischen Masse und Volumen um und wähle damit die passende Flasche.</p><ul><li>Ich stelle die Formel richtig um.</li><li>Ich schreibe die Einheiten mit.</li><li>Ich begründe, ob die Menge passt.</li></ul></div></details>
+<details class="lehrperson"><summary>Für die Lehrperson: Lösungen und Einsatz</summary><div><h3>Mit Unterstützung und Eigenständig</h3><ul><li>Volumen: 100 g ÷ 1,26 g/ml = 79,37 ml, gerundet 79,4 ml</li><li>Freier Platz: 20,6 ml</li><li>Masse für 100 ml: 100 · 1,26 = 126 g</li></ul><p>Möglicher Bericht: «100 g Glycerin brauchen 79,4 ml. Die Menge passt in die 100-ml-Flasche, weil Glycerin eine höhere Dichte als Wasser hat.»</p><h3>Vertiefung</h3><table><thead><tr><th>Stoff</th><th>Dichte</th><th>Volumen von 100 g</th><th>Flasche reicht</th></tr></thead><tbody><tr><td>Erdnussöl</td><td>0,915 g/ml</td><td>109,3 ml</td><td>nein</td></tr><tr><td>Sorbitol-Lösung</td><td>1,29 g/ml</td><td>77,5 ml</td><td>ja</td></tr><tr><td>Wundbenzin</td><td>0,68 g/ml</td><td>147,1 ml</td><td>nein</td></tr><tr><td>Wasser</td><td>1,0 g/ml</td><td>100 ml</td><td>ja, genau</td></tr></tbody></table><p>Faustregel: Ab einer Dichte von 1,0 g/ml passt die Masse in Gramm in eine Flasche mit gleich vielen Millilitern. In der Praxis braucht es Luft zum Schütteln, zum Ausgiessen und für die Ausdehnung bei Wärme.</p><h3>Einsatz</h3><p>Die Dichten sind gerundet und hängen von der Temperatur ab. Als Anschluss wägen die Lernenden 100 ml eines Stoffs und bestimmen die Dichte selbst.</p></div></details>
+<p class="foot">Lernseite erstellt mit Lernwege (EDUTECSOL).</p>
+</main><script id="lw-ablauf">
+/* Ablauf für das Format «Schritt für Schritt»: Der Server setzt dieses Skript in jede solche Seite ein.
+   Die KI schreibt nur Aufgaben mit data-Angaben (siehe lib/format-schritte.ts), kein eigenes JavaScript. */
+(() => {
+"use strict";
+const D = document, $$ = (s, w = D) => [...w.querySelectorAll(s)];
+const el = (tag, klasse, text) => { const e = D.createElement(tag); if (klasse) e.className = klasse; if (text) e.textContent = text; if (tag === "button") e.type = "button"; return e; };
+const norm = s => String(s).toLowerCase().replace(/[’`´‘]/g, "'").replace(/[«»"“”„?!.,;:…]/g, " ").replace(/\s*([+\-*/=()])\s*/g, "$1").replace(/\s+/g, " ").trim();
+const falt = s => norm(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+/* Zahl lesen: 1'200.50, 1 200,5, CHF 12.–, 45 %, −3 */
+const zahl = s => {
+  let t = String(s).replace(/[’'`´\u00a0\u202f\s]/g, "").replace(/[−–](?=\d)/g, "-").replace(/\.[–-]+$/, "");
+  const m = t.match(/^[^\d+\-.,]*([+-]?\d*(?:[.,]\d+)?)[^\d]*$/); if (!m || !/\d/.test(m[1])) return NaN;
+  return parseFloat(m[1].replace(",", "."));
+};
+const teile = s => String(s || "").split("|").map(x => x.trim()).filter(Boolean);
+const felder = "input[data-ok],input[data-zahl],select[data-ok]";
 
-  // B
-  const bV=document.getElementById('bV'),vBV=document.getElementById('vBV'),bHint=document.getElementById('bHint');
-  bV.addEventListener('input',()=>{
-    if(bV.value===''){clear(vBV);bHint.textContent='';return;}
-    const ok=near(+bV.value,79.37,0.6);mark(vBV,ok);
-    bHint.textContent=ok?'':'V = m ÷ D = 100 ÷ 1,26 ≈ 79,4 ml.';
-  });
+/* Französische Satzzeichen nicht allein auf eine neue Zeile rutschen lassen */
+const lauftext = D.createTreeWalker(D.body, NodeFilter.SHOW_TEXT);
+while (lauftext.nextNode()) { const t = lauftext.currentNode; if (!t.parentElement.closest("script,style,math,option,textarea") && /« | [»?!:;]/.test(t.data)) t.data = t.data.replace(/« /g, "«\u00a0").replace(/ (?=[»?!:;])/g, "\u00a0"); }
 
-  // C – Substanzen, fit = passt (Dichte >= 1.0)
-  const subs=[
-    {n:'Erdnussöl',d:'0,915 g/ml',fit:false},
-    {n:'Sorbitol-Lsg. 70 %',d:'1,29 g/ml',fit:true},
-    {n:'Wundbenzin',d:'0,68 g/ml',fit:false},
-    {n:'Wasser',d:'1,0 g/ml',fit:true}
-  ];
-  const listC=document.getElementById('listC'),cHint=document.getElementById('cHint');
-  let done=0;
-  subs.forEach(s=>{
-    const row=document.createElement('div');row.className='sub';
-    row.innerHTML=`<span class="sname">${s.n}</span><span class="sd">D = ${s.d}</span>`;
-    const opts=document.createElement('div');opts.className='opts';
-    [['Passt',true],['Passt nicht',false]].forEach(([lab,val])=>{
-      const b=document.createElement('button');b.className='opt';b.textContent=lab;
-      b.addEventListener('click',()=>{
-        if(row.dataset.locked)return;
-        const ok=(val===s.fit);
-        b.classList.add(ok?'fit':'nofit');
-        if(ok){row.dataset.locked='1';done++;cHint.textContent=(done===subs.length)?'Alle richtig – erkennst du die Faustregel?':'Richtig.';cHint.style.color='var(--fit)';}
-        else{cHint.textContent='Rechne das Volumen dieser Substanz nach: 100 ÷ Dichte.';cHint.style.color='var(--nofit)';}
-      });
-      opts.appendChild(b);
+/* Doppelte ids (die KI vergibt sie manchmal in zwei Zugängen): spätere umbenennen, samt Verweisen im selben Zugang */
+const gesehen = new Map();
+$$("[id]").forEach(e => {
+  const id = e.id, p = e.closest(".panel"); if (!gesehen.has(id)) { gesehen.set(id, e); return; }
+  let n = 2; while (gesehen.has(id + "-" + n)) n++; const neu = id + "-" + n, gleicher = gesehen.get(id).closest(".panel") === p; e.id = neu; gesehen.set(neu, e);
+  $$("label", e.closest(".field,li") || D.createElement("i")).forEach(l => { if (l.htmlFor === id) l.htmlFor = neu; });
+  if (!p || gleicher) return; const tausch = s => s.split(/[\s,]+/).map(x => x === id ? neu : x).join(" ");
+  $$("[data-fuer],[data-zeigt]", p).forEach(x => { for (const k of ["fuer", "zeigt"]) if (x.dataset[k]) x.dataset[k] = tausch(x.dataset[k]); });
+  $$('.diagramm script[type="application/json"]', p).forEach(q => { q.textContent = q.textContent.replace(/("zeigt"\s*:\s*")([^"]*)"/g, (_, a, w) => a + tausch(w) + '"'); });
+});
+
+/* ---------- Diagramme ---------- */
+const NS = "http://www.w3.org/2000/svg", FARBE = ["#DB6400", "#2A78B8", "#1E3246"], STRICH = ["", "9 5", "2 5"];
+const svg = (tag, a, text) => { const e = D.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (text != null) e.textContent = text; return e; };
+const zeige = n => { const [g, k] = String(+(+n).toFixed(4)).split("."); return g.replace(/\B(?=(\d{3})+$)/g, "'") + (k ? "." + k : ""); };
+const schrittweite = d => { const p = 10 ** Math.floor(Math.log10(d / 4)), q = d / 4 / p; return (q <= 1 ? 1 : q <= 2 ? 2 : q <= 2.5 ? 2.5 : q <= 5 ? 5 : 10) * p; };
+function achse(a, werte) {
+  const w = werte.filter(Number.isFinite), min = Number.isFinite(+a.min) && a.min != null ? +a.min : Math.min(0, ...w);
+  let max = Number.isFinite(+a.max) && a.max != null ? +a.max : Math.max(...w); if (!(max > min)) max = min + 1;
+  let s = +a.schritt > 0 ? +a.schritt : schrittweite(max - min); if ((max - min) / s > 10) s = schrittweite(max - min);
+  if (a.max == null) max = min + Math.ceil((max - min) / s - 1e-9) * s;
+  const t = []; for (let v = min; v <= max + s * 1e-6; v += s) t.push(+v.toFixed(8)); return { min, max, t };
+}
+function diagramm(fig) {
+  const q = fig.querySelector('script[type="application/json"]'); if (!q) return;
+  let d; try { d = JSON.parse(q.textContent); } catch { return; }
+  const linien = Array.isArray(d.linien) ? d.linien.slice(0, 3) : [], balken = Array.isArray(d.balken) ? d.balken.slice(0, 10) : [];
+  if (!linien.length && !balken.length) return;
+  const marken = Array.isArray(d.marken) ? d.marken : [], X = d.x || {}, Y = d.y || {};
+  const B = 460, H = 330, o = 34, u = 52, ya = achse(Y, balken.length ? balken.map(b => +b.wert) : [...linien.flatMap(l => l.punkte.map(p => +p[1])), ...marken.map(m => +m.y)]);
+  const li = 22 + 8.2 * Math.max(...ya.t.map(t => zeige(t).length)), re = 20;
+  const py = v => H - u - (v - ya.min) / (ya.max - ya.min) * (H - o - u);
+  const s = svg("svg", { viewBox: `0 0 ${B} ${H}`, role: "img", "font-family": "Arial,Helvetica,sans-serif", "font-size": 13, fill: "#1E3246" });
+  s.setAttribute("aria-label", (fig.querySelector("figcaption")?.textContent || "Diagramm") + ". " + (balken.length ? balken.map(b => b.zeigt ? b.name : `${b.name}: ${zeige(b.wert)}`).join(", ") : "Linien: " + linien.map(l => l.name).join(", ")));
+  for (const t of ya.t) { s.append(svg("line", { x1: li, x2: B - re, y1: py(t), y2: py(t), stroke: t === 0 ? "#8B9AA8" : "#E3E9EE" }), svg("text", { x: li - 7, y: py(t) + 4.5, "text-anchor": "end", fill: "#55616E" }, zeige(t))); }
+  if (Y.name) s.append(svg("text", { x: 8, y: 18, "font-weight": 700 }, Y.name));
+  if (X.name) s.append(svg("text", { x: B - re, y: H - 10, "text-anchor": "end", "font-weight": 700 }, X.name));
+  /* Beschriftungen: Platz suchen, der weder Linien noch andere Beschriftungen trifft */
+  const belegt = [], strecken = [];
+  const trifft = r => belegt.reduce((n, b) => n + (r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1] ? 4 : 0), 0) + strecken.reduce((n, [a, b, c, e]) => { for (let i = 0; i <= 60; i++) { const x = a + (c - a) * i / 60, y = b + (e - b) * i / 60; if (x > r[0] - 2 && x < r[2] + 2 && y > r[1] - 2 && y < r[3] + 2) return n + 1; } return n; }, 0);
+  /* nr: Linienmuster vor dem Namen, damit klar ist, zu welcher Linie er gehört */
+  const schild = (orte, text, nr = -1) => {
+    const [x, y] = orte[0];
+    const m = nr < 0 ? 0 : 26, w = text.length * 7.3 + 6 + m, h = 17; let best = null;
+    for (const [n, [x, y]] of orte.entries()) for (const r of [12, 24, 38, 54]) for (const [i, [dx, dy]] of [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1], [0, 1]].entries()) {
+      const cx = x + (dx ? dx * (r + w / 2) : 0), cy = y + dy * (r + (dx ? 0 : 4)), box = [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
+      if (box[0] < li + 2 || box[2] > B - 2 || box[1] < o - 14 || box[3] > H - u - 2) continue;
+      const k = trifft(box) * 100 + r + i + n * 5; if (!best || k < best.k) best = { k, cx, cy, box };
+    }
+    if (!best) best = { cx: Math.min(Math.max(x, li + w / 2), B - w / 2), cy: Math.max(y - 14, o), box: [x, y, x, y] };
+    belegt.push(best.box); const name = svg("text", { x: best.cx + m / 2, y: best.cy + 4.5, "text-anchor": "middle", "font-weight": 700, stroke: "#fff", "stroke-width": 4, "paint-order": "stroke" }, text);
+    if (!m) return name;
+    const g = svg("g", {}), a = best.cx - w / 2 + 2; g.append(svg("line", { x1: a, x2: a + 20, y1: best.cy, y2: best.cy, stroke: FARBE[nr], "stroke-width": 3, "stroke-dasharray": ["", "8 4", "2 4"][nr], "stroke-linecap": nr === 2 ? "round" : "butt" }), name); return g;
+  };
+  const gruppe = z => { const g = svg("g", {}); if (z) g.setAttribute("data-zeigt", z); s.append(g); return g; };
+  if (balken.length) {
+    const f = (B - re - li) / balken.length, b = Math.min(46, f * .62), lang = balken.some(x => String(x.name).length * 7.2 > f);
+    balken.forEach((k, i) => {
+      const m = li + f * (i + .5), n0 = py(Math.max(0, ya.min)), y = py(+k.wert), g = gruppe(k.zeigt), h = Math.abs(n0 - y);
+      const r = svg("rect", { x: m - b / 2, y: Math.min(y, n0), width: b, height: h, rx: Math.min(4, h / 2), fill: k.betont ? "#DB6400" : "#1E3246" }); r.append(svg("title", {}, `${k.name}: ${zeige(k.wert)}`));
+      g.append(r, svg("text", { x: m, y: Math.min(y, n0) - 7, "text-anchor": "middle", "font-weight": 700 }, zeige(k.wert)));
+      s.append(svg("text", { x: m, y: H - u + 18 + (lang && i % 2 ? 14 : 0), "text-anchor": "middle", fill: "#55616E" }, k.name));
     });
-    row.appendChild(opts);listC.appendChild(row);
-  });
+  } else {
+    const xa = achse(X, [...linien.flatMap(l => l.punkte.map(p => +p[0])), ...marken.map(m => +m.x)]), px = v => li + (v - xa.min) / (xa.max - xa.min) * (B - re - li);
+    for (const t of xa.t) s.append(svg("text", { x: px(t), y: H - u + 18, "text-anchor": "middle", fill: "#55616E" }, zeige(t)));
+    for (const l of linien) for (let i = 1; i < l.punkte.length; i++) strecken.push([px(l.punkte[i - 1][0]), py(l.punkte[i - 1][1]), px(l.punkte[i][0]), py(l.punkte[i][1])]);
+    for (const m of marken) if (m.lot !== false) strecken.push([li, py(+m.y), px(+m.x), py(+m.y)], [px(+m.x), py(+m.y), px(+m.x), H - u]);
+    for (const m of marken) belegt.push([px(+m.x) - 7, py(+m.y) - 7, px(+m.x) + 7, py(+m.y) + 7]);
+    linien.forEach((l, i) => {
+      const g = gruppe(l.zeigt), P = l.punkte.map(p => [px(+p[0]), py(+p[1])]);
+      g.append(svg("path", { d: "M" + P.map(p => p.map(v => v.toFixed(1)).join(" ")).join("L"), fill: "none", stroke: FARBE[i], "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round", "stroke-dasharray": STRICH[i] }));
+      const e = P[P.length - 1], v = P[P.length - 2] || e; const orte = P.length > 2 ? [.9, .75, .6, .45].map(t => P[Math.round((P.length - 1) * t)]) : [.84, .95, .72, .6, .45, .3].map(t => [v[0] + (e[0] - v[0]) * t, v[1] + (e[1] - v[1]) * t]); g.append(schild(orte, String(l.name), i));
+    });
+    for (const m of marken) {
+      const g = gruppe(m.zeigt), x = px(+m.x), y = py(+m.y);
+      if (m.lot !== false) g.append(svg("path", { d: `M${li} ${y}H${x}V${H - u}`, fill: "none", stroke: "#8B9AA8", "stroke-width": 1.5, "stroke-dasharray": "4 4" }));
+      const c = svg("circle", { cx: x, cy: y, r: 6, fill: "#B84816", stroke: "#fff", "stroke-width": 2 }); c.append(svg("title", {}, `${m.name || ""} (${zeige(m.x)} / ${zeige(m.y)})`));
+      g.append(c); if (m.name) g.append(schild([[x, y]], String(m.name)));
+    }
+  }
+  q.replaceWith(s);
+}
+$$(".diagramm").forEach(f => { try { diagramm(f); } catch (e) { console.error("Diagramm", e); } });
 
-  document.getElementById('revealAha').addEventListener('click',()=>document.getElementById('aha').classList.add('show'));
+/* ---------- Aufgaben ---------- */
+const richtig = new Map();           /* Element → true, sobald richtig gelöst */
+const feedback = (nach, art, text) => {
+  let f = nach.matches(".field") ? nach.querySelector(".feedback") : nach.nextElementSibling?.matches?.(".feedback") ? nach.nextElementSibling : null;
+  if (!f) { f = el(nach.matches(".field") ? "span" : "p", "feedback"); f.setAttribute("aria-live", "polite"); nach.matches(".field") ? nach.append(f) : nach.after(f); }
+  f.className = "feedback" + (art ? " " + art : ""); f.textContent = text;
+};
+const HINWEIS = "Noch nicht. Schau die Aufgabe nochmals genau an.";
+function pruefeFeld(i) {
+  const f = i.closest(".field") || i.parentElement, v = i.value.trim(); let ok = false, fast = "";
+  if (i.dataset.zahl != null) { const z = zahl(v); ok = teile(i.dataset.zahl).some(s => Math.abs(z - zahl(s)) <= (Math.abs(+i.dataset.tol) || 0) + 1e-9); if (v && Number.isNaN(z)) fast = "Trage hier eine Zahl ein."; }
+  else { const L = teile(i.dataset.ok); ok = L.some(s => norm(s) === norm(v)); if (!ok && v && L.some(s => falt(s) === falt(v))) fast = "Fast richtig: Prüfe Akzente und Umlaute."; }
+  richtig.set(i, ok); f.classList.toggle("ok", ok); f.classList.toggle("err", !ok);
+  feedback(f, ok ? "ok" : "err", ok ? "Richtig." : !v ? "Hier fehlt noch deine Antwort." : fast || i.dataset.tipp || HINWEIS);
+}
+function pruefeMehrere(c) {
+  const k = $$(".choice", c), ok = k.every(b => ("ok" in b.dataset) === b.classList.contains("on"));
+  richtig.set(c, ok); k.forEach(b => b.classList.toggle("ok", ok && "ok" in b.dataset));
+  feedback(c, ok ? "ok" : "err", ok ? c.dataset.gut || "Richtig." : k.some(b => b.classList.contains("on")) ? c.dataset.tipp || "Noch nicht ganz. Prüfe jede Auswahl einzeln." : "Wähle zuerst aus.");
+}
+const gibtText = t => !!t.value.trim();
+$$(felder).forEach(i => {
+  const f = i.closest(".field") || i.parentElement; f.classList.add("field"); richtig.set(i, false);
+  if (i.tagName === "INPUT") { i.type = "text"; i.autocomplete = "off"; i.spellcheck = false; if (i.dataset.zahl != null) i.inputMode = "decimal"; }
+  if (i.tagName === "SELECT" && !$$("option", i).some(o => !o.value)) { const o = el("option", "", "Bitte wählen"); o.value = ""; i.prepend(o); i.value = ""; }
+  if (!f.querySelector(".lw-status") && $$(felder, f).length === 1) { const s = el("span", "lw-status", "✓"); s.setAttribute("aria-hidden", "true"); (f.querySelector(".einheit") || i).after(s); }
+  const neu = () => { if (f.matches(".ok,.err")) { richtig.set(i, false); f.classList.remove("ok", "err"); feedback(f, "", ""); stand(); } };
+  i.addEventListener("input", neu); i.addEventListener("change", neu);
+});
+$$(".choices").forEach(c => {
+  const k = $$(".choice", c), mehrere = "mehrere" in c.dataset; if (!k.some(b => "ok" in b.dataset)) return;
+  richtig.set(c, false); c.setAttribute("role", "group");
+  k.forEach(b => { b.type = "button"; b.setAttribute("aria-pressed", "false"); b.addEventListener("click", () => {
+    if (mehrere) { b.classList.toggle("on"); b.setAttribute("aria-pressed", b.classList.contains("on")); richtig.set(c, false); k.forEach(x => x.classList.remove("ok")); feedback(c, "", ""); }
+    else { k.forEach(x => { x.classList.remove("ok", "err"); x.setAttribute("aria-pressed", x === b); }); const ok = "ok" in b.dataset; b.classList.add(ok ? "ok" : "err"); richtig.set(c, ok); feedback(c, ok ? "ok" : "err", b.dataset.tipp || (ok ? "Richtig." : HINWEIS)); }
+    stand(); }); });
+});
+
+/* ---------- Zugänge und Schritte ---------- */
+const tabs = $$(".tab"), panels = $$(".panel"), lauf = [];
+const waehle = (n, fokus) => { panels.forEach((p, i) => p.classList.toggle("show", i === n)); tabs.forEach((t, i) => { t.classList.toggle("active", i === n); t.setAttribute("aria-selected", i === n); t.tabIndex = i === n ? 0 : -1; }); if (fokus) tabs[n].focus(); };
+tabs.forEach((t, i) => {
+  t.type = "button"; const p = panels[i]; if (p) { p.id ||= "p-" + i; t.id ||= "t-" + i; t.setAttribute("aria-controls", p.id); p.setAttribute("aria-labelledby", t.id); }
+  t.addEventListener("click", () => waehle(i));
+  t.addEventListener("keydown", e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); waehle((i + d + tabs.length) % tabs.length, true); } });
+});
+const pruefbar = s => [...richtig.keys()].filter(e => s.contains(e));
+const texte = s => $$("textarea", s).filter(t => !("frei" in t.dataset) || sicht(t).length);
+const fertig = s => pruefbar(s).every(e => richtig.get(e)) && texte(s).every(gibtText);
+const sicht = t => $$(".bausteine").filter(b => b.dataset.fuer === t.id);
+function pruefeText(t) {
+  for (const b of sicht(t)) $$("li", b).forEach(l => { const n = falt(t.value), ok = teile(l.dataset.wort).some(w => n.includes(falt(w))); l.classList.toggle("ok", ok); l.classList.toggle("err", !ok); });
+}
+panels.forEach(p => {
+  let S = $$(".schritt", p); const begleit = p.querySelector(".begleit");
+  const karte = el("div", "karte");
+  if (!S.length) { const s = el("div", "schritt"); s.append(...[...p.childNodes].filter(n => n !== begleit)); S = [s]; }
+  p.prepend(karte); karte.append(...S); if (begleit) p.classList.add("mit-begleit");
+  const rahmen = el("div", begleit ? "zwei" : ""); karte.before(rahmen); rahmen.append(karte); if (begleit) rahmen.append(begleit);
+  if (tabs.length > 1) p.prepend(el("h2", "lw-druckkopf", `Zugang ${String.fromCharCode(65 + panels.indexOf(p))} · ${tabs[panels.indexOf(p)]?.querySelector(".tname")?.textContent.trim() || ""}`));
+  const L = { p, S, akt: 0, spur: null }; lauf.push(L);
+  if (S.length > 1) {
+    const ol = el("ol", "spur"); ol.setAttribute("aria-label", "Fortschritt");
+    S.forEach((s, i) => { const l = el("li"), b = el("button", "", s.dataset.titel || "Schritt " + (i + 1)); b.setAttribute("aria-label", `Schritt ${i + 1}: ${b.textContent}`); b.addEventListener("click", () => gehe(i)); l.append(b); ol.append(l); });
+    karte.prepend(ol); L.spur = $$("li", ol);
+  }
+  const gehe = n => { L.akt = n; stand(); const h = S[n].querySelector("h2,h3"); if (h) { h.tabIndex = -1; h.focus({ preventScroll: true }); } if (S.some((x, k) => k !== n && x.offsetParent)) S[n].scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion:reduce)").matches ? "auto" : "smooth" }); else if (karte.getBoundingClientRect().top < 0) karte.scrollIntoView(); };
+  S.forEach((s, i) => {
+    const fuss = el("div", "lw-fuss"), m = el("p", "lw-meldung"), letzter = i === S.length - 1; m.setAttribute("aria-live", "polite");
+    const zur = el("button", "btn", "Zurück"), haupt = el("button", "btn haupt"); zur.addEventListener("click", () => gehe(i - 1));
+    fuss.append(i ? zur : el("span"), haupt); s.append(m, fuss);
+    const offen = () => pruefbar(s).some(e => !richtig.get(e)) || texte(s).some(t => sicht(t).length && t.dataset.geprueft !== t.value);
+    s.beschrifte = () => { haupt.textContent = offen() ? "Prüfen" : letzter ? "Abschliessen" : "Weiter"; };
+    const melde = (art, t) => { m.className = "lw-meldung " + art; m.textContent = t; };
+    s.leere = () => melde("", "");
+    haupt.addEventListener("click", () => {
+      if (offen()) {
+        pruefbar(s).forEach(e => { if (e.matches(".choices")) { if ("mehrere" in e.dataset) pruefeMehrere(e); else if (!richtig.get(e) && !e.querySelector(".err")) feedback(e, "err", "Wähle zuerst aus."); } else pruefeFeld(e); });
+        texte(s).forEach(t => { if (sicht(t).length) { pruefeText(t); t.dataset.geprueft = t.value; } });
+        const falsch = pruefbar(s).filter(e => !richtig.get(e)).length, B = texte(s).flatMap(sicht).flatMap(b => $$("li", b)), z = B.filter(l => l.classList.contains("ok")).length;
+        stand();
+        if (falsch) melde("err", falsch === 1 ? "Eine Antwort stimmt noch nicht. Überarbeite sie und prüfe nochmals." : falsch + " Antworten stimmen noch nicht. Überarbeite sie und prüfe nochmals.");
+        else if (B.length) melde(z === B.length ? "ok" : "err", z === B.length ? "Alle Bausteine sind da. Lies deinen Text nochmals durch: Satzbau, Rechtschreibung, Zahlen." : `${z} von ${B.length} Bausteinen erkannt. Ergänze, was fehlt.`);
+        else melde("ok", "Alles richtig.");
+        return;
+      }
+      if (texte(s).some(t => !gibtText(t))) { melde("err", "Schreibe zuerst deine Antwort."); texte(s).find(t => !gibtText(t)).focus(); return; }
+      if (!letzter) return gehe(i + 1);
+      const rest = S.map((x, n) => fertig(x) ? 0 : n + 1).filter(Boolean); L.zu = !rest.length; stand();
+      if (rest.length) melde("err", (rest.length === 1 ? "Offen ist noch Schritt " : "Offen sind noch die Schritte ") + rest.join(", ").replace(/, (\d+)$/, " und $1") + ".");
+      else melde("ok", p.dataset.geschafft || "Geschafft! Vergleiche deine Lösung mit jemandem aus der Klasse.");
+    });
+    $$("textarea", s).forEach(t => t.addEventListener("input", () => { L.zu = false; stand(); }));
+    s.addEventListener("keydown", e => { if (e.key === "Enter" && e.target.tagName === "INPUT" && e.target.type === "text") { e.preventDefault(); haupt.click(); if (!s.querySelector(".err")) haupt.focus(); } });
+    s.addEventListener("input", () => s.leere());
+    s.addEventListener("focusin", () => { if (L.akt !== i) { L.akt = i; stand(); } }); /* Designs, die alle Schritte zugleich zeigen */
+  });
+});
+
+/* ---------- Lücken und verborgene Teile ---------- */
+const von = id => { const e = D.getElementById(id); return e && !richtig.has(e) ? e.querySelector?.(".choices") || e : e; };
+const geloest = id => { const e = von(id); return !!e && (richtig.has(e) ? richtig.get(e) : e.tagName === "TEXTAREA" ? gibtText(e) && (!sicht(e).length || (e.dataset.geprueft === e.value && sicht(e).every(b => $$("li", b).every(l => l.classList.contains("ok"))))) : false); };
+const kennt = id => { const e = von(id); return !!e && (richtig.has(e) || e.tagName === "TEXTAREA"); };
+const inhalt = l => { if (l.dataset.text) return l.dataset.text; const e = von(l.dataset.fuer); if (!e) return ""; if (e.tagName === "TEXTAREA") return e.value.trim().replace(/\s+/g, " "); if (e.tagName === "SELECT") return e.selectedOptions[0]?.textContent.trim() || ""; if (e.matches(".choices")) return $$(".choice[data-ok]", e).map(b => b.textContent.trim()).join(", "); if (e.dataset.zahl != null) return e.value.trim(); const L = teile(e.dataset.ok); return L.find(x => norm(x) === norm(e.value)) || L[0] || ""; };
+const luecken = $$(".lu[data-fuer]"), verborgen = $$("[data-zeigt]").map(e => [e, (e.getAttribute("data-zeigt") || "").split(/[\s,]+/).filter(kennt)]);
+function stand() {
+  luecken.forEach(l => { const da = geloest(l.dataset.fuer); if (da !== l.classList.contains("da") || (da && l.textContent !== inhalt(l))) { l.classList.toggle("da", da); l.textContent = da ? inhalt(l) : ""; } });
+  verborgen.forEach(([e, ids]) => e.classList.toggle("lw-zu", !ids.every(geloest)));
+  lauf.forEach(L => { L.S.forEach((s, i) => { const leer = !pruefbar(s).length && !texte(s).length, erledigt = leer ? i < L.akt || !!L.zu : fertig(s); s.classList.toggle("an", i === L.akt); s.classList.toggle("fertig", erledigt); s.beschrifte?.(); if (L.spur) { const n = L.spur[i]; n.classList.toggle("jetzt", i === L.akt); n.classList.toggle("fertig", erledigt); i === L.akt ? n.firstChild.setAttribute("aria-current", "step") : n.firstChild.removeAttribute("aria-current"); } }); });
+}
+
+/* ---------- Aha, Sozialformen, PDF ---------- */
+$$(".aha").forEach((a, i) => { $$("button", a).forEach(b => b.remove()); $$("[hidden]", a).forEach(x => { x.hidden = false; }); a.hidden = true; a.id ||= "aha-" + i; const b = el("button", "btn", "Aha-Moment zeigen"); b.setAttribute("aria-controls", a.id); b.setAttribute("aria-expanded", "false"); b.addEventListener("click", () => { a.hidden = !a.hidden; b.setAttribute("aria-expanded", !a.hidden); b.textContent = a.hidden ? "Aha-Moment zeigen" : "Aha-Moment ausblenden"; }); a.before(b); });
+new Set($$(".version[data-name]").map(v => v.parentElement)).forEach(w => {
+  const V = [...w.children].filter(c => c.matches(".version[data-name]")); if (V.length < 2) return; const leiste = el("div", "lw-versionen");
+  const zeig = n => V.forEach((v, i) => { v.hidden = i !== n; leiste.children[i].classList.toggle("on", i === n); leiste.children[i].setAttribute("aria-pressed", i === n); });
+  V.forEach((v, i) => { const b = el("button", "choice", v.dataset.name); b.addEventListener("click", () => zeig(i)); leiste.append(b); }); V[0].before(leiste); zeig(0);
+});
+const held = D.querySelector(".held");
+if (held) { if (!held.querySelector(".held-bild,.held-ziel")) held.classList.add("nur-text"); const o = el("div", "lw-oben"), b = el("button", "btn", "Als PDF herunterladen"); b.addEventListener("click", () => print()); o.append(b); held.before(o); }
+const tl = D.querySelector(".tabs"); if (tl && !D.querySelector(".wahl-kopf")) tl.before(el("p", "wahl-kopf", tabs.length > 1 ? "Wähle deinen Zugang" : "Dein Zugang"));
+const klapp = $$("details"); let auf = [];
+addEventListener("beforeprint", () => { auf = klapp.map(d => d.open); klapp.forEach(d => { d.open = true; }); });
+addEventListener("afterprint", () => klapp.forEach((d, i) => { d.open = auf[i]; }));
+if (panels.length) waehle(0);
+stand();
+})();
 </script>
-</body>
-</html>
+</body></html>

@@ -21,7 +21,7 @@ export const dynamic = "force-dynamic";
 // Die fünf Seitentypen, wie sie «Neue Seite erzeugen» kennt (Parameter ?typ=…); jeder Typ hat seine Farbe (Klasse t-<typ>)
 const TYPEN: { typ: string; name: string; text: string; bild: string }[] = [
   { typ: "lernseite", name: "Lernseite", text: "Eine Kernaufgabe, mehrere Zugänge", bild: "/img/beispiele/beispiel-lernseite.jpg" },
-  { typ: "arbeitsblatt", name: "Arbeitsblatt", text: "Dieselben Zugänge, für Papier", bild: "/img/beispiele/degressive-abschreibung.jpg" },
+  { typ: "arbeitsblatt", name: "Arbeitsblatt", text: "Dieselben Zugänge, für Papier", bild: "/img/beispiele/prozentrechnen.jpg" },
   { typ: "pruefung", name: "Prüfungsvorbereitung", text: "Lernziele, Übungsprüfung, Lücken", bild: "/img/beispiele/beispiel-pruefung.jpg" },
   { typ: "spiel", name: "Lernspiel", text: "Vier Levels, Punkte und Serie", bild: "/img/beispiele/beispiel-lernspiel.jpg" },
   { typ: "hilfe", name: "Lernhilfe", text: "Merkblatt, Lernkarten, Glossar", bild: "/img/beispiele/beispiel-lernhilfe.jpg" },
