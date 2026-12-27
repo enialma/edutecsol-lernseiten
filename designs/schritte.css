@@ -96,11 +96,11 @@ main>details:first-of-type{margin-top:1.8rem}
 summary{cursor:pointer;padding:1rem 1.3rem;font-weight:700}details>:not(summary){margin-left:1.3rem;margin-right:1.3rem;margin-bottom:1.2rem;max-width:74ch}
 details h3{margin:1.3rem 0 .4rem}details ul,details ol{padding-left:1.2rem;margin:.4rem 0}
 .schritt details{background:var(--paper);border:0}
-table+p,table+ul,.data>*+p{margin-top:.8rem}
+table+p,table+ul,.data>*+p,.diagramm+p,.data>p+table,.data>p+div{margin-top:.8rem}
 table{width:100%;border-collapse:collapse;font-size:.95rem}th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--ink-soft);font-size:.88rem}
 .foot{color:var(--ink-soft);font-size:.9rem;margin-top:1.4rem}
 .lw-versionen{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.8rem}.lw-versionen .choice{min-height:44px;padding:.35rem 1rem}
 @media(max-width:860px){.held,.zwei{grid-template-columns:minmax(0,1fr)}.held-bild{order:-1}.tabs{grid-template-columns:1fr;gap:.7rem}.tab{padding:.85rem 1rem}.begleit{position:static}}
-@media(max-width:560px){.spur li{flex:1}.spur button{font-size:0;padding-right:0;min-height:44px}.spur .jetzt{flex:2.4}.spur .jetzt button{font-size:.86rem}.lw-fuss .btn{flex:1}.bl{margin-right:.8rem}.bl.ich{margin-left:.8rem}}
+@media(max-width:560px){.spur li{flex:1}.spur button{font-size:0;padding-right:0;min-height:44px}.spur .jetzt{flex:2.4}.spur .jetzt button{font-size:.86rem}.lw-fuss .btn{flex:1}.bl{margin-right:.8rem}.bl.ich{margin-left:.8rem}table{font-size:.86rem}th{font-size:.8rem}th,td{padding:.5rem .25rem;overflow-wrap:break-word;hyphens:auto}th:first-child,td:first-child{padding-left:0}th:last-child,td:last-child{padding-right:0}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}html{scroll-behavior:auto}}
 @media print{.held{display:block;color:var(--ink)!important}.held .held-bild img{width:9cm}.sit,.fach,.held-bild figcaption,.held-ziel h2{color:var(--ink)!important}.held-ziel{margin-top:8pt}.wahl-kopf,.lw-oben,.spur,.lw-fuss,.lw-meldung,.lw-status{display:none!important}main{padding:0}.schritt{display:block!important;margin-bottom:12pt}.zwei{display:block}.lw-druckkopf{display:block}.karte{border:0!important;padding:0!important}.begleit{position:static;background:none}.choices .choice{display:block!important;border:1px solid #8B9AA8!important;background:#fff!important;color:#111!important}.bl.ich{background:#fff!important;color:#111!important;border:1px solid #1E3246}.bl.ich .lu.da{color:#111!important}.lw-versionen{display:none}.aha{background:none!important}.bl,.field,.schritt h2{break-inside:avoid}textarea{min-height:3cm}}
