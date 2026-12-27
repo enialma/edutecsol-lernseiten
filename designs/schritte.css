@@ -95,6 +95,7 @@ main>details:first-of-type{margin-top:1.8rem}
 summary{cursor:pointer;padding:1rem 1.3rem;font-weight:700}details>:not(summary){margin-left:1.3rem;margin-right:1.3rem;margin-bottom:1.2rem;max-width:74ch}
 details h3{margin:1.3rem 0 .4rem}details ul,details ol{padding-left:1.2rem;margin:.4rem 0}
 .schritt details{background:var(--paper);border:0}
+table+p,table+ul,.data>*+p{margin-top:.8rem}
 table{width:100%;border-collapse:collapse;font-size:.95rem}th,td{text-align:left;padding:.5rem .6rem;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--ink-soft);font-size:.88rem}
 .foot{color:var(--ink-soft);font-size:.9rem;margin-top:1.4rem}
 .lw-versionen{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.8rem}.lw-versionen .choice{min-height:44px;padding:.35rem 1rem}

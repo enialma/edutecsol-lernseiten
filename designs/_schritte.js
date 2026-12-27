@@ -15,6 +15,17 @@ const zahl = s => {
 const teile = s => String(s || "").split("|").map(x => x.trim()).filter(Boolean);
 const felder = "input[data-ok],input[data-zahl],select[data-ok]";
 
+/* Doppelte ids (die KI vergibt sie manchmal in zwei Zugängen): spätere umbenennen, samt Verweisen im selben Zugang */
+const gesehen = new Map();
+$$("[id]").forEach(e => {
+  const id = e.id, p = e.closest(".panel"); if (!gesehen.has(id)) { gesehen.set(id, e); return; }
+  let n = 2; while (gesehen.has(id + "-" + n)) n++; const neu = id + "-" + n, gleicher = gesehen.get(id).closest(".panel") === p; e.id = neu; gesehen.set(neu, e);
+  $$("label", e.closest(".field,li") || D.createElement("i")).forEach(l => { if (l.htmlFor === id) l.htmlFor = neu; });
+  if (!p || gleicher) return; const tausch = s => s.split(/[\s,]+/).map(x => x === id ? neu : x).join(" ");
+  $$("[data-fuer],[data-zeigt]", p).forEach(x => { for (const k of ["fuer", "zeigt"]) if (x.dataset[k]) x.dataset[k] = tausch(x.dataset[k]); });
+  $$('.diagramm script[type="application/json"]', p).forEach(q => { q.textContent = q.textContent.replace(/("zeigt"\s*:\s*")([^"]*)"/g, (_, a, w) => a + tausch(w) + '"'); });
+});
+
 /* ---------- Diagramme ---------- */
 const NS = "http://www.w3.org/2000/svg", FARBE = ["#DB6400", "#2A78B8", "#1E3246"], STRICH = ["", "9 5", "2 5"];
 const svg = (tag, a, text) => { const e = D.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (text != null) e.textContent = text; return e; };
@@ -44,15 +55,19 @@ function diagramm(fig) {
   /* Beschriftungen: Platz suchen, der weder Linien noch andere Beschriftungen trifft */
   const belegt = [], strecken = [];
   const trifft = r => belegt.reduce((n, b) => n + (r[0] < b[2] && r[2] > b[0] && r[1] < b[3] && r[3] > b[1] ? 4 : 0), 0) + strecken.reduce((n, [a, b, c, e]) => { for (let i = 0; i <= 60; i++) { const x = a + (c - a) * i / 60, y = b + (e - b) * i / 60; if (x > r[0] - 2 && x < r[2] + 2 && y > r[1] - 2 && y < r[3] + 2) return n + 1; } return n; }, 0);
-  const schild = (x, y, text, opt = {}) => {
-    const w = text.length * 7.3 + 6, h = 17; let best = null;
-    for (const r of [12, 24, 38, 54]) for (const [i, [dx, dy]] of [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1], [0, 1]].entries()) {
+  /* nr: Linienmuster vor dem Namen, damit klar ist, zu welcher Linie er gehört */
+  const schild = (orte, text, nr = -1) => {
+    const [x, y] = orte[0];
+    const m = nr < 0 ? 0 : 26, w = text.length * 7.3 + 6 + m, h = 17; let best = null;
+    for (const [n, [x, y]] of orte.entries()) for (const r of [12, 24, 38, 54]) for (const [i, [dx, dy]] of [[1, -1], [-1, -1], [1, 1], [-1, 1], [0, -1], [0, 1]].entries()) {
       const cx = x + (dx ? dx * (r + w / 2) : 0), cy = y + dy * (r + (dx ? 0 : 4)), box = [cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2];
       if (box[0] < li + 2 || box[2] > B - 2 || box[1] < o - 14 || box[3] > H - u - 2) continue;
-      const k = trifft(box) * 100 + r + i; if (!best || k < best.k) best = { k, cx, cy, box };
+      const k = trifft(box) * 100 + r + i + n * 5; if (!best || k < best.k) best = { k, cx, cy, box };
     }
     if (!best) best = { cx: Math.min(Math.max(x, li + w / 2), B - w / 2), cy: Math.max(y - 14, o), box: [x, y, x, y] };
-    belegt.push(best.box); return svg("text", { x: best.cx, y: best.cy + 4.5, "text-anchor": "middle", "font-weight": 700, stroke: "#fff", "stroke-width": 4, "paint-order": "stroke", ...opt }, text);
+    belegt.push(best.box); const name = svg("text", { x: best.cx + m / 2, y: best.cy + 4.5, "text-anchor": "middle", "font-weight": 700, stroke: "#fff", "stroke-width": 4, "paint-order": "stroke" }, text);
+    if (!m) return name;
+    const g = svg("g", {}), a = best.cx - w / 2 + 2; g.append(svg("line", { x1: a, x2: a + 20, y1: best.cy, y2: best.cy, stroke: FARBE[nr], "stroke-width": 3, "stroke-dasharray": ["", "8 4", "2 4"][nr], "stroke-linecap": nr === 2 ? "round" : "butt" }), name); return g;
   };
   const gruppe = z => { const g = svg("g", {}); if (z) g.setAttribute("data-zeigt", z); s.append(g); return g; };
   if (balken.length) {
@@ -67,17 +82,18 @@ function diagramm(fig) {
     const xa = achse(X, [...linien.flatMap(l => l.punkte.map(p => +p[0])), ...marken.map(m => +m.x)]), px = v => li + (v - xa.min) / (xa.max - xa.min) * (B - re - li);
     for (const t of xa.t) s.append(svg("text", { x: px(t), y: H - u + 18, "text-anchor": "middle", fill: "#55616E" }, zeige(t)));
     for (const l of linien) for (let i = 1; i < l.punkte.length; i++) strecken.push([px(l.punkte[i - 1][0]), py(l.punkte[i - 1][1]), px(l.punkte[i][0]), py(l.punkte[i][1])]);
+    for (const m of marken) if (m.lot !== false) strecken.push([li, py(+m.y), px(+m.x), py(+m.y)], [px(+m.x), py(+m.y), px(+m.x), H - u]);
     for (const m of marken) belegt.push([px(+m.x) - 7, py(+m.y) - 7, px(+m.x) + 7, py(+m.y) + 7]);
     linien.forEach((l, i) => {
       const g = gruppe(l.zeigt), P = l.punkte.map(p => [px(+p[0]), py(+p[1])]);
       g.append(svg("path", { d: "M" + P.map(p => p.map(v => v.toFixed(1)).join(" ")).join("L"), fill: "none", stroke: FARBE[i], "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round", "stroke-dasharray": STRICH[i] }));
-      const e = P[P.length - 1], v = P[P.length - 2] || e; g.append(schild(v[0] + (e[0] - v[0]) * .84, v[1] + (e[1] - v[1]) * .84, String(l.name)));
+      const e = P[P.length - 1], v = P[P.length - 2] || e; const orte = P.length > 2 ? [.9, .75, .6, .45].map(t => P[Math.round((P.length - 1) * t)]) : [.84, .95, .72, .6, .45, .3].map(t => [v[0] + (e[0] - v[0]) * t, v[1] + (e[1] - v[1]) * t]); g.append(schild(orte, String(l.name), i));
     });
     for (const m of marken) {
       const g = gruppe(m.zeigt), x = px(+m.x), y = py(+m.y);
       if (m.lot !== false) g.append(svg("path", { d: `M${li} ${y}H${x}V${H - u}`, fill: "none", stroke: "#8B9AA8", "stroke-width": 1.5, "stroke-dasharray": "4 4" }));
       const c = svg("circle", { cx: x, cy: y, r: 6, fill: "#B84816", stroke: "#fff", "stroke-width": 2 }); c.append(svg("title", {}, `${m.name || ""} (${zeige(m.x)} / ${zeige(m.y)})`));
-      g.append(c); if (m.name) g.append(schild(x, y, String(m.name)));
+      g.append(c); if (m.name) g.append(schild([[x, y]], String(m.name)));
     }
   }
   q.replaceWith(s);
@@ -131,7 +147,7 @@ tabs.forEach((t, i) => {
   t.addEventListener("keydown", e => { const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key]; if (d) { e.preventDefault(); waehle((i + d + tabs.length) % tabs.length, true); } });
 });
 const pruefbar = s => [...richtig.keys()].filter(e => s.contains(e));
-const texte = s => $$("textarea", s).filter(t => !("frei" in t.dataset));
+const texte = s => $$("textarea", s).filter(t => !("frei" in t.dataset) || sicht(t).length);
 const fertig = s => pruefbar(s).every(e => richtig.get(e)) && texte(s).every(gibtText);
 const sicht = t => $$(".bausteine").filter(b => b.dataset.fuer === t.id);
 function pruefeText(t) {
