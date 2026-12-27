@@ -23,7 +23,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   if (fassungId > 0 && !fassung) return new Response("Fassung nicht gefunden.", { status: 404 });
   let html = withPrintCss(ausgeliefert(fassung ?? page.html, page.design));
   // Vorschau fuer die Lehrperson: Coach wie beim Freigabelink einblenden (nicht beim Download, offline kein Coach)
-  if (!download && page.coach && page.owner_coach && page.share_token && coachAllowedFor(page)) html = withCoach(html, page.share_token, COACH_NAME);
+  // ?klein=1: Vorschaubild auf der Startseite, ohne Coach
+  if (!download && sp.get("klein") !== "1" && page.coach && page.owner_coach && page.share_token && coachAllowedFor(page)) html = withCoach(html, page.share_token, COACH_NAME);
   return new Response(html, {
     headers: {
       "Content-Type": "text/html; charset=utf-8",

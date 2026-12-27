@@ -7,9 +7,8 @@ import { listGruppen } from "@/lib/gruppen";
 import { listPages } from "@/lib/pages";
 import { isSwissOnly, schoolLicenseOf } from "@/lib/users";
 import { cancelSubscription } from "@/lib/payrexx";
-import { PROVIDER_LABELS, providersFor, type Provider } from "@/lib/ai";
-import { imageQuotaFor, quotaFor } from "@/lib/quota";
-import { kontZahl } from "@/lib/kontingent";
+import { SCHRITTE_DESIGNS } from "@/lib/designs";
+import { quotaFor } from "@/lib/quota";
 import AppShell from "../AppShell";
 import { laufenderAuftrag, nachbesserungenZu, offeneBilder, offeneErzeugungen } from "@/lib/auftraege";
 import AuftragLauf from "./AuftragLauf";
@@ -29,12 +28,24 @@ const TYPEN: { typ: string; name: string; text: string; bild: string }[] = [
 const TYP_NAME: Record<string, string> = Object.fromEntries(TYPEN.map((t) => [t.typ, t.name]));
 const typOf = (params: unknown) => ((params as { typ?: string })?.typ && TYP_NAME[(params as { typ: string }).typ] ? (params as { typ: string }).typ : "lernseite");
 
-// Kontingent-Karten: Name, Zusatz und Balkenfarbe je Anbieter
-const QUOTA_INFO: Record<Provider, { name: string; sub: string; cls: string }> = {
-  infomaniak: { name: "KI aus der Schweiz", sub: "Infomaniak", cls: "q-ch" },
-  claude: { name: PROVIDER_LABELS.claude, sub: "für besonders anspruchsvolle Seiten", cls: "q-claude" },
-  openai: { name: PROVIDER_LABELS.openai, sub: "OpenAI", cls: "q-openai" },
+// Symbole der Seitentypen (schmale Reihe unter dem Einstieg)
+const TYP_ICON: Record<string, React.ReactNode> = {
+  lernseite: <path d="M4 5h16v14H4zM4 10h16M10 10v9" />,
+  arbeitsblatt: <path d="M6 3h9l4 4v14H6zM9 12h7M9 16h7" />,
+  pruefung: <path d="M5 11l4 4L19 5M5 20h14" />,
+  spiel: <path d="M12 3l2.8 5.7 6.200.9-4.500 4.400 1.100 6.200L12 17.300 6.400 20.200l1.100-6.200L3 9.600l6.200-.9z" />,
+  hilfe: <path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v13c-3-1-6-1-8 1-2-2-5-2-8-1zM12 6v13" />,
 };
+const TYP_KURZ: Record<string, string> = { lernseite: "mehrere Zugänge", arbeitsblatt: "für Papier", pruefung: "mit Übungsprüfung", spiel: "vier Levels", hilfe: "Merkblatt, Lernkarten" };
+
+/** Verkleinerte Vorschau einer eigenen Seite (ohne Skripte, nicht bedienbar). */
+function Vorschau({ id, stand }: { id: number; stand: string }) {
+  return (
+    <span className="mini" aria-hidden="true">
+      <iframe src={`/app/seiten/${id}/html?klein=1&v=${stand}`} title="" sandbox="" loading="lazy" tabIndex={-1} />
+    </span>
+  );
+}
 
 export default async function AppHome({ searchParams }: { searchParams: Promise<{ abo?: string }> }) {
   const { abo } = await searchParams;
@@ -42,9 +53,9 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   const u = session!.user;
   const userId = Number(u.id);
   const isAdmin = u.role === "admin";
-  const [billing, pages, gruppen, schule, quota, bilder, swissOnly, schulSeiten] = await Promise.all([
+  const [billing, pages, gruppen, schule, quota, swissOnly, schulSeiten] = await Promise.all([
     billingOf(userId), listPages(userId, "mine"), listGruppen(userId), schoolLicenseOf(userId),
-    quotaFor(userId, isAdmin), imageQuotaFor(userId, isAdmin), isSwissOnly(userId), listPages(userId, "school"),
+    quotaFor(userId, isAdmin), isSwissOnly(userId), listPages(userId, "school"),
   ]);
   const zuletzt = pages.slice(0, 4);
   const ausSchule = schulSeiten.filter((p) => p.user_id !== userId).slice(0, 3);
@@ -59,15 +70,6 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
   const origin = `${h.get("x-forwarded-proto") ?? "https"}://${h.get("x-forwarded-host") ?? h.get("host")}`;
   const vorname = (u.name || u.email || "").split(/[\s@]/)[0];
   const heute = new Date().toLocaleDateString("de-CH", { weekday: "long", day: "numeric", month: "long", timeZone: "Europe/Zurich" });
-  const status = schule
-    ? `Schullizenz ${schule.name} · gültig bis ${schule.until}`
-    : billing.subscriptionId ? "Abo aktiv" : billing.validUntil ? `Zugang bis ${billing.validUntil}` : isAdmin ? "Admin" : null;
-  // Mit Schullizenz oder «KI nur Schweiz» steht Infomaniak vorne
-  const providers = providersFor(swissOnly).sort((a, b) => (schule || swissOnly ? Number(b === "infomaniak") - Number(a === "infomaniak") : 0));
-  const [jahr, mon] = new Date().toLocaleDateString("en-CA", { year: "numeric", month: "numeric", timeZone: "Europe/Zurich" }).split("-").map(Number);
-  const reset = mon === 12 ? `1.1.${jahr + 1}` : `1.${mon + 1}.`;
-  void jahr;
-
   const cancel = async () => {
     "use server";
     const s = await auth();
@@ -84,30 +86,33 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
     redirect(`/app?abo=${result}`);
   };
 
-  const balken = (used: number, limit: number | null) => (limit ? Math.min(100, Math.round((used / limit) * 100)) : 0);
-
   return (
     <AppShell active="start">
       <AuftragAbgleich bekannt={meinLauf?.id ?? null} />
       <AuftragAbgleich bekannt={bildLauf?.id ?? null} bereich="bild" />
 
-      <header className="dash-hero">
-        <div className="dash-hero-text">
-          <span className="dash-eyebrow">{neu ? "Willkommen" : heute}</span>
-          <h1>{neu ? `Schön, dass du da bist, ${vorname}` : `Guten Tag, ${vorname}`}</h1>
-          {neu && schule && (
-            <p>Deine Schule, {schule.name}, hat eine Schullizenz. Du kannst sofort loslegen. In drei Schritten hast du deine erste Seite bei der Klasse.</p>
-          )}
-          {neu && !schule && <p>In drei Schritten hast du deine erste Seite bei der Klasse.</p>}
-          {status && !neu && <span className="dash-chip">{status}</span>}
+      <header className="start-hero">
+        <img src="/img/hero/start-lehrperson.webp" alt="" width={1202} height={720} />
+        <div className="start-hero-text">
+          <span className="start-datum">{neu ? "Willkommen" : heute}</span>
+          <h1>{neu ? `Schön, dass du da bist, ${vorname}.` : `Guten Tag, ${vorname}.`} Was möchtest du unterrichten?</h1>
+          <form id="start-form" className="start-frage" action="/app/erzeugen" method="get">
+            <input name="thema" aria-label="Thema" maxLength={200} placeholder="z. B. Prozentrechnen" autoComplete="off" />
+            <button>Loslegen</button>
+          </form>
+          <p>Noch keine klare Idee? <Link href="/app/assistent">Frag den Assistenten</Link></p>
         </div>
-        {!neu && (
-          <Link className="dash-cta" href="/app/erzeugen">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14" /></svg>
-            Neue Seite erzeugen
-          </Link>
-        )}
       </header>
+
+      {/* Seitentyp direkt wählen; ein bereits eingetipptes Thema geht mit */}
+      <div className="start-typen" role="group" aria-label="Direkt mit einem Seitentyp beginnen">
+        {TYPEN.map((t) => (
+          <button key={t.typ} form="start-form" name="typ" value={t.typ}>
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{TYP_ICON[t.typ]}</svg>
+            <span><b>{t.typ === "pruefung" ? "Prüfung vorbereiten" : t.name}</b><small>{TYP_KURZ[t.typ]}</small></span>
+          </button>
+        ))}
+      </div>
 
       {abo === "gekuendigt" && <div className="msg ok">Dein Abo ist gekündigt. Es wird nichts mehr abgebucht.</div>}
       {abo === "fehler" && (
@@ -118,6 +123,7 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
 
       {neu ? (
         <>
+          <p className="start-neu">{schule ? `Deine Schule, ${schule.name}, hat eine Schullizenz. Du kannst sofort loslegen. ` : ""}In drei Schritten hast du deine erste Seite bei der Klasse.</p>
           <section className="dash-steps" aria-label="Erste Schritte">
             <div className="dash-step s1">
               <span className="dash-num" aria-hidden="true">1</span>
@@ -163,39 +169,16 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
         </>
       ) : (
         <>
-          <section className="dash-quota" aria-label="Kontingent diesen Monat">
-            {providers.map((p) => (
-              <div key={p} className={`dash-q ${QUOTA_INFO[p].cls}`}>
-                <span className="dash-q-top"><b>{QUOTA_INFO[p].name}</b><span>{quota[p].limit ? `${kontZahl(quota[p].used)} von ${quota[p].limit}` : `${kontZahl(quota[p].used)} genutzt`}</span></span>
-                <span className="dash-bar"><span style={{ width: `${balken(quota[p].used, quota[p].limit)}%` }} /></span>
-                <small>{QUOTA_INFO[p].sub}{p === providers[0] && (schule || swissOnly) ? " · vorausgewählt" : ""}</small>
-              </div>
-            ))}
-            <div className="dash-q q-bild">
-              <span className="dash-q-top"><b>Bilder</b><span>{bilder.limit ? `${bilder.used} von ${bilder.limit}` : `${bilder.used} genutzt`}</span></span>
-              <span className="dash-bar"><span style={{ width: `${balken(bilder.used, bilder.limit)}%` }} /></span>
-              <small>wird am {reset} zurückgesetzt</small>
+          <section className="dash-sec" aria-labelledby="h-weiter">
+            <div className="dash-sec-head">
+              <h2 id="h-weiter">Weiterarbeiten</h2>
+              <Link className="more" href="/app/seiten">Ganze Sammlung</Link>
             </div>
-          </section>
-
-          <section aria-labelledby="h-typ" className="dash-sec">
-            <h2 id="h-typ">Was soll entstehen?</h2>
-            <div className="dash-types">
-              {TYPEN.map((t) => (
-                <Link key={t.typ} className={`dash-type t-${t.typ}`} href={`/app/erzeugen?typ=${t.typ}`}>
-                  <img src={t.bild} alt="" loading="lazy" />
-                  <span><b>{t.name}</b><small>{t.text}</small></span>
-                </Link>
-              ))}
-            </div>
-          </section>
-
-          <div className="cols dash-cols">
-            <section className="wide dash-sec" aria-labelledby="h-weiter">
-              <div className="dash-sec-head">
-                <h2 id="h-weiter">Weiterarbeiten</h2>
-                <Link className="more" href="/app/seiten">Ganze Sammlung</Link>
-              </div>
+            {/* Bilder im Hintergrund: laufend mit Ladekreis, fehlgeschlagen mit Link zum Formular (alle Angaben übernommen) */}
+            {bilderOffen.map((a) => a.status === "laeuft"
+              ? <p key={a.id} className="box-text"><AuftragLauf id={a.id} text={`Bild «${a.titel}» entsteht …`} fortschritt={0} sekunden={a.sekunden} art="bild" /></p>
+              : <p key={a.id} className="box-text"><Link className="lauf-fehler" href={`/app/bilder/erzeugen?von=${a.id}`}>Bild «{a.titel}» fehlgeschlagen, Angaben anpassen und nochmals erzeugen</Link></p>)}
+            {offene.length > 0 && (
               <div className="dash-cards">
                 {offene.map((a) => {
                   const typ = a.typ && TYP_NAME[a.typ] ? a.typ : "lernseite";
@@ -214,39 +197,37 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
                     </Link>
                   );
                 })}
-                {zuletzt.slice(0, Math.max(0, 4 - offene.length)).map((p) => {
-                  const typ = typOf(p.params);
-                  const meta = [p.fach, p.stufe, p.created_at.slice(8, 10) + "." + p.created_at.slice(5, 7) + "."].filter(Boolean).join(" · ");
+              </div>
+            )}
+            {zuletzt.length > 0 && (
+              <div className={`start-weiter${zuletzt.length === 1 ? " eine" : ""}`}>
+                {zuletzt.map((p) => {
                   const status = p.share_token ? ["frei", "Freigegeben"] : p.pool ? ["pool", "Im Pool"] : p.school ? ["pool", "Meine Schule"] : ["priv", "Privat"];
                   const lauf = nb.get(p.id);
                   return (
-                    <article key={p.id} className={`dash-card t-${typ}`}>
-                      <span className="dash-card-band">{TYP_NAME[typ]}</span>
-                      <span className="dash-card-head">
-                        <Link href={`/app/seiten/${p.id}`}><b>{p.title}</b></Link>
-                        <span className={`tag ${status[0]}`}>{status[1]}</span>
-                      </span>
-                      <small>{meta}{p.coach ? " · Coach an" : ""}</small>
-                      {lauf?.status === "laeuft" && <AuftragLauf id={lauf.id} text="Wird nachgebessert …" fortschritt={lauf.fortschritt} sekunden={lauf.sekunden} art="nachbessern" />}
-                      {lauf?.status === "fehler" && <span className="lauf-fehler">Nachbessern fehlgeschlagen</span>}
-                      <span className="dash-acts">
-                        {p.share_token ? (
-                          <>
-                            <CopyButton text={`${origin}/s/${p.share_token}`} className="btn small ghost" />
-                            <Link className="btn small ghost" href={`/app/seiten/${p.id}`}>QR-Code</Link>
-                          </>
-                        ) : (
-                          <Link className="btn small ghost" href={`/app/seiten/${p.id}`}>Freigeben</Link>
-                        )}
-                        <Link className="btn small ghost" href={`/app/seiten/${p.id}`}>Öffnen</Link>
-                      </span>
+                    <article key={p.id} className="start-karte">
+                      <Vorschau id={p.id} stand={`${p.html_bytes}-${p.design ?? ""}`} />
+                      <div>
+                        <h3><Link href={`/app/seiten/${p.id}`}>{p.title}</Link></h3>
+                        <small>{[TYP_NAME[typOf(p.params)], p.fach, p.created_at.slice(0, 6)].filter(Boolean).join(" · ")}{p.coach ? " · Coach an" : ""}</small>
+                        {lauf?.status === "laeuft" && <AuftragLauf id={lauf.id} text="Wird nachgebessert …" fortschritt={lauf.fortschritt} sekunden={lauf.sekunden} art="nachbessern" />}
+                        {lauf?.status === "fehler" && <span className="lauf-fehler">Nachbessern fehlgeschlagen</span>}
+                        <span className="start-fuss">
+                          <span className={`tag ${status[0]}`}>{status[1]}</span>
+                          {p.share_token
+                            ? <CopyButton text={`${origin}/s/${p.share_token}`} className="btn small ghost" />
+                            : <Link className="btn small ghost" href={`/app/seiten/${p.id}`}>Freigeben</Link>}
+                        </span>
+                      </div>
                     </article>
                   );
                 })}
               </div>
-            </section>
+            )}
+          </section>
 
-            <div className="narrow dash-side">
+          <div className="start-unten">
+            <div className="start-spalte">
               <section className="dash-box kl" aria-labelledby="h-kl">
                 <h2 id="h-kl">Meine Klassen</h2>
                 {gruppen.length === 0 ? (
@@ -286,20 +267,14 @@ export default async function AppHome({ searchParams }: { searchParams: Promise<
                 </section>
               )}
 
-              <section className="dash-box wz" aria-labelledby="h-wz">
-                <h2 id="h-wz">Bilder und Werkzeuge</h2>
-                {/* Bilder im Hintergrund: laufend mit Ladekreis, fehlgeschlagen mit Link zum Formular (alle Angaben übernommen) */}
-                {bilderOffen.map((a) => a.status === "laeuft"
-                  ? <p key={a.id} className="box-text"><AuftragLauf id={a.id} text={`Bild «${a.titel}» entsteht …`} fortschritt={0} sekunden={a.sekunden} art="bild" /></p>
-                  : <p key={a.id} className="box-text"><Link className="lauf-fehler" href={`/app/bilder/erzeugen?von=${a.id}`}>Bild «{a.titel}» fehlgeschlagen, Angaben anpassen und nochmals erzeugen</Link></p>)}
-                <ul className="klist links">
-                  <li><Link href="/app/bilder/erzeugen">Bild erzeugen</Link></li>
-                  <li><Link href="/app/bilder">Meine Bilder</Link></li>
-                  <li><a href="/prompt-generator-v2.html">Prompt-Generator</a></li>
-                  <li><a href="/bild-generator.html">Bildprompt-Generator</a></li>
-                </ul>
-              </section>
             </div>
+            <section className="dash-box start-designs" aria-labelledby="h-des">
+              <h2 id="h-des">Neu: vier Designs für Lernseiten</h2>
+              <p>Du wählst das Aussehen beim Erzeugen und kannst es später auf der Seite wechseln.</p>
+              <ul>
+                {SCHRITTE_DESIGNS.map((d) => <li key={d.id}><img src={`/img/designs/${d.id}.jpg`} alt="" loading="lazy" />{d.name}</li>)}
+              </ul>
+            </section>
           </div>
         </>
       )}

@@ -13,9 +13,9 @@ import { getGespraech } from "@/lib/assistent";
 
 export const dynamic = "force-dynamic";
 
-export default async function ErzeugenPage({ searchParams }: { searchParams: Promise<{ bild?: string; typ?: string; von?: string; entwurf?: string }> }) {
+export default async function ErzeugenPage({ searchParams }: { searchParams: Promise<{ bild?: string; typ?: string; von?: string; entwurf?: string; thema?: string }> }) {
   const session = await auth();
-  const { bild, typ, von, entwurf: ausGespraech } = await searchParams;
+  const { bild, typ, von, entwurf: ausGespraech, thema } = await searchParams;
   const isAdmin = session!.user.role === "admin";
   const eigene = await listImages(Number(session!.user.id), "mine");
   // «In eine Lernseite einbauen» von einem fremden Bild (nur Admins dürfen das): dieses Bild zusätzlich anbieten
@@ -69,7 +69,7 @@ export default async function ErzeugenPage({ searchParams }: { searchParams: Pro
           {providers.length === 0 ? (
             <div className="msg err">{swissOnly ? "Infomaniak ist gerade nicht eingerichtet. Bitte info@edutecsol.ch melden." : "Noch kein KI-Anbieter konfiguriert (ANTHROPIC_API_KEY, OPENAI_API_KEY oder INFOMANIAK_TOKEN fehlt)."}</div>
           ) : (
-            <Form providers={providers} presets={presets} bilder={bilder} initialBild={bild ? Number(bild) : 0} initialTyp={typ} isAdmin={isAdmin} designs={SCHRITTE_DESIGNS}
+            <Form providers={providers} presets={presets} bilder={bilder} initialBild={bild ? Number(bild) : 0} initialTyp={typ} initialThema={typeof thema === "string" ? thema.trim().slice(0, 200) : ""} isAdmin={isAdmin} designs={SCHRITTE_DESIGNS}
               laeuft={lauf ? { id: lauf.id, titel: lauf.titel, fortschritt: lauf.fortschritt, sekunden: lauf.sekunden } : null}
               letzte={letzte ? { id: letzte.id, status: letzte.status, titel: letzte.titel, fehler: letzte.fehler, page_id: letzte.page_id } : null}
               vorlage={vorlage} entwurf={entwurf} />

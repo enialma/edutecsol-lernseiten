@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import Link from "next/link";
 import { auth, signOut } from "@/auth";
 import { PROVIDER_LABELS, providersFor } from "@/lib/ai";
@@ -8,9 +9,10 @@ import { imageQuotaFor, quotaFor } from "@/lib/quota";
 import { kontZahl } from "@/lib/kontingent";
 import { assistentQuotaFor } from "@/lib/assistent";
 import IdleLogout from "./IdleLogout";
+import SeitenMenue from "./SeitenMenue";
 
 // Rahmen des geschützten Bereichs: Seitenleiste in Navy (Navigation, Kontingent, Konto) und Arbeitsfläche.
-// Auf schmalen Bildschirmen rutscht die Seitenleiste nach oben (siehe .shell in globals.css).
+// Auf schmalen Bildschirmen rutscht die Seitenleiste nach oben, ihr Inhalt liegt hinter dem Menüknopf (SeitenMenue, .shell in globals.css).
 
 export type ShellKey = "start" | "neu" | "assistent" | "sammlung" | "klassen" | "bilder" | "benutzer";
 
@@ -55,13 +57,15 @@ export default async function AppShell({ active, children }: { active?: ShellKey
   const [quota, bilder, billing, schule, assistent] = await Promise.all([quotaFor(userId, isAdmin), imageQuotaFor(userId, isAdmin), billingOf(userId), schoolLicenseOf(userId),
     // Eigene Tabellen: Ein Fehler hier darf die übrigen Seiten nicht mitreissen, dann fehlt nur diese Zeile
     assistentQuotaFor(userId, isAdmin).catch(() => null)]);
-  const providers = providersFor(await isSwissOnly(userId));
+  const swissOnly = await isSwissOnly(userId);
+  // Mit Schullizenz oder «KI nur Schweiz» steht Infomaniak vorne
+  const [erster, ...weitere] = providersFor(swissOnly).sort((a, b) => (schule || swissOnly ? Number(b === "infomaniak") - Number(a === "infomaniak") : 0));
   const name = u.name || u.email || "";
   const monat = new Date().toLocaleDateString("de-CH", { month: "long", timeZone: "Europe/Zurich" });
   // Nächster Monatserster (Schweizer Zeit), an dem das Kontingent zurückgesetzt wird, z. B. «1.12.2026»
   const [jahr, mon] = new Date().toLocaleDateString("en-CA", { year: "numeric", month: "numeric", timeZone: "Europe/Zurich" }).split("-").map(Number);
   const reset = mon === 12 ? `1.1.${jahr + 1}` : `1.${mon + 1}.${jahr}`;
-  const konto = billing.subscriptionId ? "Abo aktiv" : schule ? `Schullizenz ${schule.name}` : billing.validUntil ? `Zugang bis ${billing.validUntil}` : isAdmin ? "Admin" : "";
+  const konto = billing.subscriptionId ? "Abo aktiv" : schule ? `Schullizenz ${schule.name}, gültig bis ${schule.until}` : billing.validUntil ? `Zugang bis ${billing.validUntil}` : isAdmin ? "Admin" : "";
 
   const nav: { k: ShellKey; href: string; label: string }[] = [
     { k: "start", href: "/app", label: "Übersicht" },
@@ -82,20 +86,33 @@ export default async function AppShell({ active, children }: { active?: ShellKey
           {IS_PREVIEW_DB && <span className="side-test">Testplattform</span>}
         </div>
 
+        <SeitenMenue>
         <nav className="side-nav" aria-label="Hauptnavigation">
           {nav.map((n) => (
-            <Link key={n.k} href={n.href} className={active === n.k ? "on" : undefined} aria-current={active === n.k ? "page" : undefined}>
-              <Icon k={n.k} />{n.label}
-            </Link>
+            <Fragment key={n.k}>
+              <Link href={n.href} className={active === n.k ? "on" : undefined} aria-current={active === n.k ? "page" : undefined}>
+                <Icon k={n.k} />{n.label}
+              </Link>
+              {n.k === "bilder" && (
+                <>
+                  <a className="unter" href="/bild-generator.html">Bildprompt-Generator</a>
+                  <a className="unter" href="/prompt-generator-v2.html">Prompt-Generator</a>
+                </>
+              )}
+            </Fragment>
           ))}
         </nav>
 
         <section className="side-quota" aria-label="Kontingent">
           <div className="side-label">Kontingent {monat}</div>
-          {providers.map((p) => <QuotaRow key={p} label={PROVIDER_LABELS[p]} used={quota[p].used} limit={quota[p].limit} />)}
+          {erster && <QuotaRow label={PROVIDER_LABELS[erster]} used={quota[erster].used} limit={quota[erster].limit} />}
+          <details>
+          <summary>Alle Kontingente</summary>
+          {weitere.map((p) => <QuotaRow key={p} label={PROVIDER_LABELS[p]} used={quota[p].used} limit={quota[p].limit} />)}
           <QuotaRow label="Bilder" used={bilder.used} limit={bilder.limit} />
           {assistent && <QuotaRow label="Assistent-Nachrichten" used={assistent.used} limit={assistent.limit} />}
           <div className="side-note">{isAdmin ? "Als Admin ohne Limit, gezählt wird trotzdem." : `Genutzt in diesem Monat (Nachbessern zählt 0.2). Wird am ${reset} zurückgesetzt.`}</div>
+          </details>
         </section>
 
         <div className="side-user">
@@ -113,6 +130,7 @@ export default async function AppShell({ active, children }: { active?: ShellKey
           <Link href="/updates">Updates</Link>
           <Link href="/lizenzen">Lizenzen</Link>
         </div>
+        </SeitenMenue>
       </aside>
 
       <main className="work">

@@ -273,17 +273,18 @@ const label = (opts: string[][], v: string) => opts.find(([x]) => x === v)?.[1] 
 /**
  * laeuft: Auftrag, der gerade im Hintergrund läuft (pro Person höchstens einer); dann ist «Erzeugen» gesperrt.
  * letzte: letzte Erzeugung, für «Fertig» oder die Fehlermeldung, wenn man im Formular geblieben ist.
+ * initialThema: Thema aus dem Eingabefeld der Startseite (?thema=…).
  * entwurf: Entwurf aus dem Assistenten (?entwurf=<Gespräch>), füllt Thema, Rahmen, Zugänge und Aufgaben vor.
  * vorlage: Angaben eines fehlgeschlagenen Versuchs (nur beim ersten Anzeigen übernommen); das Material bleibt beim Auftrag.
  */
-export default function Form({ providers, presets, bilder, initialBild, initialTyp, isAdmin, designs, laeuft, letzte, vorlage, entwurf }: { providers: ProviderOpt[]; presets: Preset[]; bilder: Bild[]; initialBild: number; initialTyp?: string; isAdmin: boolean; designs: Design[]; laeuft: Lauf | null; letzte: Letzte | null; vorlage: Vorlage | null; entwurf?: Entwurf | null }) {
+export default function Form({ providers, presets, bilder, initialBild, initialTyp, initialThema, isAdmin, designs, laeuft, letzte, vorlage, entwurf }: { providers: ProviderOpt[]; presets: Preset[]; bilder: Bild[]; initialBild: number; initialTyp?: string; initialThema?: string; isAdmin: boolean; designs: Design[]; laeuft: Lauf | null; letzte: Letzte | null; vorlage: Vorlage | null; entwurf?: Entwurf | null }) {
   const router = useRouter();
   const fileRef = useRef<HTMLInputElement>(null);
   const pickRef = useRef<HTMLButtonElement>(null);
   const [s, setS] = useState<State>(() => {
     const basis: State = {
       typ: TYP.some(([v]) => v === initialTyp) ? (initialTyp as string) : "lernseite", dauer: "30",
-      fach: "", stufe: "", thema: "", extra: "", material: "",
+      fach: "", stufe: "", thema: initialThema ?? "", extra: "", material: "",
       diffart: "niveau", zugaenge: defaultZugaenge("niveau"), eigeneBerufsfelder: [], sozialformen: ["einzel"],
       sprache: "standard", zweitsprache: "", twist: "auto", niveau: "anwenden",
       provider: (providers.find((p) => reicht(p, KOSTEN_SEITE)) ?? providers[0]).id,
