@@ -45,6 +45,7 @@ export function withCoach(html: string, token: string, name: string): string {
   function kontext(){
     var tab=document.querySelector('.tab.active .tname')||document.querySelector('.tab.active')||document.querySelector('[role=tab][aria-selected=true]');
     var pnl=document.querySelector('.panel.show')||document.querySelector('[role=tabpanel]:not([hidden])');
+    var sch=pnl&&pnl.querySelector('.schritt.an'); if(sch) pnl=sch;
     var auf=pnl?(pnl.querySelector('.aufgabe')||pnl.querySelector('.q')||pnl.querySelector('h2')):null;
     return {reiter:txt(tab).slice(0,80),aufgabe:txt(auf).slice(0,400),eingabe:lastInput.slice(0,200)};
   }

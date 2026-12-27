@@ -5,6 +5,7 @@ import { readFileSync, readdirSync, writeFileSync } from "node:fs";
 
 const DIR = new URL("../designs/", import.meta.url);
 const OUT = new URL("../lib/designs.generated.ts", import.meta.url);
+const OUT_SCHRITTE = new URL("../lib/schritte.generated.ts", import.meta.url);
 
 // Kommentare raus, damit sie nicht in jede Lernseite wandern; Zeilen sonst unverändert
 const strip = (css) => css.replace(/\/\*[\s\S]*?\*\//g, "").split("\n").map((l) => l.trimEnd()).filter((l) => l.trim()).join("\n");
@@ -30,6 +31,8 @@ export function ladeDesigns() {
         farben: (tag("farben") ?? "").split(/\s+/).filter(Boolean),
         reihenfolge: Number(tag("reihenfolge") ?? 99),
         dunkel: tag("dunkel") === "ja",
+        // eigenes Format = eigene Seitenstruktur (z. B. «schritte»); solche Designs sind nur beim Erzeugen wählbar
+        format: tag("format") ?? "",
         css,
       };
     })
@@ -48,5 +51,15 @@ export const FUNKTION_CSS = ${JSON.stringify(funktion)};
 export const DESIGN_DATEIEN = ${JSON.stringify(designs.map(({ reihenfolge, ...d }) => d), null, 2)} as const;
 `;
   writeFileSync(OUT, ts);
+  // Festes Skript und Titelschrift für das Format «Schritt für Schritt»: eigene Datei, damit sie nur auf dem Server geladen wird
+  const js = readFileSync(new URL("_schritte.js", DIR), "utf8").trim();
+  if (/<\/script/i.test(js)) throw new Error("designs/_schritte.js darf kein schliessendes script-Tag enthalten");
+  const schrift = readFileSync(new URL("../public/fonts/source-serif-4-latin-display500-normal.woff2", import.meta.url)).toString("base64");
+  writeFileSync(OUT_SCHRITTE, `// AUTOMATISCH ERZEUGT durch scripts/build-designs.mjs, nicht von Hand ändern. Nur auf dem Server verwenden (gross).
+
+export const SCHRITTE_JS = ${JSON.stringify(js)};
+
+export const SCHRITTE_SCHRIFT = "${schrift}";
+`);
   console.log(`Designs übernommen: ${designs.map((d) => d.id).join(", ")}`);
 }

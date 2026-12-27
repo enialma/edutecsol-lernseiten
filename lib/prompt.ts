@@ -2,6 +2,7 @@
 // Unterschied: Ausgabe ist immer genau eine HTML-Datei (kein Word/PDF), da der Server die Seite direkt speichert.
 
 import { designBasisPrompt } from "./design-basis";
+import { SCHRITTE_AUSGABE, SCHRITTE_SYSTEM, schritteBild } from "./format-schritte";
 import { DIFFART_WAHL, EIGEN_PREFIX, SOZIALFORMEN, alteZugaenge, defaultZugaenge, zugangOptionen, type DiffartWahl, type Sozialform } from "./achsen";
 
 /** «sozialform» gibt es nur noch in alten gespeicherten Seiten; neu ist die Sozialform eine eigene Achse (sozialformen). */
@@ -187,7 +188,7 @@ function gewLetters(p: GenParams): string {
   return n > 1 ? "  Zugang: " + Array.from({ length: n }, (_, i) => "☐ " + String.fromCharCode(65 + i)).join(" ") : "";
 }
 
-function sozialformText(p: GenParams): string {
+function sozialformText(p: GenParams, neu = false): string {
   const blatt = p.typ === "arbeitsblatt";
   const { sozialformen } = normalizeLernseite(p);
   const gew = SOZIALFORMEN.filter((o) => sozialformen.includes(o.v));
@@ -195,7 +196,7 @@ function sozialformText(p: GenParams): string {
   const auftrag = gew.length === 1
     ? `Formuliere alle Arbeitsaufträge für ${gew[0].name}; das gilt für alle Zugänge.`
     : `Erstelle die Arbeitsaufträge in ${gew.length} Versionen: ${gew.map((o) => o.name).join(", ")}. Das gilt für jeden Zugang; Kernaufgabe, Daten und Lösungen bleiben in allen Versionen gleich, nur Arbeitsauftrag und Zusammenarbeit unterscheiden sich.
-${blatt ? `- Aufgaben je Zugang nur einmal; darunter die Arbeitsaufträge der Sozialformen als kurze Kästen, jeder mit einer Zwischenüberschrift (z. B. <h4>${gew[1].name}</h4>).` : `- In jedem Zugang oben ein Umschalter für die Sozialform (Knöpfe .choices/.choice aus der Designbasis, aktive Sozialform mit Klasse on), der nur den passenden Arbeitsauftrag zeigt.
+${neu ? `- Schreibe im ersten Schritt jedes Zugangs die Arbeitsaufträge direkt nebeneinander als <div class="version" data-name="${gew[1].name}">…</div>, einen je Sozialform; den Umschalter baut die Seite selbst.` : blatt ? `- Aufgaben je Zugang nur einmal; darunter die Arbeitsaufträge der Sozialformen als kurze Kästen, jeder mit einer Zwischenüberschrift (z. B. <h4>${gew[1].name}</h4>).` : `- In jedem Zugang oben ein Umschalter für die Sozialform (Knöpfe .choices/.choice aus der Designbasis, aktive Sozialform mit Klasse on), der nur den passenden Arbeitsauftrag zeigt.
 - Blende nicht gewählte Versionen mit dem Attribut hidden aus (nicht per CSS-Klasse) und beginne jede Version mit einer sichtbaren Zwischenüberschrift (z. B. <h4>${gew[1].name}</h4>), damit Druck/PDF und Word-Export alle Versionen beschriftet zeigen.`}`;
   return [
     `Gewählt: ${gew.map((o) => o.name).join(", ")}.`,
@@ -272,7 +273,8 @@ function niveauText(p: GenParams): string {
 }
 
 /** System-Prompt: Rolle + Ausgabe-Vertrag (stabil, cachebar; je Seitentyp eine Variante). */
-export function systemPrompt(typ: Typ = "lernseite"): string {
+export function systemPrompt(typ: Typ = "lernseite", schritte = false): string {
+  if (schritte && typ === "lernseite") return SCHRITTE_SYSTEM;
   if (typ === "lernseite" || typ === "arbeitsblatt") return lernSystemPrompt(typ === "arbeitsblatt");
   return `Du erstellst differenzierte, interaktive Lernseiten für Schweizer Schulen, passend zur angegebenen Stufe.
 
@@ -384,12 +386,14 @@ Zum Stoff gehört das Bild «${p.bild.title}».${inhalt ? "\n" + inhalt : ""}
 }
 
 /** User-Prompt aus den Achsen + Material; beilage: was vom gewählten Bild mitgeht (siehe BildBeilage). */
-export function userPrompt(p: GenParams, material: { name?: string; text: string } | null, beilage?: BildBeilage): string {
+export function userPrompt(p: GenParams, material: { name?: string; text: string } | null, beilage?: BildBeilage, schritte = false): string {
   if ((p.typ ?? "lernseite") === "pruefung") return pruefungPrompt(p, material, beilage);
   if (p.typ === "spiel") return spielPrompt(p, material, beilage);
   if (p.typ === "hilfe") return hilfePrompt(p, material, beilage);
   // Arbeitsblatt: dieselben Achsen wie die Lernseite, aber papiergerecht statt interaktiv
   const blatt = p.typ === "arbeitsblatt";
+  // Format «Schritt für Schritt» (nur Lernseite): eigene Seitenstruktur, siehe lib/format-schritte.ts
+  const neu = schritte && !blatt;
   const produkt = blatt ? "ein differenziertes Arbeitsblatt zum Austeilen" : "eine differenzierte, interaktive Lernseite";
   const fach = p.fach.trim() || "[Fach/Kontext]";
   const stufe = p.stufe.trim() || "[Zielstufe]";
@@ -409,7 +413,9 @@ export function userPrompt(p: GenParams, material: { name?: string; text: string
   const bildLine = p.bild ? `\n- Bild: «${p.bild.title}» (siehe §BILD)` : "";
   const inhalt = bildInhalt(p, beilage);
   const bildBlock = p.bild?.url
-    ? `\n\n§BILD
+    ? neu && !beschriften
+      ? schritteBild(p.bild, inhalt) + bildQuelleBlock(p, beilage)
+      : `\n\n§BILD
 ${blatt ? "Das Arbeitsblatt" : "Die Lernseite"} bindet dieses Bild als ${beschriften ? "Beschriftungsaufgabe (siehe §BESCHRIFTUNG)" : "Bildaufgabe"} ein. Genau so, ohne Änderung der Adresse, kein anderes Bild, kein Platzhalter:
 <img src="${p.bild.url}" alt="${p.bild.alt.replace(/"/g, "'")}" style="${beschriften ? "display:block;width:100%;height:auto" : "width:100%;height:auto;border-radius:12px"}">
 - Position: direkt nach dem Einstieg, vor den Zugängen${blatt ? "" : " (Reitern)"}, als Blickfang mit Bildunterschrift «KI-generierte Illustration, fiktive Szene».${inhalt ? "\n" + inhalt : ""}
@@ -460,7 +466,7 @@ ${aufgabenText(p)}${latexText(p)}
 ${diffartText(p)}
 
 §SOZIALFORM
-${sozialformText(p)}
+${sozialformText(p, neu)}
 ${spr ? "\n§SPRACHE\n" + spr + "\n" : ""}
 ${blatt ? `§AUSGABEFORMAT – ARBEITSBLATT
 Gestaltet als klassisches Arbeitsblatt zum Austeilen – papiergerecht, nicht als interaktive Übung; es wird gedruckt oder als Word-Datei heruntergeladen:
@@ -468,7 +474,7 @@ Gestaltet als klassisches Arbeitsblatt zum Austeilen – papiergerecht, nicht al
 - Die Kernaufgabe, danach alle Zugänge untereinander: jeder Zugang als <section class="panel show" role="tabpanel"> mit Überschrift «Zugang A · …»; keine Reiterleiste, kein «Wähle deinen Zugang». Beim Druck beginnt jeder Zugang auf einer neuen Seite.
 - Platz zum Bearbeiten: Schreiblinien oder leere Kästen statt Eingabefelder mit Rückmeldung; Selbstcheck-Listen als ankreuzbare Kästchen (☐).
 - Hinweise und Leitfragen in .hint-Kästen; nichts aufklappbar ausser dem Lösungsblatt.
-- Lösungsblatt für die Lehrperson als <details class="lehrperson"> mit vollständigen Lösungs- und Begründungswegen; ein Satz zum didaktischen Anschluss ${anschluss}. Beim Druck und im Word-Export steht es auf einer eigenen Seite.` : `§AUSGABEFORMAT – INTERAKTIVE WEBSITE
+- Lösungsblatt für die Lehrperson als <details class="lehrperson"> mit vollständigen Lösungs- und Begründungswegen; ein Satz zum didaktischen Anschluss ${anschluss}. Beim Druck und im Word-Export steht es auf einer eigenen Seite.` : neu ? SCHRITTE_AUSGABE(!!p.bild?.url && !beschriften, anschluss) : `§AUSGABEFORMAT – INTERAKTIVE WEBSITE
 Eine einzige, voll funktionsfähige HTML-Seite:
 - Zugangswahl per Klick (Reiter, wie unter DIFFERENZIERUNG beschrieben): die Lernenden sehen nur ihren gewählten Zugang.
 - Visualisierung der Kernaufgabe als durchgehende Leitidee, passend zum Thema. Jedes Eingabefeld ist sichtbar beschriftet, damit klar ist, wohin es gehört; optionale Hilfslinien/Marker erscheinen erst nach korrekter Eingabe.
@@ -711,6 +717,9 @@ export function bildSicherstellen(html: string, p: GenParams): string {
   if (!token || html.includes(`/b/${token}`)) return html;
   const esc = (t: string) => t.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
   const figur = `<figure class="bild-einbau" style="margin:1.25rem 0"><img src="${esc(url)}" alt="${esc(p.bild!.alt)}" style="width:100%;height:auto;border-radius:12px"><figcaption style="font-size:.85rem;margin-top:.35rem">KI-generierte Illustration, fiktive Szene</figcaption></figure>\n`;
+  // Format «Schritt für Schritt»: das Bild gehört in den Einstieg
+  const held = html.match(/<header[^>]*class=["'][^"']*\bheld\b[^>]*>[\s\S]*?<\/header>/i);
+  if (held) return html.replace(held[0], () => held[0].replace(/<\/header>$/i, () => figur.replace('class="bild-einbau" style="margin:1.25rem 0"', 'class="held-bild"').replace(/ style="[^"]*"/g, "") + "</header>"));
   for (const re of [/<[a-z]+\b[^>]*role=["']tablist["']/i, /<[a-z]+\b[^>]*role=["']tabpanel["']/i]) {
     const i = html.search(re);
     if (i >= 0) return html.slice(0, i) + figur + html.slice(i);

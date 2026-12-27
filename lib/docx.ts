@@ -57,6 +57,17 @@ function labelFor(root: HTMLElement, el: HTMLElement): HTMLElement | null {
 }
 
 function paperize(root: HTMLElement) {
+  // Format «Schritt für Schritt»: Lücken als Linien, Auswahl als Kreise; was erst nach richtiger Antwort erscheint, entfällt
+  if (root.querySelector(".schritt")) {
+    const namen = root.querySelectorAll(".tab .tname").map((e) => e.text.trim());
+    if (namen.length > 1) root.querySelectorAll("[role=tabpanel]").forEach((e, i) => { if (namen[i]) e.insertAdjacentHTML("afterbegin", `<h2>Zugang ${String.fromCharCode(65 + i)} · ${namen[i]}</h2>`); });
+    // Einheit direkt hinter die Schreiblinie, die unten ans Label kommt
+    root.querySelectorAll(".field .einheit").forEach((e) => { const l = e.closest(".field")?.querySelector("label"); if (l) l.setAttribute("data-einheit", e.text.trim()); e.remove(); });
+    root.querySelectorAll("[data-zeigt]").forEach((e) => e.remove());
+    root.querySelectorAll(".lu").forEach((e) => e.replaceWith(...parse(`<span>${LINE}</span>`).childNodes));
+    root.querySelectorAll(".diagramm").forEach((e) => { if (!e.querySelector("svg")) e.querySelector("script")?.replaceWith(...parse(`<p data-note="1">[Diagramm – siehe interaktive Lernseite]</p>`).childNodes); });
+    root.querySelectorAll(".choices").forEach((c) => c.replaceWith(...parse(`<div>${c.querySelectorAll(".choice").map((b) => `<p>○ ${b.innerHTML}</p>`).join("")}</div>`).childNodes));
+  }
   for (const sel of ["script", "style", "noscript", "head", "title", "meta", "link", "button", "nav", "[role=tablist]", "template", "iframe", "video", "audio", "link", "meta"]) {
     root.querySelectorAll(sel).forEach((e) => e.remove());
   }
@@ -70,7 +81,7 @@ function paperize(root: HTMLElement) {
     const own = labelFor(root, el);
     if (own) {
       if (box) own.insertAdjacentHTML("afterbegin", `<span>${box}</span>`);
-      else own.insertAdjacentHTML("beforeend", `<span>${/[:?]\s*$/.test(own.text) ? " " : ": "}${LINE}</span>`);
+      else own.insertAdjacentHTML("beforeend", `<span>${/[:?]\s*$/.test(own.text) ? " " : ": "}${LINE}${own.getAttribute("data-einheit") ? " " + own.getAttribute("data-einheit") : ""}</span>`);
       el.remove();
     } else if (box) el.replaceWith(...parse(`<span>${box}</span>`).childNodes);
     else {

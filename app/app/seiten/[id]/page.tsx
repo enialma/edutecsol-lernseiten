@@ -15,7 +15,7 @@ import { loesungSchaltbar } from "@/lib/loesung";
 import { MAX_AUFTRAG, MAX_NACHBESSERUNGEN } from "@/lib/nachbessern";
 import NachbessernForm from "./NachbessernForm";
 import FassungenFenster from "./FassungenFenster";
-import { DESIGNS, STANDARD_DESIGN, designWaehlbar } from "@/lib/designs";
+import { TAUSCH_DESIGNS, STANDARD_DESIGN, designWaehlbar } from "@/lib/designs";
 import { gruppenOfPages, listGruppen } from "@/lib/gruppen";
 import { coachAllowedFor, coachTopicsForPage, coachUsageForPage, defaultStilFor, COACH_DEN, COACH_NAME, COACH_STIL_LABELS, IS_GENERIC } from "@/lib/coach";
 import { getMoodleBase } from "@/lib/moodle";
@@ -334,7 +334,7 @@ export default async function SeitePage({ params }: { params: Promise<{ id: stri
               <h2 id="h-de">Design</h2>
               <p className="box-text soft">Ändert Farben, Schriften und die Form von Knöpfen und Reitern. Inhalt, Fassungen und Freigabelink bleiben gleich.</p>
               <div className="designs" role="group" aria-labelledby="h-de">
-                {DESIGNS.map((d) => (
+                {TAUSCH_DESIGNS.map((d) => (
                   <form action={designAction} key={d.id}>
                     <input type="hidden" name="id" value={page.id} />
                     <input type="hidden" name="design" value={d.id} />

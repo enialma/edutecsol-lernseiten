@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { systemPrompt, userPrompt, type BildBeilage, type GenParams, type Typ } from "@/lib/prompt";
 import { DIFFART_WAHL, EIGEN_PREFIX, INFO, MAX_EIGEN_LEN, MAX_EIGENE, SOZIALFORMEN, defaultZugaenge, zugangOptionen, type DiffartWahl, type InfoText } from "@/lib/achsen";
 import { MAX_UPLOAD_BYTES } from "@/lib/limits";
-import type { Design } from "@/lib/designs";
+import { istSchritte, type Design } from "@/lib/designs";
 import { ENTWURF_ZUGAENGE, entwurfAlsAufgaben, type Entwurf } from "@/lib/entwurf";
 import { KOSTEN_SEITE, kontZahl, reicht, restKontingent } from "@/lib/kontingent";
 import AuftragLauf from "../AuftragLauf";
@@ -203,6 +203,7 @@ function paramsAus(s: State): GenParams {
 /** Zeigt den Prompt, den der Server mit diesen Einstellungen an die KI schicken würde. */
 function PromptVorschau({ s, hatDatei, bild }: { s: State; hatDatei: boolean; bild: Bild | null }) {
   const p = paramsAus(s);
+  const schritte = p.typ === "lernseite" && istSchritte(s.design);
   // Ein gewähltes Bild bekommt erst beim Erzeugen seinen öffentlichen Link (nur Lernseite und Arbeitsblatt binden es ein);
   // das Bild selbst bzw. der SVG-Quelltext kommt erst beim Erzeugen dazu
   let beilage: BildBeilage | undefined;
@@ -222,10 +223,10 @@ function PromptVorschau({ s, hatDatei, bild }: { s: State; hatDatei: boolean; bi
     <div id="generierter-prompt" style={{ marginTop: ".6rem" }}>
       <p className="small-note" style={{ margin: "0 0 .4rem" }}>So geht der Auftrag mit den aktuellen Einstellungen an die KI. Er ändert sich, wenn du oben etwas umstellst.</p>
       {bild && !bild.svg && <p className="small-note" style={{ margin: "0 0 .4rem" }}>Das Bild «{bild.title}» geht zusammen mit diesem Text an die KI.</p>}
-      <pre className="prompt-box">{userPrompt(p, material, beilage)}</pre>
+      <pre className="prompt-box">{userPrompt(p, material, beilage, schritte)}</pre>
       <details style={{ marginTop: ".5rem" }}>
         <summary style={{ cursor: "pointer" }} className="small-note">Feste Regeln und Designbasis (System-Prompt)</summary>
-        <pre className="prompt-box" style={{ marginTop: ".4rem" }}>{systemPrompt(p.typ)}</pre>
+        <pre className="prompt-box" style={{ marginTop: ".4rem" }}>{systemPrompt(p.typ, schritte)}</pre>
       </details>
     </div>
   );

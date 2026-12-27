@@ -1,7 +1,7 @@
 // Öffentlicher Freigabelink: Lernende öffnen die Seite ohne Login.
 import { getPageByToken } from "@/lib/pages";
 import { fuerLernende } from "@/lib/loesung";
-import { mitSeitenDesign } from "@/lib/designs";
+import { ausgeliefert } from "@/lib/ausliefern";
 import { withPrintCss } from "@/lib/print";
 import { withCoach } from "@/lib/coach-embed";
 import { coachAllowedFor, COACH_NAME } from "@/lib/coach";
@@ -20,7 +20,7 @@ export async function GET(_req: Request, { params }: { params: Promise<{ token: 
     );
   }
   // Lösungen nur, wenn die Lehrperson sie freigegeben hat (bei älteren Seiten unverändert); wirkt beim nächsten Abruf
-  let html = withPrintCss(mitSeitenDesign(fuerLernende(page), page.design));
+  let html = withPrintCss(ausgeliefert(fuerLernende(page), page.design));
   // KI-Lerncoach nur online über den Freigabelink, wenn die Lehrperson die Option hat und ihn auf dieser Seite eingeschaltet hat
   if (page.coach && page.owner_coach && coachAllowedFor(page)) html = withCoach(html, token, COACH_NAME);
   return new Response(html, {

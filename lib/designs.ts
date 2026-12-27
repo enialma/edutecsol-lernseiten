@@ -15,6 +15,14 @@ export function istDesign(v: unknown): v is DesignId {
   return DESIGN_DATEIEN.some((d) => d.id === v);
 }
 
+/** Design mit eigener Seitenstruktur «Schritt für Schritt» (siehe lib/format-schritte.ts, lib/ausliefern.ts). */
+export function istSchritte(id: unknown): boolean {
+  return DESIGN_DATEIEN.some((d) => d.id === id && d.format === "schritte");
+}
+
+/** Designs, die sich an einer fertigen Seite austauschen lassen (nur CSS, gleiche Struktur). */
+export const TAUSCH_DESIGNS: Design[] = DESIGNS.filter((d) => !istSchritte(d.id));
+
 /** CSS für den Block lw-basis: Design zuerst, Funktionsregeln danach (gewinnen bei Gleichstand). */
 export function designCss(id: string = STANDARD_DESIGN): string {
   const d = DESIGN_DATEIEN.find((x) => x.id === id) ?? DESIGN_DATEIEN.find((x) => x.id === STANDARD_DESIGN)!;
@@ -29,9 +37,10 @@ export function designWechselbar(html: string): boolean {
 }
 
 /** Design-Karte anbieten: vorerst nur Lernseiten (params.typ fehlt oder «lernseite») mit austauschbarem Block. */
-export function designWaehlbar(page: { html: string; params: Record<string, unknown> }): boolean {
+export function designWaehlbar(page: { html: string; params: Record<string, unknown>; design?: string | null }): boolean {
+  if (istSchritte(page.design)) return false;
   const typ = (page.params as { typ?: string })?.typ ?? "lernseite";
-  return typ === "lernseite" && designWechselbar(page.html) && DESIGNS.length > 1;
+  return typ === "lernseite" && designWechselbar(page.html) && TAUSCH_DESIGNS.length > 1;
 }
 
 /** Für die Auslieferung: Design der Seite einsetzen (pages.design); ohne Design oder Block unverändert. */

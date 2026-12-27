@@ -7,7 +7,7 @@ import { importBeispiele } from "@/lib/beispiele";
 import { deletePage, duplicatePage, getPage, setCoach, setLoesung, setDesign, setFassung, setShare, setVisibility, updateTitle } from "@/lib/pages";
 import { setPageGruppen } from "@/lib/gruppen";
 import { isSwissOnly } from "@/lib/users";
-import { designWaehlbar, istDesign } from "@/lib/designs";
+import { designWaehlbar, istDesign, istSchritte } from "@/lib/designs";
 import { entferneAuftrag, nachbessernLaeuft } from "@/lib/auftraege";
 
 /** Zuordnung einer Seite zu Klassen und Gruppen (Checkboxen «gruppe» auf der Detailseite). */
@@ -67,7 +67,7 @@ export async function designAction(fd: FormData) {
   const { userId, isAdmin } = await who();
   const id = Number(fd.get("id"));
   const design = fd.get("design");
-  if (!istDesign(design)) throw new Error("Unbekanntes Design.");
+  if (!istDesign(design) || istSchritte(design)) throw new Error("Unbekanntes Design.");
   const page = await getPage(id, userId, isAdmin);
   if (!page || !designWaehlbar(page)) throw new Error("Für diese Seite lässt sich das Design nicht wechseln.");
   await setDesign(id, userId, isAdmin, design);

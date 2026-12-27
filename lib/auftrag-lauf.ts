@@ -6,7 +6,9 @@ import { logGeneration } from "./quota";
 import { bildSicherstellen, extractHtml, systemPrompt, titleFromHtml, userPrompt, type BildBeilage, type GenParams } from "./prompt";
 import { getImageDaten } from "./images";
 import { injectDesignBasis } from "./design-basis";
-import { STANDARD_DESIGN, designWechselbar, type DesignId } from "./designs";
+import { SCHRITTE_NACHBESSERN } from "./format-schritte";
+import { mitSchritten, ohneFestes } from "./ausliefern";
+import { STANDARD_DESIGN, designWechselbar, istSchritte, type DesignId } from "./designs";
 import { NACHBESSERN_SYSTEM, einsetzen, nachbessernRetryUser, nachbessernUser, parseAntwort, pruefeErgebnis } from "./nachbessern";
 import { auftragFehler, auftragFertig, laeuftNoch, setFortschritt, sichern } from "./auftraege";
 
@@ -73,10 +75,11 @@ export async function erzeugenLauf(v: {
   const st = steuerung(v.auftragId, v.start);
   const tKi = Date.now();
   try {
+    const schritte = istSchritte(v.design);
     const { bild, beilage } = await bildFuerKi(v.params);
     const rufen = (mitBild: boolean) => generate(v.provider, {
-      system: systemPrompt(v.params.typ),
-      user: userPrompt(v.params, v.material, mitBild || !beilage ? beilage : { ...beilage, beigelegt: false }),
+      system: systemPrompt(v.params.typ, schritte),
+      user: userPrompt(v.params, v.material, mitBild || !beilage ? beilage : { ...beilage, beigelegt: false }, schritte),
       onDelta: (chunk) => z.plus(chunk.length),
       signal: st.signal,
       model: v.modell || undefined,
@@ -97,7 +100,7 @@ export async function erzeugenLauf(v: {
     spent = result;
     if (result.stopReason === "refusal") throw new Error("Das Modell hat die Anfrage abgelehnt.");
     // Fehlt das eingebundene Bild in der Antwort, setzt bildSicherstellen es vor den Zugängen ein
-    const html = bildSicherstellen(injectDesignBasis(extractHtml(result.text), v.design ?? STANDARD_DESIGN), v.params);
+    const html = bildSicherstellen(schritte ? mitSchritten(extractHtml(result.text)) : injectDesignBasis(extractHtml(result.text), v.design ?? STANDARD_DESIGN), v.params);
     if (!/<html[\s>]/i.test(html) || !/<\/html>/i.test(html)) {
       throw new Error(result.stopReason === "max_tokens" ? "Die Antwort wurde abgeschnitten (zu lang). Bitte das Thema enger fassen." : "Die Antwort enthielt keine vollständige HTML-Seite.");
     }
@@ -134,10 +137,12 @@ export async function nachbessernLauf(v: {
   const spent = { inputTokens: 0, outputTokens: 0, model: "" };
   const z = fortschrittZaehler(v.auftragId);
   const st = steuerung(v.auftragId, v.start);
-  const html = v.page.html;
+  // Format «Schritt für Schritt»: festes CSS und Skript gehen nicht an die KI und werden danach wieder eingesetzt
+  const schritte = istSchritte(v.page.design);
+  const html = schritte ? ohneFestes(v.page.html) : v.page.html;
 
   async function rufen(user: string): Promise<GenResult> {
-    const r = await generate(v.provider, { system: NACHBESSERN_SYSTEM, user, onDelta: (chunk) => z.plus(chunk.length), signal: st.signal }).catch((e) => {
+    const r = await generate(v.provider, { system: schritte ? `${NACHBESSERN_SYSTEM}\n\n${SCHRITTE_NACHBESSERN}` : NACHBESSERN_SYSTEM, user, onDelta: (chunk) => z.plus(chunk.length), signal: st.signal }).catch((e) => {
       if (st.abgebrochen()) throw new Abgebrochen();
       if (st.zuLang()) throw new Error("Das Nachbessern hat zu lange gedauert. Bitte den Auftrag kürzer oder enger fassen.");
       throw e;
@@ -170,7 +175,7 @@ export async function nachbessernLauf(v: {
     // Ab hier lässt sich nicht mehr abbrechen; wurde schon abgebrochen, bleibt die Seite unverändert
     if (!(await sichern(v.auftragId))) throw new Abgebrochen();
     const ok = await saveNachbesserung({
-      id: v.page.id, altHtml: html, neuHtml: ergebnis.html, auftrag: v.auftrag, provider: v.provider, model: spent.model,
+      id: v.page.id, altHtml: v.page.html, neuHtml: schritte ? mitSchritten(ergebnis.html) : ergebnis.html, auftrag: v.auftrag, provider: v.provider, model: spent.model,
       inputTokens: spent.inputTokens, outputTokens: spent.outputTokens, limit: v.limit,
     });
     if (!ok) {
