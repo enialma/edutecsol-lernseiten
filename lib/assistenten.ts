@@ -15,6 +15,8 @@ export type Bot = {
   weiter: string;
   /** Vorschläge unter der letzten Antwort; ein Klick sendet sie. */
   chips: string[];
+  /** Beispiele auf der Startseite des Assistenten; ein Klick füllt nur das Eingabefeld. */
+  ideen: { name: string; text: string }[];
   /** Lässt sich aus dem Gespräch der Entwurf einer Lernseite ableiten? */
   lernseite: boolean;
 };
@@ -28,6 +30,11 @@ export const BOTS: Bot[] = [
     placeholder: "z. B. Prozentrechnen für den Detailhandel, 1. Lehrjahr",
     weiter: "z. B. Mit einem Beispiel aus der Pflege",
     chips: ["Einfacher formulieren", "Anderes Berufsfeld", "Lösung zeigen"],
+    ideen: [
+      { name: "Prozentrechnen im Detailhandel", text: "Prozentrechnen im Detailhandel, 1. Lehrjahr, mit einer Rabattaktion" },
+      { name: "Trinkmenge in der Pflege", text: "Trinkmenge kontrollieren in der Pflege, FaGe 2. Lehrjahr" },
+      { name: "Reklamation im Verkauf", text: "Reklamation im Verkauf, Deutsch, 2. Lehrjahr" },
+    ],
     lernseite: true,
   },
   {
@@ -38,6 +45,11 @@ export const BOTS: Bot[] = [
     placeholder: "z. B. Zwei Fragen zu Mittelwert und Median, Berufsmaturität",
     weiter: "z. B. Eine Frage zum Begründen dazu",
     chips: ["Schwieriger", "Zwei weitere Fragen", "Punkte anpassen"],
+    ideen: [
+      { name: "Mittelwert und Median", text: "Zwei Fragen zu Mittelwert und Median, Berufsmaturität" },
+      { name: "Kaufvertrag", text: "Drei Fragen zum Kaufvertrag, 1. Lehrjahr KV" },
+      { name: "Frage zum Begründen", text: "Eine Frage zum Begründen: Barzahlung oder Rechnung, 2. Lehrjahr" },
+    ],
     lernseite: true,
   },
   {
@@ -48,6 +60,11 @@ export const BOTS: Bot[] = [
     placeholder: "z. B. Vereinfache auf B1: …",
     weiter: "z. B. Bitte auf A2",
     chips: ["Noch kürzer", "Fachwörter erklären", "Fragen zum Text"],
+    ideen: [
+      { name: "Auf B1 vereinfachen", text: "Vereinfache auf B1: " },
+      { name: "Auf A2 vereinfachen", text: "Vereinfache auf A2: " },
+      { name: "Fachwörter erklären", text: "Erkläre die Fachwörter in diesem Text: " },
+    ],
     lernseite: true,
   },
   {
@@ -58,6 +75,11 @@ export const BOTS: Bot[] = [
     placeholder: "z. B. 45 Minuten zum Einstieg ins Prozentrechnen, 1. Lehrjahr",
     weiter: "z. B. Mit einer Übung am Computer",
     chips: ["Mehr Partnerarbeit", "Auf 45 Minuten kürzen", "Hausaufgabe ergänzen"],
+    ideen: [
+      { name: "45 Minuten Prozentrechnen", text: "45 Minuten zum Einstieg ins Prozentrechnen, 1. Lehrjahr" },
+      { name: "90 Minuten mit Gruppenarbeit", text: "90 Minuten zum Thema Budget mit Gruppenarbeit, 1. Lehrjahr" },
+      { name: "Repetition vor der Prüfung", text: "45 Minuten Repetition vor der Prüfung zum Kaufvertrag, 2. Lehrjahr" },
+    ],
     lernseite: true,
   },
   {
@@ -68,6 +90,11 @@ export const BOTS: Bot[] = [
     placeholder: "z. B. Kurze Einladung zum Elternabend, freundlich",
     weiter: "z. B. Mit einem Hinweis zur Anmeldung",
     chips: ["Kürzer", "In einfacher Sprache", "Auf Englisch"],
+    ideen: [
+      { name: "Einladung zum Elternabend", text: "Kurze Einladung zum Elternabend, freundlich" },
+      { name: "Erinnerung an einen Termin", text: "Freundliche Erinnerung an einen Gesprächstermin" },
+      { name: "Information zum Ausflug", text: "Information zu einem Klassenausflug mit Treffpunkt und Ausrüstung" },
+    ],
     lernseite: false,
   },
 ];

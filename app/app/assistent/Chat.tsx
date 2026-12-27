@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { MAX_NACHRICHTEN, MAX_ZEICHEN, type Bot } from "@/lib/assistenten";
+import BotIcon from "./BotIcon";
 import { ENTWURF_ZUGAENGE, type Entwurf } from "@/lib/entwurf";
 
 type Msg = { role: "user" | "assistant"; content: string };
@@ -16,14 +17,14 @@ function Kopieren({ text }: { text: string }) {
   return <button type="button" className="btn ghost" onClick={copy} aria-live="polite">{stand === "ok" ? "Kopiert" : stand === "fehler" ? "Kopieren nicht möglich" : "Kopieren"}</button>;
 }
 
-export default function Chat({ bot, gespraech, verlauf, entwurfAlt, aufgebraucht }: { bot: Bot; gespraech: number | null; verlauf: Msg[]; entwurfAlt: Entwurf | null; aufgebraucht: boolean }) {
+export default function Chat({ bot, gespraech, verlauf, entwurfAlt, aufgebraucht, abgebrochen = false }: { bot: Bot; gespraech: number | null; verlauf: Msg[]; entwurfAlt: Entwurf | null; aufgebraucht: boolean; abgebrochen?: boolean }) {
   const router = useRouter();
   const [id, setId] = useState(gespraech);
   const [msgs, setMsgs] = useState<Msg[]>(verlauf);
   const [input, setInput] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [gekuerzt, setGekuerzt] = useState(false);
+  const [gekuerzt, setGekuerzt] = useState(abgebrochen);
   const [rest, setRest] = useState<number | null>(aufgebraucht ? 0 : null);
   const [entwurf, setEntwurf] = useState(entwurfAlt);
   const [offen, setOffen] = useState(!!entwurfAlt);
@@ -33,6 +34,8 @@ export default function Chat({ bot, gespraech, verlauf, entwurfAlt, aufgebraucht
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const letzteRef = useRef<HTMLDivElement>(null);
   const neu = useRef(false);
+  // Sofort wirksame Sperre: ein schneller Doppelklick käme sonst vor dem nächsten Neuzeichnen durch und zählte doppelt
+  const sendet = useRef(false);
 
   // Nach dem Senden zur neuen Nachricht bzw. zum Anfang der Antwort; beim Öffnen eines alten Gesprächs nicht springen
   useEffect(() => {
@@ -57,7 +60,8 @@ export default function Chat({ bot, gespraech, verlauf, entwurfAlt, aufgebraucht
   /** entwurf: Text stammt aus dem Eingabefeld und kommt bei einem Fehler dorthin zurück. */
   async function send(roh: string, entwurf: boolean) {
     const text = roh.trim();
-    if (!text || busy || entwirft || gesperrt || text.length > MAX_ZEICHEN) return;
+    if (!text || sendet.current || busy || entwirft || gesperrt || text.length > MAX_ZEICHEN) return;
+    sendet.current = true;
     const vorher = msgs;
     neu.current = true;
     setError(null);
@@ -92,6 +96,7 @@ export default function Chat({ bot, gespraech, verlauf, entwurfAlt, aufgebraucht
       setError(e instanceof TypeError ? "Keine Verbindung. Prüfe dein Internet und versuch es nochmals." : e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(false);
+      sendet.current = false;
       // Auf dem Handy nicht fokussieren, sonst verdeckt die Tastatur die Antwort
       if (window.matchMedia("(pointer: fine)").matches) inputRef.current?.focus({ preventScroll: true });
     }
@@ -109,9 +114,10 @@ export default function Chat({ bot, gespraech, verlauf, entwurfAlt, aufgebraucht
 
   /** Entwurf ableiten lassen (eine Nachricht) oder den vorhandenen wieder zeigen. */
   async function entwerfen() {
-    if (!id || busy || entwirft) return;
+    if (!id || sendet.current || busy || entwirft) return;
     zeigen.current = true;
     if (entwurf) { setOffen(true); return; }
+    sendet.current = true;
     setEntwurfFehler(null);
     setEntwirft(true);
     try {
@@ -128,22 +134,19 @@ export default function Chat({ bot, gespraech, verlauf, entwurfAlt, aufgebraucht
       setEntwurfFehler(e instanceof TypeError ? "Keine Verbindung. Prüfe dein Internet und versuch es nochmals." : e instanceof Error ? e.message : String(e));
     } finally {
       setEntwirft(false);
+      sendet.current = false;
     }
   }
 
   return (
     <div className="as-zwei">
     <section className="box as-chat" aria-label="Gespräch">
-      <div className="as-head">
-        <h2>{bot.name}</h2>
-        <span>KI: Infomaniak, Schweiz</span>
-      </div>
-
       <div className="as-log" role="log" aria-label="Nachrichten" aria-busy={busy}>
         {msgs.length === 0 && <p className="as-start">{bot.start}</p>}
         {msgs.map((m, i) => (
           <div key={i} className={`as-msg ${m.role === "user" ? "ich" : "bot"}`} ref={i === msgs.length - 1 ? letzteRef : undefined}>
-            <div className="as-wer">{m.role === "user" ? "Du" : "Assistent"}</div>
+            {m.role === "assistant" && <span className="as-bild"><BotIcon id={bot.id} /></span>}
+            <div className="as-wer sr-only">{m.role === "user" ? "Du" : "Assistent"}</div>
             <div className="as-text">{m.content}</div>
           </div>
         ))}
