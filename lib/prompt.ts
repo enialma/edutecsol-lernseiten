@@ -414,7 +414,7 @@ export function userPrompt(p: GenParams, material: { name?: string; text: string
   const inhalt = bildInhalt(p, beilage);
   const bildBlock = p.bild?.url
     ? neu && !beschriften
-      ? schritteBild(p.bild, inhalt) + bildQuelleBlock(p, beilage)
+      ? schritteBild(p.bild, inhalt, !!thema) + bildQuelleBlock(p, beilage)
       : `\n\n§BILD
 ${blatt ? "Das Arbeitsblatt" : "Die Lernseite"} bindet dieses Bild als ${beschriften ? "Beschriftungsaufgabe (siehe §BESCHRIFTUNG)" : "Bildaufgabe"} ein. Genau so, ohne Änderung der Adresse, kein anderes Bild, kein Platzhalter:
 <img src="${p.bild.url}" alt="${p.bild.alt.replace(/"/g, "'")}" style="${beschriften ? "display:block;width:100%;height:auto" : "width:100%;height:auto;border-radius:12px"}">

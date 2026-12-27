@@ -184,18 +184,18 @@ panels.forEach(p => {
 
 /* ---------- Lücken und verborgene Teile ---------- */
 const von = id => { const e = D.getElementById(id); return e && !richtig.has(e) ? e.querySelector?.(".choices") || e : e; };
-const geloest = id => { const e = von(id); return !!e && (richtig.has(e) ? richtig.get(e) : e.tagName === "TEXTAREA" ? gibtText(e) : false); };
+const geloest = id => { const e = von(id); return !!e && (richtig.has(e) ? richtig.get(e) : e.tagName === "TEXTAREA" ? gibtText(e) && (!sicht(e).length || (e.dataset.geprueft === e.value && sicht(e).every(b => $$("li", b).every(l => l.classList.contains("ok"))))) : false); };
 const kennt = id => { const e = von(id); return !!e && (richtig.has(e) || e.tagName === "TEXTAREA"); };
-const inhalt = l => { if (l.dataset.text) return l.dataset.text; const e = von(l.dataset.fuer); if (!e) return ""; if (e.tagName === "SELECT") return e.selectedOptions[0]?.textContent.trim() || ""; if (e.matches(".choices")) return $$(".choice[data-ok]", e).map(b => b.textContent.trim()).join(", "); if (e.dataset.zahl != null) return e.value.trim(); const L = teile(e.dataset.ok); return L.find(x => norm(x) === norm(e.value)) || L[0] || ""; };
+const inhalt = l => { if (l.dataset.text) return l.dataset.text; const e = von(l.dataset.fuer); if (!e) return ""; if (e.tagName === "TEXTAREA") return e.value.trim().replace(/\s+/g, " "); if (e.tagName === "SELECT") return e.selectedOptions[0]?.textContent.trim() || ""; if (e.matches(".choices")) return $$(".choice[data-ok]", e).map(b => b.textContent.trim()).join(", "); if (e.dataset.zahl != null) return e.value.trim(); const L = teile(e.dataset.ok); return L.find(x => norm(x) === norm(e.value)) || L[0] || ""; };
 const luecken = $$(".lu[data-fuer]"), verborgen = $$("[data-zeigt]").map(e => [e, (e.getAttribute("data-zeigt") || "").split(/[\s,]+/).filter(kennt)]);
 function stand() {
-  luecken.forEach(l => { const da = geloest(l.dataset.fuer); if (da !== l.classList.contains("da")) { l.classList.toggle("da", da); l.textContent = da ? inhalt(l) : ""; } });
+  luecken.forEach(l => { const da = geloest(l.dataset.fuer); if (da !== l.classList.contains("da") || (da && l.textContent !== inhalt(l))) { l.classList.toggle("da", da); l.textContent = da ? inhalt(l) : ""; } });
   verborgen.forEach(([e, ids]) => e.classList.toggle("lw-zu", !ids.every(geloest)));
   lauf.forEach(L => { L.S.forEach((s, i) => { s.classList.toggle("an", i === L.akt); s.beschrifte?.(); if (L.spur) { const n = L.spur[i], leer = !pruefbar(s).length && !texte(s).length; n.classList.toggle("jetzt", i === L.akt); n.classList.toggle("fertig", leer ? i < L.akt || !!L.zu : fertig(s)); i === L.akt ? n.firstChild.setAttribute("aria-current", "step") : n.firstChild.removeAttribute("aria-current"); } }); });
 }
 
 /* ---------- Aha, Sozialformen, PDF ---------- */
-$$(".aha").forEach((a, i) => { a.hidden = true; a.id ||= "aha-" + i; const b = el("button", "btn", "Aha-Moment zeigen"); b.setAttribute("aria-controls", a.id); b.setAttribute("aria-expanded", "false"); b.addEventListener("click", () => { a.hidden = !a.hidden; b.setAttribute("aria-expanded", !a.hidden); b.textContent = a.hidden ? "Aha-Moment zeigen" : "Aha-Moment ausblenden"; }); a.before(b); });
+$$(".aha").forEach((a, i) => { $$("button", a).forEach(b => b.remove()); $$("[hidden]", a).forEach(x => { x.hidden = false; }); a.hidden = true; a.id ||= "aha-" + i; const b = el("button", "btn", "Aha-Moment zeigen"); b.setAttribute("aria-controls", a.id); b.setAttribute("aria-expanded", "false"); b.addEventListener("click", () => { a.hidden = !a.hidden; b.setAttribute("aria-expanded", !a.hidden); b.textContent = a.hidden ? "Aha-Moment zeigen" : "Aha-Moment ausblenden"; }); a.before(b); });
 new Set($$(".version[data-name]").map(v => v.parentElement)).forEach(w => {
   const V = [...w.children].filter(c => c.matches(".version[data-name]")); if (V.length < 2) return; const leiste = el("div", "lw-versionen");
   const zeig = n => V.forEach((v, i) => { v.hidden = i !== n; leiste.children[i].classList.toggle("on", i === n); leiste.children[i].setAttribute("aria-pressed", i === n); });
