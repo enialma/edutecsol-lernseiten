@@ -42,6 +42,7 @@ main{display:block;padding-bottom:2rem}
 .core{margin:0 0 1.4rem}.core h2{margin-bottom:.5rem}.core>*+*{margin-top:.8rem}
 .task{font-size:1.08rem}
 .data{background:var(--paper);border-radius:var(--r);padding:.9rem 1.1rem;overflow-x:auto}
+.schritt>.data{margin:0 0 1rem}
 .zwei{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:1.4rem;align-items:start}
 .spur{display:flex;list-style:none;margin:0 0 1.7rem;padding:0}
 .spur li{flex:1;position:relative}
@@ -81,7 +82,7 @@ textarea{min-height:120px;line-height:1.6;resize:vertical;padding:.8rem 1rem}::p
 .lw-druckkopf{display:none}
 .lu{display:inline-block;min-width:4.6em;min-height:1.25em;border-bottom:2px dashed #8FA3B5;line-height:1.25;vertical-align:baseline}
 .lu.da{min-width:0;min-height:0;display:inline;color:var(--terra);border:0;font-weight:700;animation:rein .5s ease}.bl.ich .lu.da{color:var(--hell)}
-.lw-zu{visibility:hidden;opacity:0}[data-zeigt]{transition:opacity .5s}
+.lw-zu{visibility:hidden;opacity:0}.bl.lw-zu,.bausteine li.lw-zu{display:none}.bl[data-zeigt]{animation:rein .45s ease}[data-zeigt]{transition:opacity .5s}
 .bausteine{list-style:none;margin:0;padding:0}
 .bausteine li{display:grid;grid-template-columns:30px 1fr;gap:.7rem;padding:.65rem 0;border-top:1px solid #C9D6DF}.bausteine li:first-child{border:0}
 .bausteine li:before{content:"✓";width:28px;height:28px;border-radius:50%;border:2px solid #8FA3B5;display:grid;place-items:center;font-weight:700;color:transparent;background:#fff}

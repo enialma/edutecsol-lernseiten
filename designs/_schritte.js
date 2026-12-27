@@ -15,6 +15,10 @@ const zahl = s => {
 const teile = s => String(s || "").split("|").map(x => x.trim()).filter(Boolean);
 const felder = "input[data-ok],input[data-zahl],select[data-ok]";
 
+/* Französische Satzzeichen nicht allein auf eine neue Zeile rutschen lassen */
+const lauftext = D.createTreeWalker(D.body, NodeFilter.SHOW_TEXT);
+while (lauftext.nextNode()) { const t = lauftext.currentNode; if (!t.parentElement.closest("script,style,math,option,textarea") && /« | [»?!:;]/.test(t.data)) t.data = t.data.replace(/« /g, "«\u00a0").replace(/ (?=[»?!:;])/g, "\u00a0"); }
+
 /* Doppelte ids (die KI vergibt sie manchmal in zwei Zugängen): spätere umbenennen, samt Verweisen im selben Zugang */
 const gesehen = new Map();
 $$("[id]").forEach(e => {
