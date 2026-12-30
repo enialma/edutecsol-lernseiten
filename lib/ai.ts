@@ -40,7 +40,7 @@ export const CLAUDE_MODEL = process.env.CLAUDE_MODEL || "claude-opus-5-6";
 // Leerzeichen und Anführungszeichen aus dem Env-Wert entfernen (häufige Fehler beim Eintragen im Dashboard)
 const clean = (v: string | undefined) => (v ?? "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
 export const INFOMANIAK_MODEL = clean(process.env.INFOMANIAK_MODEL) || "Qwen/Qwen3.5-397B-A17B-FP8";
-export const OPENAI_MODEL = clean(process.env.OPENAI_MODEL) || "gpt-5";
+export const OPENAI_MODEL = clean(process.env.OPENAI_MODEL) || "gpt-6.2-sol";
 export const DEFAULT_MODELS: Record<Provider, string> = { claude: CLAUDE_MODEL, infomaniak: INFOMANIAK_MODEL, openai: OPENAI_MODEL };
 
 /** Ein Bild, das mit der Nachricht an die KI geht (Pixelbild, base64 ohne «data:»-Vorspann). */
